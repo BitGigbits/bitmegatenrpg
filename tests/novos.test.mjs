@@ -96,6 +96,8 @@ await realClick('[data-act=dm-level]');
 await realClick('[data-act=dlv-roll]'); await sleep(400);
 await realClick('[data-act=dlv-pick][data-arg=MAG]');
 for (let i = 0; i < 2; i++) if (await ev(`!!document.querySelector('[data-act=dlv-mut]')`)) await realClick('[data-act=dlv-mut]');
+// mutação sorteada que pede escolha (atributos, skill): escolhe como o AUTOMÁTICO, senão o CONFIRMAR fica travado
+await ev(`(() => { const d = findDemon(UI.dlv.id); UI.dlv.muts.forEach(m => mutAutoChoose(d, m)); renderDemonLevel(); return true; })()`);
 await realClick('[data-act=dlv-ok]'); await sleep(300);
 check('subir nível do demônio atualiza a ficha', await ev(`activeChar().demons[0].level`) === dl + 1 && await ev(`document.querySelector('.dsheet [data-bind=level]').value`) === String(dl + 1));
 check('nível em destaque e campo "última skill"', await ev(`(() => { const t = document.querySelector('.dsheet').textContent; return /ÚLTIMA SKILL/.test(t) && /NÍVEL ATUAL/.test(t) && document.querySelector('.dsheet .stat-big').textContent.includes('LV'); })()`));

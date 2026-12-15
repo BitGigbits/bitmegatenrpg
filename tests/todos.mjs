@@ -16,6 +16,11 @@ for (const f of files) {
   const out = (r.stdout || '') + (r.stderr || '');
   const sums = out.split('\n').filter(l => /: \d+ ok, \d+ falha/.test(l));
   const fails = out.split('\n').filter(l => /^\s+✘/.test(l) || /^\s+→/.test(l));
+  // no GitHub Actions a falha vira anotação (aparece na página da execução e na API, sem precisar abrir o log)
+  if (r.status !== 0 && process.env.GITHUB_ACTIONS) {
+    const why = (fails.length ? fails : out.trim().split('\n').slice(-6)).map(l => l.trim()).join(' | ').replace(/[\r\n%]/g, ' ').slice(0, 900);
+    console.log(`::error title=${f}::${why}`);
+  }
   if (r.status !== 0) { bad++; lines.push(`✘ ${f}`, ...fails.map(l => '   ' + l.trim()), ...(sums.length ? [] : out.trim().split('\n').slice(-8).map(l => '   ' + l))); }
   sums.forEach(s => lines.push((r.status === 0 ? '✔ ' : '  ') + s.trim()));
 }

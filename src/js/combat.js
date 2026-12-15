@@ -1,0 +1,255 @@
+// ═══ LUTAR: rastreador de combate ═══
+// Fichas e demônios entram ligados à origem (o HP muda na ficha também); inimigos rápidos vivem só aqui.
+
+function cmbState() {
+  const st = S.combat || (S.combat = { round: 1, turn: 0, list: [] });
+  // ficha ou demônio apagado some do combate; o turno nunca aponta para fora da lista
+  st.list = st.list.filter(x => x && (x.kind === 'npc' || cmbSrc(x)));
+  st.turn = st.list.length ? clamp(num(st.turn), 0, st.list.length - 1) : 0; st.round = Math.max(1, num(st.round, 1));
+  return st;
+}
+function cmbSrc(x) {
+  if (x.kind === 'char') return S.chars.find(c => c.id === x.ref) || null;
+  if (x.kind === 'demon') return findDemon(x.ref);
+  return x; // inimigo rápido
+}
+function cmbStats(x) {
+  const o = cmbSrc(x) || x; const isChar = x.kind === 'char';
+  const d = isChar ? derived(o) : null;
+  // demônio com ficha do compêndio: base + modificador; inimigo rápido: o valor digitado
+  const dc = !isChar && (o.defBase !== undefined || o.esqBase !== undefined) && x.def === undefined ? demonCoef(o) : null;
+  const suku = 2 * num(x.buffs?.suku);
+  return {
+    o, name: o.name, hp: o.hp, mp: o.mp, aff: o.aff || blankAff(), attrs: isChar ? d.attrs : (o.attrs || blankAttrs(10)),
+    def: isChar ? d.def : (dc ? dc.def : num(x.def, 22)) + suku, esq: isChar ? d.esq : (dc ? dc.esq : num(x.esq, 25)) + suku,
+    init: isChar ? d.init : attrMod(o.attrs?.AGI ?? 10), level: num(o.level, 1), skills: o.skills || []
+  };
+}
+function cmbAdd(entry) { const st = cmbState(); st.list.push(Object.assign({ id: uid(), init: null, effects: [], buffs: { taru: 0, maka: 0, raku: 0, suku: 0 }, guard: false, side: 'ally' }, entry)); saveState(); }
+
+SCREENS.combat = {
+  render() {
+    const st = cmbState(); const c = activeChar();
+    const order = st.list;
+    const cur = order[st.turn];
+    const rows = order.map((x, i) => {
+      const s = cmbStats(x); const hp = num(s.hp.cur), mx = num(s.hp.max);
+      const down = hp <= 0;
+      return `<tr class="${i === st.turn ? 'on' : ''}" style="${i === st.turn ? 'outline:2px solid var(--sel)' : ''}" data-scope="cmb:${esc(x.id)}">
+        <td>${i === st.turn ? '▶' : ''}</td>
+        <td><input type="number" class="w40" data-bind="init" value="${x.init ?? ''}" aria-label="iniciativa"></td>
+        <td><span class="px ${x.side === 'foe' ? 'rd' : 'cy'}" style="font-size:9px">${esc(s.name)}</span><div class="tiny dim">${x.kind === 'npc' ? 'inimigo' : x.kind === 'char' ? 'personagem' : 'demônio'} · Nv ${s.level}</div></td>
+        <td style="min-width:150px">${hpBar(hp, mx)}<span class="tiny">${fmt(hp)}/${fmt(mx)} HP${down ? ' <span class="rd">CAÍDO</span>' : ''}</span><div class="bar mp"><b style="width:${barPct(num(s.mp.cur), num(s.mp.max))}%"></b></div><span class="tiny">${fmt(num(s.mp.cur))}/${fmt(num(s.mp.max))} MP</span></td>
+        <td class="small">ESQ <b class="ye">${fmt(s.esq)}</b><br>DEF <b class="ye">${fmt(s.def)}</b>${x.kind !== 'char' ? `<div class="row" style="gap:2px"><input type="number" class="w40" data-bind="esq" value="${num(x.esq, 25)}" title="ESQ base"><input type="number" class="w40" data-bind="def" value="${num(x.def, 22)}" title="DEF base"></div>` : ''}</td>
+        <td class="small">${x.effects.map((e, j) => { const f = effectDef(e.n); return `<span class="tag pk" title="${esc((f?.d || '') + (f?.note ? ' · ' + f.note : ''))}">${fxIcon(e.n)}${esc(e.n)} ${e.rounds == null ? '∞' : e.rounds + 'r'}${f?.noRoll ? '' : ` <span class="tiny" title="Dificuldade para sair agora">CD ${effectDiffNow(e.diff, e.age)}</span> <a href="#" data-act="cmb-fx-try" data-arg="${esc(x.id)}|${j}" title="Tentar se livrar (d50 + ${esc(f?.res || 'VIT')})">↻</a>`} <a href="#" data-act="cmb-fx-del" data-arg="${esc(x.id)}|${j}" aria-label="remover">×</a></span>`; }).join(' ')}
+          ${x.guard ? '<span class="tag gr">GUARD</span>' : ''} ${BUFFS.filter(b => num(x.buffs[b.k])).map(b => `<span class="tag ${x.buffs[b.k] > 0 ? 'gr' : 'rd'}">${b.n}${sign(x.buffs[b.k])}</span>`).join(' ')}</td>
+        <td><div class="row" style="gap:3px"><button class="btn" data-act="cmb-act" data-arg="${esc(x.id)}">AÇÃO</button><button class="btn ghost" data-act="cmb-hp" data-arg="${esc(x.id)}">HP±</button>
+          <button class="btn ghost ico" data-act="cmb-more" data-arg="${esc(x.id)}" aria-label="Mais opções">⋯</button></div></td></tr>`;
+    }).join('');
+    const opts = [];
+    if (c) { opts.push(opt('char:' + c.id, '', `${c.name} (personagem)`)); c.demons.forEach(d => opts.push(opt('demon:' + d.id, '', `${d.name} (demônio de ${c.name})`))); }
+    S.chars.filter(x => x !== c).forEach(x => opts.push(opt('char:' + x.id, '', `${x.name} (personagem)`)));
+    S.compendium.forEach(d => opts.push(opt('compnpc:' + d.id, '', `${d.name} · Nv ${d.level} (inimigo do Compêndio)`)));
+    return `<div class="win rivet"><div class="row sb"><h2 style="margin:0">PROGRAMA DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
+        <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
+      ${cur ? `<p class="small">Vez de <b class="ye">${esc(cmbStats(cur).name)}</b>. Ação Padrão · Ação Bônus · Reação. ${cur.guard ? 'Guard ativa.' : ''}</p>` : '<p class="small dim">Adicione combatentes e role a iniciativa (1d20 + mod AGI).</p>'}
+      <div class="tscroll"><table class="t cmbt"><thead><tr><th></th><th>INIC.</th><th>NOME</th><th>VIDA</th><th>COEF.</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mut">Ninguém em combate.</td></tr>'}</tbody></table></div></div>
+    <div class="grid g2"><div class="win rivet"><h2>ADICIONAR</h2>
+        <div class="row"><select id="cmb-pick" class="full">${opts.join('')}</select></div>
+        <div class="row" style="margin-top:6px"><label class="row"><input type="radio" name="cside" value="ally" checked> aliado</label><label class="row"><input type="radio" name="cside" value="foe"> inimigo</label><button class="btn grn" data-act="cmb-add" ${opts.length ? '' : 'disabled'}>+ ADICIONAR</button></div>
+        <hr class="sep"><h3>INIMIGO RÁPIDO</h3>
+        <div class="row"><input type="text" id="q-name" placeholder="Nome" value="Demônio"><label>Nv <input type="number" id="q-lv" value="1" min="1"></label><label>HP <input type="number" id="q-hp" value="20"></label>
+          <label>ESQ <input type="number" id="q-esq" value="25"></label><label>DEF <input type="number" id="q-def" value="22"></label><label>×<input type="number" id="q-n" value="1" min="1" max="12" class="w40"></label>
+          <button class="btn red" data-act="cmb-quick">+ INIMIGO</button></div></div>
+      <div class="win"><h2>LEMBRETES</h2><p class="small">• O alvo escolhe ESQ ou DEF <b>antes</b> do dado. Empate com ESQ: a esquiva perde. Empate com DEF: bloqueia 50%, o resto vai para a armadura/arma.<br>
+        • Fraqueza: +50% e Mais Um! (uma vez por inimigo por rodada; magia em área só um por rodada). Guard evita o bônus da fraqueza.<br>
+        • Crítico (50): +50% de dano e Mais Um!. Mais Um! devolve 25% do MP da magia e 50% do deslocamento.<br>
+        • Caído: 2d4 de sangramento no início da rodada (+1d4 por rodada caído); teste 1d50 ≥ 26; morre em −HP máximo.<br>
+        • Inimigos que fogem: vitória com EXP completa. Fugir do combate: EXP reduzida.</p></div></div>`;
+  }
+};
+ACT['cmb-add'] = () => {
+  const v = document.getElementById('cmb-pick').value; const side = document.querySelector('input[name=cside]:checked').value; const [k, id] = v.split(':');
+  if (k === 'compnpc') { const d = S.compendium.find(x => x.id === id); const n = normalizeDemon(deep(d)); const dc = demonCoef(n); cmbAdd({ kind: 'npc', ...n, id: uid(), side, esq: dc.esq, def: dc.def }); }
+  else if (k === 'demon') { const dc = demonCoef(findDemon(id)); cmbAdd({ kind: k, ref: id, side, esq: dc.esq, def: dc.def }); }
+  else cmbAdd({ kind: k, ref: id, side });
+  refresh();
+};
+ACT['cmb-quick'] = () => {
+  const g = id => document.getElementById(id).value; const n = clamp(num(g('q-n'), 1), 1, 12);
+  for (let i = 0; i < n; i++) cmbAdd({ kind: 'npc', side: 'foe', name: g('q-name') + (n > 1 ? ' ' + String.fromCharCode(65 + i) : ''), level: num(g('q-lv'), 1), hp: { cur: num(g('q-hp')), max: num(g('q-hp')) }, mp: { cur: 0, max: 0 }, esq: num(g('q-esq')), def: num(g('q-def')), attrs: blankAttrs(10), aff: blankAff(), skills: [] });
+  refresh();
+};
+ACT['cmb-init'] = () => {
+  const st = cmbState(); const parts = [];
+  st.list.forEach(x => { const s = cmbStats(x); const g = diceGroup(`Iniciativa · ${s.name}`); const r = die(20); x.init = roundMT(r + s.init); g.total = x.init; x.initTie = s.init; parts.push(`${esc(s.name)} ${r}${sign(s.init)}=${fmt(x.init)}`); });
+  st.list.sort((a, b) => b.init - a.init || b.initTie - a.initTie); st.turn = 0; st.round = 1;
+  logLine(`${L_ok('Iniciando')} combate. Iniciativa: ${parts.join(' · ')}`); saveState(); refresh();
+};
+ACT['cmb-next'] = () => {
+  const st = cmbState(); if (!st.list.length) return;
+  st.turn += 1; if (st.turn >= st.list.length) { st.turn = 0; newRound(st); }
+  const x = st.list[st.turn]; if (x && x.guard) { x.guard = false; logLine(`${L_nm(cmbStats(x).name)} manteve a Guard até o próprio turno: a próxima ação não pode ser reagida (salvo TdC 2 maior).`); }
+  saveState(); refresh();
+};
+ACT['cmb-round'] = () => { const st = cmbState(); st.turn = 0; newRound(st); saveState(); refresh(); };
+function newRound(st) {
+  st.round += 1;
+  st.list.forEach(x => {
+    // efeitos sem limite (Veneno, Adormecer, Possessão, Petrificação) ficam com rounds null e não acabam sozinhos
+    x.effects.forEach(e => { if (e.rounds != null) e.rounds -= 1; e.age = num(e.age) + 1; });
+    const gone = x.effects.filter(e => e.rounds != null && e.rounds <= 0).map(e => e.n); x.effects = x.effects.filter(e => e.rounds == null || e.rounds > 0);
+    if (gone.length) logLine(`${L_nm(cmbStats(x).name)} se livrou de ${gone.join(', ')} (limite de rodadas).`);
+    if (x.kind === 'char') { const c = cmbSrc(x); if (c) lineageRound(c); }
+  });
+  logLine(`${L_c('Rodada ' + st.round)}.`);
+}
+ACT['cmb-end'] = () => askConfirm('Encerrar o combate? Fichas e demônios mantêm o HP atual; inimigos rápidos saem da lista.', 'ENCERRAR', () => { S.combat.list.filter(x => x.kind === 'char').forEach(x => { const c = cmbSrc(x); if (c?.lin) { c.lin.atmaRounds = c.atmaForm ? 1 : 0; c.lin.atmaImmune = 0; } }); S.combat = { round: 1, turn: 0, list: [] }; saveState(); logLine(`${L_c('Encerrando')} programa de combate.`); refresh(); }, false);
+function cmbById(id) { return cmbState().list.find(x => x.id === id); }
+ACT['cmb-fx-del'] = el => { const [id, j] = el.dataset.arg.split('|'); cmbById(id).effects.splice(+j, 1); saveState(); refresh(); };
+ACT['cmb-fx-try'] = el => {
+  const [id, j] = el.dataset.arg.split('|'); const x = cmbById(id); const e = x.effects[+j]; if (!e) return; const s = cmbStats(x);
+  const out = rollEscape(e, s.attrs, s.name, s.level, effectAffOf(effectDef(e.n), s.o)); if (out?.ok) x.effects.splice(+j, 1); saveState(); refresh();
+};
+// teste para se livrar: d50 + nível do alvo + afinidade dele no elemento + resistência (total) contra a dificuldade da rodada
+function rollEscape(e, attrs, who, level = 0, aff = 0) {
+  const def = effectDef(e.n);
+  if (def?.noRoll) { toast(`${e.n}: ${def.note}`, 'bad'); return null; }
+  const d0 = def || { res: 'VIT' }; const resK = d0.res || 'VIT'; const attr = effectResistVal(d0, attrs); const bonus = effectEscapeBonus(d0, attrs, level, aff);
+  const diff = effectDiffNow(e.diff, e.age); const g = diceGroup(`${who} tenta sair de ${e.n}`); const r = d50(); const tot = r + bonus;
+  const ok = tot >= diff; g.total = tot; g.note = `precisa ${diff} · ${ok ? 'LIVRE' : 'PRESO'}`;
+  logLine(`${L_nm(who)} tenta sair de ${L_c(e.n)}: d50 ${L_n(r)}${num(level) ? ` + Nv ${num(level)}` : ''}${num(aff) ? ` ${sign(num(aff))} (afin. ${esc(d0.g || '')})` : ''} + ${esc(resK)} ${attr} = ${tot} vs ${diff} → ${ok ? L_ok('livre') : L_no('preso')}.${def?.note && (ok || e.n === 'Paralisia') ? ' <span class="mut">' + esc(def.note) + '</span>' : ''}`);
+  return { ok, r, tot, diff, attr, bonus };
+}
+ACT['cmb-more'] = el => {
+  const x = cmbById(el.dataset.arg); const s = cmbStats(x);
+  openModal(`<h2>${esc(s.name)}</h2><div data-scope="cmb:${esc(x.id)}">
+    <div class="row"><label class="row"><input type="checkbox" data-bind="guard" ${x.guard ? 'checked' : ''}> Guard (−25% do próximo dano − mod VIT, mín. 1; evita o bônus de fraqueza)</label></div>
+    <h3 style="margin-top:8px">BUFFS / DEBUFFS</h3><div class="row">${BUFFS.map(b => `<label class="tiny">${b.n} <input type="number" class="w40" min="-2" max="2" data-bind="buffs.${b.k}" value="${num(x.buffs[b.k])}" title="${b.d}"></label>`).join('')}</div>
+    <h3 style="margin-top:8px">ADICIONAR EFEITO</h3><div class="row"><select id="cx-fx">${dbEffects().map(e => opt(e.n, '', `${e.n} (${e.g})`)).join('')}</select>
+      <label>lançador <select id="cx-from"><option value="">— digitar —</option>${cmbState().list.filter(t => t.id !== x.id).map(t => opt(t.id, '', cmbStats(t).name)).join('')}</select></label>
+      <label>rodadas <input type="number" id="cx-r" value="3" min="1" max="9" class="w40" title="Ignorado em efeitos sem limite"></label><label>dificuldade p/ sair <input type="number" id="cx-d" value="25" class="w40" title="Usada se não houver lançador"></label>
+      <button class="btn" data-act="cmb-fx-add" data-arg="${esc(x.id)}">ADICIONAR</button></div>
+    <p class="tiny dim">Dificuldade = nível do lançador + afinidade dele no elemento do efeito + atributos de "sair" (valor total), mínimo 25; cai 6 por rodada. Veneno, Adormecer e Possessão não acabam sozinhos; Petrificação só sai com skill ou item.</p></div>
+    <hr class="sep"><div class="row"><button class="btn red" data-act="cmb-remove" data-arg="${esc(x.id)}">TIRAR DO COMBATE</button><button class="btn ghost" data-act="modal-close">FECHAR</button></div>`, () => refresh());
+};
+ACT['cmb-fx-add'] = el => {
+  const x = cmbById(el.dataset.arg); const n = document.getElementById('cx-fx').value; const def = effectDef(n);
+  const from = cmbById(document.getElementById('cx-from')?.value || ''); const fs = from ? cmbStats(from) : null;
+  const diff = fs ? effectExitDiff(def, fs.attrs, fs.level, effectAffOf(def, fs.o)) : Math.max(EFFECT_MIN_DIFF, num(document.getElementById('cx-d').value, 25));
+  x.effects.push(newEffect(n, diff, num(document.getElementById('cx-r').value, EFFECT_MAX_ROUNDS))); saveState(); closeModal();
+};
+// efeito novo: rounds null = sem limite de rodadas
+function newEffect(n, diff, rounds = EFFECT_MAX_ROUNDS) {
+  const def = effectDef(n); const lim = effectLimit(def);
+  return { n, rounds: lim ? clamp(rounds, 1, 9) : null, diff: Math.max(EFFECT_MIN_DIFF, num(diff, EFFECT_MIN_DIFF)), age: 0 };
+}
+ACT['cmb-remove'] = el => { const st = cmbState(); st.list = st.list.filter(x => x.id !== el.dataset.arg); st.turn = Math.min(st.turn, Math.max(0, st.list.length - 1)); saveState(); closeModal(); };
+
+// HP±: dano ou cura direta com afinidade
+ACT['cmb-hp'] = el => {
+  const x = cmbById(el.dataset.arg); const s = cmbStats(x);
+  openModal(`<h2>${esc(s.name)} · HP ${fmt(num(s.hp.cur))}/${fmt(num(s.hp.max))}</h2>
+    <div class="row"><label class="f"><span>VALOR</span><input type="number" id="hx-v" value="10" min="0"></label>
+      <label class="f"><span>ELEMENTO</span><select id="hx-el"><option value="">— sem afinidade —</option>${AFFS.map(a => opt(a, '')).join('')}</select></label></div>
+    <div class="row" style="margin-top:8px"><button class="btn red" data-act="cmb-hp-ok" data-arg="${esc(x.id)}|dmg">DANO</button><button class="btn grn" data-act="cmb-hp-ok" data-arg="${esc(x.id)}|heal">CURA</button><button class="btn ghost" data-act="cmb-hp-ok" data-arg="${esc(x.id)}|mp">−MP</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
+};
+ACT['cmb-hp-ok'] = el => {
+  const [id, mode] = el.dataset.arg.split('|'); const x = cmbById(id); const v = num(document.getElementById('hx-v').value); const elx = document.getElementById('hx-el').value;
+  closeModal();
+  if (mode === 'heal') healTarget(x, v); else if (mode === 'mp') { const s = cmbStats(x); s.mp.cur = num(s.mp.cur) - v; } else applyDamage(null, x, v, elx);
+  saveState(); refresh();
+};
+function healTarget(x, v) {
+  const s = cmbStats(x); const before = num(s.hp.cur);
+  if (before < 0) s.hp.cur = Math.min(0, before + v); else s.hp.cur = Math.min(num(s.hp.max), before + v);
+  if (x.kind === 'char') { if (before < 0 && s.hp.cur === 0) { s.o.death.stable = true; logLine(`${L_nm(s.name)} chegou a 0 de HP: ${L_ok('estabilizado')}. Outra cura o traz de volta.`); } applyHpState(s.o); }
+  logLine(`${L_nm(s.name)} ${L_ok('recupera')} ${L_n(fmt(s.hp.cur - before))} HP (${fmt(s.hp.cur)}/${fmt(s.hp.max)}).`);
+}
+// dano com relação elemental, Raku e Guard. Retorna {final, oneMore}
+function applyDamage(attacker, x, raw, element, opts = {}) {
+  const s = cmbStats(x); let dmg = raw; const notes = []; let oneMore = false;
+  const rel = element ? (s.aff[element]?.rel || '') : '';
+  if (rel === 'Fraq') { if (x.guard) notes.push('Guard: sem bônus de fraqueza'); else { dmg *= 1.5; oneMore = true; notes.push('FRAQUEZA ×1,5'); } }
+  else if (rel === 'Res') { dmg *= 0.5; notes.push('resiste ×0,5'); }
+  else if (rel === 'Nul') { logLine(`${L_nm(s.name)} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0 }; }
+  else if (rel === 'Abs') { healTarget(x, roundMT(raw)); logLine(`${L_nm(s.name)} ${L_c('absorve')} ${esc(element)}. As ações do atacante são canceladas.`); return { final: 0 }; }
+  else if (rel === 'Ref') {
+    logLine(`${L_nm(s.name)} ${L_c('reflete')} ${esc(element)} como Almighty!`);
+    if (attacker) applyDamage(null, attacker, raw, 'Almighty'); return { final: 0 };
+  }
+  const raku = num(x.buffs?.raku) + (x.kind === 'char' ? num(s.o.buffs?.raku) : 0);
+  if (raku) { dmg *= Math.max(0, 1 - 0.25 * raku); notes.push(`Raku ${sign(raku)}`); }
+  if (opts.half) { dmg *= 0.5; notes.push('DEF no empate: 50%'); }
+  if (x.guard) { const red = dmg * 0.25 + attrMod(s.attrs.VIT); dmg = Math.max(1, dmg - red); x.guard = false; notes.push('Guard'); }
+  dmg = Math.max(0, roundMT(dmg));
+  const before = num(s.hp.cur); s.hp.cur = before - dmg;
+  logLine(`${L_nm(s.name)} recebe ${L_no(fmt(dmg))} de dano${element ? ' de ' + esc(element) : ''}${notes.length ? ' <span class="mut">(' + esc(notes.join(', ')) + ')</span>' : ''} → HP ${fmt(s.hp.cur)}.${oneMore ? ' <span class="crit">Mais Um!</span>' : ''}`);
+  if (x.kind === 'char') applyHpState(s.o);
+  else if (s.hp.cur <= 0 && before > 0) logLine(`${L_nm(s.name)} ${L_no('caiu')}. Um ataque no corpo o executa.`);
+  return { final: dmg, oneMore };
+}
+
+// AÇÃO: atacante escolhe a skill (ou ataque básico), alvo escolhe ESQ/DEF, e o app resolve tudo
+ACT['cmb-act'] = el => {
+  const x = cmbById(el.dataset.arg); const s = cmbStats(x); const st = cmbState();
+  const targets = st.list.filter(t => t.id !== x.id);
+  UI.cact = { from: x.id };
+  openModal(`<h2>AÇÃO DE ${esc(s.name)}</h2>
+    <div class="grid g2" style="gap:8px">
+      <label class="f"><span>HABILIDADE</span><select id="ca-sk"><option value="-1">Ataque básico</option>${s.skills.map((k, i) => opt(i, '', `${k.name} (${k.category}${k.mp ? ', MP ' + k.mp : ''})`)).join('')}</select></label>
+      <label class="f"><span>ALVO</span><select id="ca-t">${targets.map(t => opt(t.id, '', cmbStats(t).name)).join('')}</select></label>
+      <label class="f"><span>ALVO SE DEFENDE COM</span><select id="ca-def"><option value="esq">Esquiva</option><option value="def">Defesa (com arma/armadura)</option><option value="body">Defesa com o corpo (máx. 50%)</option><option value="none">Não se defende</option></select></label>
+      <label class="f"><span>BÔNUS DE ACERTO</span><input type="number" id="ca-b" value="0"></label>
+      <label class="f"><span>ATAQUE BÁSICO: DANO</span><input type="text" id="ca-basic" value="1d4 + FOR + Impacto"></label>
+      <label class="f"><span>RESIST. DO ALVO (EFEITOS, TOTAL)</span><input type="number" id="ca-res" value="0" title="0 = usa o atributo de resistência do efeito na ficha do alvo"></label></div>
+    <p class="tiny dim">Acerto: 1d50 + modificador (FOR no corpo a corpo, TEC em armas e skills físicas, INT em magias). Efeitos de status não precisam acertar.</p>
+    <div class="row" style="margin-top:8px"><button class="btn big grn" data-act="cmb-act-ok" ${targets.length ? '' : 'disabled'}>RESOLVER</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
+};
+ACT['cmb-act-ok'] = () => {
+  const st = cmbState(); const x = cmbById(UI.cact.from); const s = cmbStats(x);
+  const g = id => document.getElementById(id).value;
+  const t = cmbById(g('ca-t')); const ts = cmbStats(t); const defMode = g('ca-def'); const skI = +g('ca-sk'); const bonus = num(g('ca-b'));
+  const basicF = g('ca-basic'), resT = num(g('ca-res'));
+  closeModal();
+  const sk = skI >= 0 ? s.skills[skI] : { name: 'Ataque básico', category: 'Física', element: canonAff((basicF.match(/(Corte|Impacto|Perfurante)/) || [])[1]) || 'Impacto', formula: basicF, desc: 'acerto com FOR', mp: '' };
+  if (sk.category === 'Efeito') {
+    // resistência do alvo: a digitada, ou o atributo de resistência do efeito na ficha do alvo; afinidade do alvo no elemento conta contra
+    const o = s.o; const ef = effectDef(effectOfSkill(sk)?.n); const res = resT || (ef ? effectResistVal(ef, ts.attrs) : 0);
+    const out = useSkill(o, sk, { target: { resist: res, aff: effectAffOf(ef, ts.o) } });
+    if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o)))); }
+    saveState(); refresh(); return;
+  }
+  if (sk.category === 'Suporte' || sk.heal) {
+    const o = s.o; const mp = skillCost(o, sk).mp; if (mp && num(o.mp.cur) < mp) { toast('MP insuficiente.', 'bad'); return; }
+    o.mp.cur = num(o.mp.cur) - mp;
+    if (sk.heal && sk.formula) { const r = rollDamage(o, sk.formula, sk.name, { heal: true }); healTarget(t, r.total); }
+    else { const b = BUFFS.find(b => sk.name.startsWith(b.up) || sk.name.startsWith(b.down)); if (b) { t.buffs[b.k] = clamp(num(t.buffs[b.k]) + (sk.name.startsWith(b.up) ? 1 : -1), -2, 2); } logLine(`${L_c(sk.name)} de ${L_nm(s.name)} em ${L_nm(ts.name)}${b ? ` (${b.n} ${sign(t.buffs[b.k])})` : ''}.`); }
+    saveState(); refresh(); return;
+  }
+  // custo
+  const o = s.o; const { mp, hp: hpc } = skillCost(o, sk);
+  if (mp && num(o.mp.cur) < mp) { toast('MP insuficiente.', 'bad'); return; }
+  o.mp.cur = num(o.mp.cur) - mp; o.hp.cur = num(o.hp.cur) - hpc;
+  // acerto
+  const at = skI < 0 ? 'FOR' : hitAttrOf(sk) || 'TEC';
+  const mod = attrMod(s.attrs[at]) + bonus + 4 * (num(x.buffs.suku) + (x.kind === 'char' ? num(o.buffs?.suku) : 0));
+  const noMiss = /nunca pode errar|não precisa (de )?acerto|não precisa ser acertada/i.test(sk.desc || '');
+  const r = noMiss ? null : rollTest(o, { label: `${sk.name} (${at})`, mod });
+  const crit = !!r?.crit, fumble = !!r?.fumble;
+  let hit = true, half = false;
+  if (r && !crit) {
+    if (fumble) hit = false;
+    else if (defMode === 'esq') hit = r.total >= ts.esq;
+    else if (defMode === 'def' || defMode === 'body') { if (r.total > ts.def) hit = true; else if (r.total === ts.def) half = true; else { hit = defMode === 'body'; half = defMode === 'body'; } }
+  }
+  if (!hit) { logLine(`${L_nm(ts.name)} ${defMode === 'esq' ? 'esquivou' : 'bloqueou'} (${fmt(r.total)} vs ${defMode === 'esq' ? 'ESQ ' + fmt(ts.esq) : 'DEF ' + fmt(ts.def)}).${fumble ? ' Falha automática: o mestre decide a punição.' : ''}`); saveState(); refresh(); return; }
+  if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(ts.name)}.`); saveState(); refresh(); return; }
+  const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
+  const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult });
+  const res = applyDamage(x, t, dmg.total, sk.element, { half });
+  if (crit || res.oneMore) logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(s.name)} ganha uma Ação Padrão extra${sk.category === 'Mágica' && mp ? ` e recupera ${Math.floor(mp * 0.25)} MP` : ''}. Pode passar o bastão para um aliado.`);
+  if (crit && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
+  else if (res.oneMore && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
+  saveState(); refresh();
+};

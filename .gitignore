@@ -1,0 +1,18 @@
+# gerado pelo build (node build.mjs)
+MegaTen_System.html
+MegaTen_System-jogadores-*.html
+
+# backups e fichas exportadas: dados pessoais da mesa, fora do histórico
+comp-megaten-*.json
+*.backup.json
+
+# imagens de trabalho do recorte
+tools/**/recortadas/
+*_recortada.png
+
+# sistema / editor
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/

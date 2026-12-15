@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06140d">
+<title>COMP — Megami Tensei System</title>
+<style>
+/*{{FONTS}}*/
+/*{{CSS}}*/
+</style>
+</head>
+<body>
+<div id="comp">
+  <div id="screen-wrap" class="scan">
+    <div id="boot"><div id="boot-lines"></div></div>
+    <div class="inner">
+      <header class="topbar" id="topbar"></header>
+      <nav class="cmdbar" id="cmdbar" aria-label="Programas do COMP"></nav>
+      <div class="layout">
+        <div class="main-col">
+          <main id="screen" tabindex="-1"></main>
+          <section class="party" id="party" aria-label="Grupo"></section>
+        </div>
+        <aside class="side-col">
+          <section class="win rivet" id="logwin" aria-label="Registro do COMP">
+            <div class="row sb"><h2 style="margin:0">REGISTRO</h2>
+              <div class="row"><button class="btn ghost" data-act="log-clear">LIMPAR</button><button class="btn ghost" data-act="log-toggle" id="logtoggle">RECOLHER</button></div></div>
+            <div class="log" id="log" aria-live="polite"></div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="dicetray" class="dicetray" aria-live="polite"></div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+<script>const MT_BOOK = /*{{BOOK}}*/null;</script>
+<script>const MT_SEED = /*{{SEED}}*/null;</script>
+<script>const MT_ASSETS = /*{{ASSETS}}*/null;</script>
+<script id="mt-pack">const MT_PACK = null;</script>
+<!--{{JS}}-->
+</body>
+</html>

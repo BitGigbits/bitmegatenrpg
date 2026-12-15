@@ -1,0 +1,2747 @@
+{
+ "races": {
+  "Beast": {
+   "hp": "1d12 + VIT",
+   "mp": "1d10 + MAG",
+   "traits": [
+    {
+     "n": "Perna de Animal",
+     "d": "aumenta o deslocamento em 2 metros."
+    },
+    {
+     "n": "Corpo de Besta",
+     "d": "permite se movimentar após atacar."
+    },
+    {
+     "n": "Voo",
+     "d": "permite usar o deslocamento para voar."
+    }
+   ]
+  }
+ },
+ "demons": [
+  {
+   "name": "Cu Sith",
+   "race": "Beast",
+   "arcana": "Sol",
+   "alignLD": "Neutro",
+   "alignLC": "Neutro",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 13,
+    "VIT": 7,
+    "MAG": 14,
+    "INT": 11,
+    "TEC": 7,
+    "AGI": 15,
+    "CAR": 14,
+    "SOR": 13
+   },
+   "aff": {
+    "Corte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Psíquico": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Luz": {
+     "v": 2,
+     "rel": "Nul"
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Maldição": {
+     "v": -2,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Suporte": {
+     "v": 2,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Mordida e Garras",
+     "d": "1d8 + FOR de dano físico perfurante."
+    },
+    {
+     "n": "Voo",
+     "d": "permite usar o deslocamento para voar."
+    },
+    {
+     "n": "Perna de Animal",
+     "d": "aumenta o deslocamento em 2 metros."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Garu",
+     "learn": 1,
+     "tier": null,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Pulinpa",
+     "learn": 1,
+     "tier": null,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Mordida Selvagem",
+     "learn": 2,
+     "tier": null,
+     "cost": "3 MP"
+    },
+    {
+     "name": "Rakukaja",
+     "learn": 3,
+     "tier": null,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Traesto",
+     "learn": 4,
+     "tier": null,
+     "cost": "18 MP"
+    }
+   ],
+   "key": {
+    "name": "Cu Sith",
+    "traits": [
+     "Resistir Vento - (+Res Vento)",
+     "Resistir Mental - (+Res Mental)",
+     "Nulificar Luz - (+Nul Luz)",
+     "Fraquejar Fogo - (+Fraq Fogo)",
+     "Fraquejar Psíquico - (+Fraq Psíquico)",
+     "Fraquejar Nervos - (+Fraq Nervos)"
+    ],
+    "skills": [
+     {
+      "name": "Garu",
+      "magn": 250
+     },
+     {
+      "name": "Pulinpa",
+      "magn": 350
+     },
+     {
+      "name": "Mordida Selvagem",
+      "magn": 250
+     },
+     {
+      "name": "Rakukaja",
+      "magn": 400
+     },
+     {
+      "name": "Traesto",
+      "magn": 400
+     }
+    ]
+   },
+   "magnCost": 40,
+   "maccaCost": 41,
+   "defBase": 22,
+   "esqBase": 26,
+   "ppBase": 18,
+   "hp": 25,
+   "mp": 32
+  },
+  {
+   "name": "Turdak",
+   "race": "Brute",
+   "arcana": "Julgamento",
+   "alignLD": "Neutro",
+   "alignLC": "Chaos",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 15,
+    "VIT": 10,
+    "MAG": 16,
+    "INT": 5,
+    "TEC": 17,
+    "AGI": 13,
+    "CAR": 9,
+    "SOR": 11
+   },
+   "aff": {
+    "Corte": {
+     "v": 3,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": -1,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 2,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Mente": {
+     "v": 0,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Suporte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": -1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 2,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "2d4 + FOR + Corte de dano físico Cortante."
+    },
+    {
+     "n": "Crítico Bruto",
+     "d": "aumenta a chance de crítico em 2 pontos."
+    },
+    {
+     "n": "Demoníaco",
+     "d": "esse demônio só fala Língua Demoníaca."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Fender",
+     "learn": 1,
+     "tier": null,
+     "cost": "3 MP"
+    },
+    {
+     "name": "Di",
+     "learn": 1,
+     "tier": null,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Kouha",
+     "learn": 2,
+     "tier": null,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Recarm",
+     "learn": 3,
+     "tier": null,
+     "cost": "45 MP"
+    }
+   ],
+   "key": null,
+   "magnCost": 30,
+   "maccaCost": 45,
+   "defBase": 23,
+   "esqBase": 23,
+   "ppBase": null,
+   "hp": 27,
+   "mp": 21
+  },
+  {
+   "name": "Yama",
+   "race": "Deity",
+   "arcana": "Hierofante",
+   "alignLD": "Neutro",
+   "alignLC": "Chaos",
+   "lvInit": 6,
+   "attrs": {
+    "FOR": 17,
+    "VIT": 16,
+    "MAG": 23,
+    "INT": 20,
+    "TEC": 13,
+    "AGI": 16,
+    "CAR": 20,
+    "SOR": 17
+   },
+   "aff": {
+    "Corte": {
+     "v": 2,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": -1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": 4,
+     "rel": "Nul"
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Vento": {
+     "v": 1,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": "Res"
+    },
+    "Escuridão": {
+     "v": 4,
+     "rel": "Res"
+    },
+    "Mente": {
+     "v": 0,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 0,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": -3,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 2,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 2,
+     "rel": ""
+    },
+    "Especial": {
+     "v": -1,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "um golpe que causa 1d12 + FOR + Impacto de dano de impacto."
+    },
+    {
+     "n": "Despertar",
+     "d": "aumenta o dano da próxima habilidade mágica em 50% ao declarar essa habilidade, mas aumenta o custo dela também em 50%."
+    },
+    {
+     "n": "Judge",
+     "d": "imune a habilidades insta-kill."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Maragi",
+     "learn": 6,
+     "tier": null,
+     "cost": "10 MP"
+    },
+    {
+     "name": "Eiga",
+     "learn": 6,
+     "tier": null,
+     "cost": "20 MP"
+    },
+    {
+     "name": "Retalho Ichimonji",
+     "learn": 7,
+     "tier": null,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Agilao",
+     "learn": 8,
+     "tier": null,
+     "cost": "20 MP"
+    },
+    {
+     "name": "Veredito Sombrio",
+     "learn": 8,
+     "tier": null,
+     "cost": "32 MP"
+    }
+   ],
+   "key": null,
+   "magnCost": 190,
+   "maccaCost": 95,
+   "defBase": 25,
+   "esqBase": 25,
+   "ppBase": 25,
+   "hp": 155,
+   "mp": 142
+  },
+  {
+   "name": "Vine",
+   "race": "Fallen",
+   "arcana": "Emperor",
+   "alignLD": "Neutro",
+   "alignLC": "Neutro",
+   "lvInit": 4,
+   "attrs": {
+    "FOR": 20,
+    "VIT": 15,
+    "MAG": 16,
+    "INT": 13,
+    "TEC": 19,
+    "AGI": 21,
+    "CAR": 17,
+    "SOR": 10
+   },
+   "aff": {
+    "Corte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 0,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 0,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": 0,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 0,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 0,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 0,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Sacrifício",
+     "d": "quando derrota um alvo, regenera HP equivalente ao nível do adversário e MP equivalente a metade do nível do adversário, arredondado para cima."
+    },
+    {
+     "n": "Cavalgar",
+     "d": "o cavalo e o cavaleiro são o mesmo demônio e não agem separadamente, uma força os une os tornando inseparáveis. Possui 2 ações padrões."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Mazio",
+     "learn": 4,
+     "tier": null,
+     "cost": "10 MP"
+    },
+    {
+     "name": "Dash",
+     "learn": 4,
+     "tier": null,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Estocada Infernal",
+     "learn": 5,
+     "tier": null,
+     "cost": "18 MP"
+    },
+    {
+     "name": "Surto de Raiva",
+     "learn": 5,
+     "tier": null,
+     "cost": "Passiva"
+    },
+    {
+     "name": "Makajamaon",
+     "learn": 6,
+     "tier": null,
+     "cost": "42 MP"
+    }
+   ],
+   "key": null,
+   "magnCost": 140,
+   "maccaCost": 75,
+   "defBase": 27,
+   "esqBase": 24,
+   "ppBase": 24,
+   "hp": 85,
+   "mp": 76
+  },
+  {
+   "name": "Ukobach",
+   "race": "Genma",
+   "arcana": "Diabo",
+   "alignLD": "Neutro",
+   "alignLC": "Chaos",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 9,
+    "VIT": 7,
+    "MAG": 16,
+    "INT": 16,
+    "TEC": 11,
+    "AGI": 10,
+    "CAR": 14,
+    "SOR": 11
+   },
+   "aff": {
+    "Corte": {
+     "v": -2,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": -1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": 0,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": -1,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 2,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": -1,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 2,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d4 + FOR + Impacto de dano de Impacto + Fogo."
+    },
+    {
+     "n": "Fantasmagórico",
+     "d": "ignora penalizações de movimento por obstáculos ou terreno."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Agi",
+     "learn": 1,
+     "tier": null,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Sukunda",
+     "learn": 1,
+     "tier": null,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Quebra de Fogo",
+     "learn": 2,
+     "tier": null,
+     "cost": "15 MP"
+    },
+    {
+     "name": "Toque de Medo",
+     "learn": 2,
+     "tier": null,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Maragi",
+     "learn": 3,
+     "tier": null,
+     "cost": "10 MP"
+    }
+   ],
+   "key": null,
+   "magnCost": 40,
+   "maccaCost": 25,
+   "defBase": 24,
+   "esqBase": 26,
+   "ppBase": 26,
+   "hp": 20,
+   "mp": 35
+  },
+  {
+   "name": "Orc",
+   "race": "Jaki",
+   "arcana": "Carro",
+   "alignLD": "Dark",
+   "alignLC": "Neutro",
+   "lvInit": 2,
+   "attrs": {
+    "FOR": 17,
+    "VIT": 20,
+    "MAG": 11,
+    "INT": 3,
+    "TEC": 18,
+    "AGI": 12,
+    "CAR": 4,
+    "SOR": 12
+   },
+   "aff": {
+    "Corte": {
+     "v": 4,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Perfurante": {
+     "v": 0,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Gelo": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Terra": {
+     "v": 2,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": -1,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": -1,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 1,
+     "rel": ""
+    },
+    "Mente": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Maldição": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Nervos": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Suporte": {
+     "v": 2,
+     "rel": ""
+    },
+    "Cura": {
+     "v": -1,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 0,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d10 + FOR + Corte de dano cortante."
+    },
+    {
+     "n": "Prisão",
+     "d": "sua zona de ameaça é inescapável, Orc causa 2 de dano a mais para cada aliado flanqueando com ele."
+    },
+    {
+     "n": "Visão no Escuro",
+     "d": ""
+    }
+   ],
+   "skills": [
+    {
+     "name": "Dash",
+     "learn": 2,
+     "tier": null,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Pen Patra",
+     "learn": 2,
+     "tier": null,
+     "cost": "15 MP"
+    },
+    {
+     "name": "Sukunda",
+     "learn": 3,
+     "tier": null,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Estaca de Pedra",
+     "learn": 4,
+     "tier": null,
+     "cost": "18 MP"
+    },
+    {
+     "name": "Resistir Mente",
+     "learn": 4,
+     "tier": null,
+     "cost": "Passiva"
+    }
+   ],
+   "key": null,
+   "magnCost": null,
+   "maccaCost": null,
+   "defBase": 23,
+   "esqBase": 26,
+   "ppBase": 26,
+   "hp": 42,
+   "mp": 32
+  },
+  {
+   "name": "Kobold",
+   "race": "Jirae",
+   "arcana": "Força",
+   "alignLD": "Dark",
+   "alignLC": "Law",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 17,
+    "VIT": 15,
+    "MAG": 8,
+    "INT": 8,
+    "TEC": 15,
+    "AGI": 12,
+    "CAR": 6,
+    "SOR": 12
+   },
+   "aff": {
+    "Corte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 3,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": 0,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Escuridão": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Mente": {
+     "v": 0,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": -2,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": -2,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": -1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": -1,
+     "rel": ""
+    }
+   },
+   "traits": [],
+   "skills": [
+    {
+     "name": "Tera",
+     "learn": 1,
+     "tier": null,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Pancada",
+     "learn": 1,
+     "tier": null,
+     "cost": "3 MP"
+    },
+    {
+     "name": "Bônus de Vida",
+     "learn": 2,
+     "tier": null,
+     "cost": "Passiva"
+    },
+    {
+     "name": "Ataque Relâmpago",
+     "learn": 3,
+     "tier": null,
+     "cost": "Auto - 4 MP"
+    }
+   ],
+   "key": null,
+   "magnCost": null,
+   "maccaCost": null,
+   "defBase": 25,
+   "esqBase": 25,
+   "ppBase": null,
+   "hp": 31,
+   "mp": 16
+  },
+  {
+   "name": "Junk",
+   "race": "Machine",
+   "arcana": "Aeon",
+   "alignLD": "Dark",
+   "alignLC": "Law",
+   "lvInit": 3,
+   "attrs": {
+    "FOR": 19,
+    "VIT": 19,
+    "MAG": 4,
+    "INT": 4,
+    "TEC": 17,
+    "AGI": 10,
+    "CAR": 4,
+    "SOR": 4
+   },
+   "aff": {
+    "Corte": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Impacto": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Perfurante": {
+     "v": 4,
+     "rel": "Res"
+    },
+    "Fogo": {
+     "v": -2,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": ""
+    },
+    "Terra": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Trovão": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": -2,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": -2,
+     "rel": ""
+    },
+    "Luz": {
+     "v": -2,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": -2,
+     "rel": ""
+    },
+    "Mente": {
+     "v": -3,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": -3,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 1,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 4,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": -2,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "uma metralhadora que causa 3d4 + FOR + Perfurante de dano Perfurante"
+    },
+    {
+     "n": "Corpo de Máquina",
+     "d": "não pode ser curado. Se torna resistente a danos físicos."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Travar Mira",
+     "learn": 3,
+     "tier": null,
+     "cost": "18 MP"
+    },
+    {
+     "name": "Analisar Alvo",
+     "learn": 3,
+     "tier": null,
+     "cost": "9 MP"
+    },
+    {
+     "name": "Último Recurso",
+     "learn": 4,
+     "tier": null,
+     "cost": "100% do HP"
+    }
+   ],
+   "key": null,
+   "magnCost": 15,
+   "maccaCost": 60,
+   "defBase": 25,
+   "esqBase": 17,
+   "ppBase": 30,
+   "hp": 50,
+   "mp": 25
+  },
+  {
+   "name": "Lemur",
+   "race": "Night",
+   "arcana": "Magician",
+   "alignLD": "Dark",
+   "alignLC": "Chaos",
+   "lvInit": 2,
+   "attrs": {
+    "FOR": 7,
+    "VIT": 10,
+    "MAG": 15,
+    "INT": 19,
+    "TEC": 7,
+    "AGI": 11,
+    "CAR": 11,
+    "SOR": 11
+   },
+   "aff": {
+    "Corte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 0,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Fogo": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 2,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Psíquico": {
+     "v": -1,
+     "rel": ""
+    },
+    "Luz": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 1,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": -1,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 3,
+     "rel": "Nul"
+    },
+    "Suporte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 2,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 2,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d4 + FOR + Corte de dano Cortante."
+    },
+    {
+     "n": "Flutuação",
+     "d": "permite gastar o deslocamento para flutuar."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Garu",
+     "learn": 2,
+     "tier": null,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Shibaboo",
+     "learn": 2,
+     "tier": null,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Makakaja",
+     "learn": 3,
+     "tier": null,
+     "cost": "14 MP"
+    },
+    {
+     "name": "Magaru",
+     "learn": 4,
+     "tier": null,
+     "cost": "9 MP"
+    }
+   ],
+   "key": {
+    "name": "Lemur",
+    "traits": [
+     "Resistir Vento (+Res Vento)",
+     "Nulificar Nervos (+Nul Nervos)",
+     "Fraquejar Luz (+Fraq Luz)",
+     "Fraquejar Perfurante (+Fraq Perfurante)",
+     "Fraquejar Fogo (+Fraq Fogo)",
+     "Bônus de Suporte (+1 Suporte)",
+     "Flutuação (ignora penalidades de terreno)"
+    ],
+    "skills": [
+     {
+      "name": "Garu",
+      "magn": 250
+     },
+     {
+      "name": "Shibaboo",
+      "magn": 400
+     },
+     {
+      "name": "Makakaja",
+      "magn": 400
+     },
+     {
+      "name": "Magaru",
+      "magn": 400
+     }
+    ]
+   },
+   "magnCost": 47,
+   "maccaCost": 35,
+   "defBase": 22,
+   "esqBase": 27,
+   "ppBase": 26,
+   "hp": 24,
+   "mp": 46
+  },
+  {
+   "name": "Zombie",
+   "race": "Undead",
+   "arcana": "Morte",
+   "alignLD": "Dark",
+   "alignLC": "Chaos",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 18,
+    "VIT": 15,
+    "MAG": 8,
+    "INT": 2,
+    "TEC": 17,
+    "AGI": 6,
+    "CAR": 1,
+    "SOR": 15
+   },
+   "aff": {
+    "Corte": {
+     "v": 2,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Perfurante": {
+     "v": 1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": -4,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": -1,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Psíquico": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Luz": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Escuridão": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Mente": {
+     "v": -2,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": -2,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 6,
+     "rel": "Res"
+    },
+    "Suporte": {
+     "v": -2,
+     "rel": ""
+    },
+    "Cura": {
+     "v": -1,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": -1,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d4 + FOR + Corte de dano Cortante com 10% de chance de Veneno."
+    },
+    {
+     "n": "Corpo Nefasto",
+     "d": "encostar no zumbi fará o atacante receber 1d4 de dano de Nervos."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Garras Venenosas",
+     "learn": 1,
+     "tier": null,
+     "cost": "7 MP"
+    },
+    {
+     "name": "Tossida",
+     "learn": 1,
+     "tier": null,
+     "cost": "14 MP"
+    },
+    {
+     "name": "Paralama",
+     "learn": 2,
+     "tier": null,
+     "cost": "16 MP"
+    }
+   ],
+   "key": null,
+   "magnCost": 22,
+   "maccaCost": 17,
+   "defBase": 24,
+   "esqBase": 21,
+   "ppBase": 29,
+   "hp": 19,
+   "mp": 28
+  },
+  {
+   "name": "Skeleton",
+   "race": "Undead",
+   "arcana": "Fool",
+   "alignLD": "Dark",
+   "alignLC": "Neutro",
+   "lvInit": 2,
+   "attrs": {
+    "FOR": 15,
+    "VIT": 13,
+    "MAG": 10,
+    "INT": 10,
+    "TEC": 19,
+    "AGI": 17,
+    "CAR": 8,
+    "SOR": 13
+   },
+   "aff": {
+    "Corte": {
+     "v": 3,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 0,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Fogo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Psíquico": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Luz": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Escuridão": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Mente": {
+     "v": 2,
+     "rel": "Nul"
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 2,
+     "rel": "Nul"
+    },
+    "Suporte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 0,
+     "rel": ""
+    },
+    "Especial": {
+     "v": -1,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "dispara contra um alvo sua bandeira causando 1d6 + TEC + Perfurante de dano perfurante."
+    },
+    {
+     "n": "Sacrifício",
+     "d": "se estiver com mais de 50% da vida máxima, pode se sacrificar recuperando exatamente seu HP de um outro aliado até 10 metros de distância."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Espada Veloz",
+     "learn": 2,
+     "tier": null,
+     "cost": "9 MP"
+    },
+    {
+     "name": "Counter",
+     "learn": 2,
+     "tier": null,
+     "cost": "Passiva"
+    },
+    {
+     "name": "Disparo Sagaz",
+     "learn": 3,
+     "tier": null,
+     "cost": "9 MP"
+    },
+    {
+     "name": "Paralama",
+     "learn": 4,
+     "tier": null,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Resistir Corte",
+     "learn": 4,
+     "tier": null,
+     "cost": "Passiva"
+    }
+   ],
+   "key": null,
+   "magnCost": 28,
+   "maccaCost": 35,
+   "defBase": 23,
+   "esqBase": 23,
+   "ppBase": null,
+   "hp": 32,
+   "mp": 32
+  },
+  {
+   "name": "Will O' Wisp",
+   "race": "Haunt",
+   "arcana": "",
+   "alignLD": "Neutro",
+   "alignLC": "Neutro",
+   "lvInit": 3,
+   "attrs": {
+    "FOR": 9,
+    "VIT": 9,
+    "MAG": 17,
+    "INT": 19,
+    "TEC": 6,
+    "AGI": 8,
+    "CAR": 16,
+    "SOR": 11
+   },
+   "aff": {
+    "Corte": {
+     "v": -2,
+     "rel": "Nul"
+    },
+    "Impacto": {
+     "v": -2,
+     "rel": "Nul"
+    },
+    "Perfurante": {
+     "v": -2,
+     "rel": "Nul"
+    },
+    "Fogo": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Gelo": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": 1,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Luz": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Escuridão": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Mente": {
+     "v": 3,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 4,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 0,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 1,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 1,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d4 + MAG + Maldição de dano de Maldição."
+    },
+    {
+     "n": "Fantasma",
+     "d": "pode passar obstáculos, ataques físicos atravessam seu corpo."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Di",
+     "learn": 3,
+     "tier": 1,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Drenar Vida",
+     "learn": 3,
+     "tier": 1,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Dustoma",
+     "learn": 4,
+     "tier": 1,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Maragi",
+     "learn": 5,
+     "tier": 1,
+     "cost": "6 MP"
+    }
+   ],
+   "magnCost": 35,
+   "maccaCost": 28,
+   "defBase": null,
+   "esqBase": null,
+   "ppBase": null,
+   "hp": 25,
+   "mp": 46
+  },
+  {
+   "name": "Pixie",
+   "race": "Fairy",
+   "arcana": "Amantes",
+   "alignLD": "Neutro",
+   "alignLC": "Neutro",
+   "lvInit": 2,
+   "attrs": {
+    "FOR": 9,
+    "VIT": 2,
+    "MAG": 19,
+    "INT": 18,
+    "TEC": 4,
+    "AGI": 21,
+    "CAR": 10,
+    "SOR": 15
+   },
+   "aff": {
+    "Corte": {
+     "v": -2,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": -3,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": -1,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Vento": {
+     "v": 1,
+     "rel": "Nul"
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 2,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Nervos": {
+     "v": 1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 0,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 4,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d4 + 1 de dano perfurante."
+    },
+    {
+     "n": "Voo",
+     "d": "pode voar."
+    },
+    {
+     "n": "HP Extra",
+     "d": "aumenta o HP máximo em 2 pontos extra por nível."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Di",
+     "learn": 2,
+     "tier": 1,
+     "cost": "4 MP"
+    },
+    {
+     "name": "Zio",
+     "learn": 2,
+     "tier": 1,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Patra",
+     "learn": 3,
+     "tier": 1,
+     "cost": "13 MP"
+    },
+    {
+     "name": "Hapilma",
+     "learn": 4,
+     "tier": 1,
+     "cost": "10 MP"
+    },
+    {
+     "name": "Pleroma de Cura",
+     "learn": 5,
+     "tier": 3,
+     "cost": "Passiva"
+    }
+   ],
+   "magnCost": 53,
+   "maccaCost": 60,
+   "defBase": 23,
+   "esqBase": 24,
+   "ppBase": 25,
+   "hp": 24,
+   "mp": 45
+  },
+  {
+   "name": "Pink Looper",
+   "race": "Foul",
+   "arcana": "Hierofante",
+   "alignLD": "Dark",
+   "alignLC": "Chaos",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 15,
+    "VIT": 9,
+    "MAG": 15,
+    "INT": 13,
+    "TEC": 13,
+    "AGI": 3,
+    "CAR": 3,
+    "SOR": 13
+   },
+   "aff": {
+    "Corte": {
+     "v": -1,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 2,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": 0,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Luz": {
+     "v": 2,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Mente": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Maldição": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Nervos": {
+     "v": 0,
+     "rel": ""
+    },
+    "Especial": {
+     "v": -1,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 0,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": -2,
+     "rel": ""
+    },
+    "Cura": {
+     "v": -1,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Mordida",
+     "d": "1d4 + FOR de dano perfurante com 10% de chance de Veneno (d100 + SOR + Nervos − Vitalidade do alvo − Nervos do alvo)."
+    },
+    {
+     "n": "Looper",
+     "d": "toda vez que usa uma habilidade que causa dano, possui 15% de chance dela ser canalizada novamente sem custo. Isso pode acontecer infinitamente."
+    },
+    {
+     "n": "Animação",
+     "d": "ao acertar uma fraqueza, aumenta o coeficiente de esquiva em 6. Este aumento dura 1 rodada."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Psi",
+     "learn": 1,
+     "tier": 1,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Kouha",
+     "learn": 1,
+     "tier": 1,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Pulinpa",
+     "learn": 2,
+     "tier": 1,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Desorientação",
+     "learn": 3,
+     "tier": 2,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Mordida Paralisante",
+     "learn": 3,
+     "tier": 2,
+     "cost": "10 MP"
+    }
+   ],
+   "magnCost": 35,
+   "maccaCost": 35,
+   "defBase": 25,
+   "esqBase": 28,
+   "ppBase": 26,
+   "hp": 18,
+   "mp": 27
+  },
+  {
+   "name": "Lham Dearg",
+   "race": "Jaki",
+   "arcana": "Carro",
+   "alignLD": "Neutro",
+   "alignLC": "Neutro",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 19,
+    "VIT": 13,
+    "MAG": 1,
+    "INT": 7,
+    "TEC": 14,
+    "AGI": 10,
+    "CAR": 9,
+    "SOR": 11
+   },
+   "aff": {
+    "Corte": {
+     "v": 4,
+     "rel": "Res"
+    },
+    "Impacto": {
+     "v": 0,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Fogo": {
+     "v": 0,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": 0,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Vento": {
+     "v": 0,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": "Fraq"
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 0,
+     "rel": "Fraq"
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": 0,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 0,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "Espada reta: 1d10 + FOR de dano cortante."
+    },
+    {
+     "n": "Armadura",
+     "d": "Escudo: reduz 3 de dano quando decide usar o coeficiente de Defesa."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Disparo Singular",
+     "learn": 1,
+     "tier": null,
+     "cost": ""
+    },
+    {
+     "name": "Corte Crítico",
+     "learn": 1,
+     "tier": null,
+     "cost": ""
+    },
+    {
+     "name": "Crítico Recompensador",
+     "learn": 2,
+     "tier": null,
+     "cost": "Passiva",
+     "desc": "Recupera 1d6 de MP ao acertar uma fraqueza ou um acerto crítico."
+    }
+   ],
+   "magnCost": 45,
+   "maccaCost": 66,
+   "defBase": 25,
+   "esqBase": 20,
+   "ppBase": 25,
+   "hp": 25,
+   "mp": 14
+  },
+  {
+   "name": "Prinny",
+   "race": "Yoma",
+   "arcana": "Louco",
+   "alignLD": "Dark",
+   "alignLC": "Neutro",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 14,
+    "VIT": 17,
+    "MAG": 14,
+    "INT": 14,
+    "TEC": 14,
+    "AGI": 12,
+    "CAR": 10,
+    "SOR": 1
+   },
+   "aff": {
+    "Corte": {
+     "v": 2,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 0,
+     "rel": "Fraq"
+    },
+    "Perfurante": {
+     "v": 0,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": -4,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": 2,
+     "rel": "Abs"
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 2,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": 1,
+     "rel": "Fraq"
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 0,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Maldição": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Nervos": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 2,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d6 + Corte de dano cortante."
+    },
+    {
+     "n": "Explosão",
+     "d": "se Prinny for arremessado por uma unidade, ele explode e causa sua vida atual como dano Almighty (sem modificador). Prinny morre no processo."
+    },
+    {
+     "n": "Sem Cura",
+     "d": "Prinny não é afetado por nenhum tipo de cura."
+    },
+    {
+     "n": "Prinny de Reserva",
+     "d": "se Prinny estiver sob contrato, toda vez que a Explosão for usada em batalha, mesmo morto, ele conta como se ainda estivesse em campo, ocupando espaço de demônio na luta."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Zio",
+     "learn": 1,
+     "tier": 1,
+     "cost": "5 MP"
+    },
+    {
+     "name": "Fender",
+     "learn": 1,
+     "tier": 1,
+     "cost": "3 MP"
+    },
+    {
+     "name": "Tarunda",
+     "learn": 2,
+     "tier": 1,
+     "cost": "12 MP"
+    },
+    {
+     "name": "Bônus de Vida",
+     "learn": 3,
+     "tier": 1,
+     "cost": "Passiva"
+    }
+   ],
+   "magnCost": 10,
+   "maccaCost": 10,
+   "defBase": 20,
+   "esqBase": 23,
+   "ppBase": 23,
+   "hp": 27,
+   "mp": 12
+  },
+  {
+   "name": "Rentiler",
+   "race": "Bit",
+   "arcana": "Sol",
+   "alignLD": "Dark",
+   "alignLC": "Chaos",
+   "lvInit": 1,
+   "attrs": {
+    "FOR": 15,
+    "VIT": 9,
+    "MAG": 14,
+    "INT": 13,
+    "TEC": 13,
+    "AGI": 19,
+    "CAR": 5,
+    "SOR": 11
+   },
+   "aff": {
+    "Corte": {
+     "v": 3,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 1,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": -3,
+     "rel": "Fraq"
+    },
+    "Fogo": {
+     "v": -2,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Terra": {
+     "v": 1,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": -1,
+     "rel": ""
+    },
+    "Psíquico": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Luz": {
+     "v": -1,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 4,
+     "rel": "Abs"
+    },
+    "Mente": {
+     "v": 0,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 3,
+     "rel": "Nul"
+    },
+    "Nervos": {
+     "v": 0,
+     "rel": "Nul"
+    },
+    "Especial": {
+     "v": 2,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": -1,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 0,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d6 + FOR + Corte de dano cortante."
+    },
+    {
+     "n": "Armadura",
+     "d": "1 de redução de dano."
+    },
+    {
+     "n": "Comportamento de Horda",
+     "d": "todos os Rentilers de um combate agem sempre juntos, com a maior iniciativa."
+    },
+    {
+     "n": "Deslocamento",
+     "d": "possui 2 metros de deslocamento adicional."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Garras Venenosas",
+     "learn": 1,
+     "tier": 1,
+     "cost": "7 MP"
+    },
+    {
+     "name": "Eiha",
+     "learn": 1,
+     "tier": 1,
+     "cost": ""
+    },
+    {
+     "name": "Dustoma",
+     "learn": 2,
+     "tier": 1,
+     "cost": ""
+    },
+    {
+     "name": "Travar Mira",
+     "learn": 3,
+     "tier": 3,
+     "cost": ""
+    },
+    {
+     "name": "Resistir Fúria",
+     "learn": 3,
+     "tier": 3,
+     "cost": "Passiva"
+    }
+   ],
+   "magnCost": 27,
+   "maccaCost": 39,
+   "defBase": 27,
+   "esqBase": 25,
+   "ppBase": 28,
+   "hp": 24,
+   "mp": 20
+  },
+  {
+   "name": "Estruben",
+   "race": "Bit",
+   "arcana": "Louco",
+   "alignLD": "Neutro",
+   "alignLC": "Neutro",
+   "lvInit": 2,
+   "attrs": {
+    "FOR": 13,
+    "VIT": 10,
+    "MAG": 17,
+    "INT": 18,
+    "TEC": 7,
+    "AGI": 9,
+    "CAR": 15,
+    "SOR": 10
+   },
+   "aff": {
+    "Corte": {
+     "v": 1,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": -3,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Fogo": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Gelo": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Terra": {
+     "v": 2,
+     "rel": "Res"
+    },
+    "Trovão": {
+     "v": -1,
+     "rel": "Fraq"
+    },
+    "Vento": {
+     "v": 1,
+     "rel": "Res"
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": -3,
+     "rel": ""
+    },
+    "Escuridão": {
+     "v": 0,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 0,
+     "rel": ""
+    },
+    "Maldição": {
+     "v": 0,
+     "rel": ""
+    },
+    "Nervos": {
+     "v": -1,
+     "rel": ""
+    },
+    "Especial": {
+     "v": 0,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": 1,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": 2,
+     "rel": ""
+    },
+    "Cura": {
+     "v": 0,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "Garras: 1d8 + FOR de dano cortante; Mordida: 1d6 + FOR de dano perfurante."
+    },
+    {
+     "n": "Armadura",
+     "d": "3 de redução de dano."
+    },
+    {
+     "n": "Sabido",
+     "d": "possui Rolagem Extra em testes de Inteligência."
+    },
+    {
+     "n": "Em Perigo",
+     "d": "aumenta o TdC em +1 de todas as ações quando está com 25% do HP máximo ou menos."
+    },
+    {
+     "n": "Leitor de Expressões",
+     "d": "possui +6 em jogadas de Psicologia."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Tera",
+     "learn": 2,
+     "tier": 1,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Rakunda",
+     "learn": 2,
+     "tier": 2,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Bufu",
+     "learn": 3,
+     "tier": 1,
+     "cost": "6 MP"
+    },
+    {
+     "name": "Resolução Adversa",
+     "learn": 4,
+     "tier": 3,
+     "cost": "Passiva"
+    }
+   ],
+   "magnCost": 65,
+   "maccaCost": 25,
+   "defBase": 26,
+   "esqBase": 25,
+   "ppBase": 27,
+   "hp": 29,
+   "mp": 40
+  },
+  {
+   "name": "Gagyson",
+   "race": "Fallen",
+   "arcana": "Diabo",
+   "alignLD": "Neutro",
+   "alignLC": "Chaos",
+   "lvInit": 5,
+   "attrs": {
+    "FOR": 17,
+    "VIT": 16,
+    "MAG": 17,
+    "INT": 16,
+    "TEC": 17,
+    "AGI": 16,
+    "CAR": 17,
+    "SOR": 16
+   },
+   "aff": {
+    "Corte": {
+     "v": 4,
+     "rel": ""
+    },
+    "Impacto": {
+     "v": 0,
+     "rel": ""
+    },
+    "Perfurante": {
+     "v": 4,
+     "rel": ""
+    },
+    "Fogo": {
+     "v": -1,
+     "rel": ""
+    },
+    "Gelo": {
+     "v": -1,
+     "rel": ""
+    },
+    "Terra": {
+     "v": 0,
+     "rel": ""
+    },
+    "Trovão": {
+     "v": 4,
+     "rel": ""
+    },
+    "Vento": {
+     "v": -2,
+     "rel": "Fraq"
+    },
+    "Psíquico": {
+     "v": 0,
+     "rel": ""
+    },
+    "Luz": {
+     "v": 4,
+     "rel": "Nul"
+    },
+    "Escuridão": {
+     "v": -1,
+     "rel": ""
+    },
+    "Mente": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Maldição": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Nervos": {
+     "v": 3,
+     "rel": "Res"
+    },
+    "Especial": {
+     "v": 4,
+     "rel": ""
+    },
+    "Almighty": {
+     "v": -3,
+     "rel": ""
+    },
+    "Suporte": {
+     "v": -2,
+     "rel": ""
+    },
+    "Cura": {
+     "v": -1,
+     "rel": ""
+    }
+   },
+   "traits": [
+    {
+     "n": "Ataque",
+     "d": "1d10 + FOR + Perfurante de dano perfurante."
+    },
+    {
+     "n": "Voo",
+     "d": "pode voar."
+    }
+   ],
+   "skills": [
+    {
+     "name": "Mazio",
+     "learn": 5,
+     "tier": null,
+     "cost": "10 MP"
+    },
+    {
+     "name": "Garras Furiosas",
+     "learn": 5,
+     "tier": null,
+     "cost": "10 MP"
+    },
+    {
+     "name": "Zionga",
+     "learn": 6,
+     "tier": null,
+     "cost": "16 MP"
+    },
+    {
+     "name": "Horror",
+     "learn": 7,
+     "tier": null,
+     "cost": "Passiva"
+    },
+    {
+     "name": "Dash",
+     "learn": 7,
+     "tier": null,
+     "cost": "5 MP"
+    }
+   ],
+   "magnCost": 130,
+   "maccaCost": 111,
+   "defBase": 25,
+   "esqBase": 25,
+   "ppBase": 25,
+   "hp": 77,
+   "mp": 84
+  }
+ ]
+}

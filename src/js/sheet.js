@@ -17,14 +17,20 @@ SCREENS.home = {
         </ul></div>
       <div class="win rivet"><div class="row sb"><h2 style="margin:0">USUÁRIOS REGISTRADOS</h2>
           <div class="row"><button class="btn grn" data-act="go" data-arg="create">+ CRIAR</button><button class="btn ghost" data-act="char-blank">+ FICHA EM BRANCO</button></div></div>
-        <hr class="sep">
+        <hr class="sep">${list ? '<p class="tiny dim">Clique para selecionar · clique duplo para abrir a ficha.</p>' : ''}
         ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p>`}
         ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
       </div></div>
       <div class="grid g2">${backupHTML()}<div>${storageHTML()}${prefsHTML()}${aboutHTML()}</div></div>`;
   }
 };
-ACT['open-char'] = el => { S.activeId = el.dataset.arg; saveState(); go('status'); };
+// um clique só seleciona (para APAGAR/DUPLICAR); clique duplo (ou toque duplo) na mesma ficha abre
+const CHAR_DBL_MS = 500;
+ACT['open-char'] = el => {
+  const id = el.dataset.arg, now = Date.now(), last = UI.charTap;
+  UI.charTap = { id, t: now }; S.activeId = id; saveState();
+  if (last && last.id === id && now - last.t < CHAR_DBL_MS) { UI.charTap = null; go('status'); } else renderAll();
+};
 ACT['char-blank'] = () => {
   const c = newChar(); S.chars.push(c); S.activeId = c.id; saveState();
   logLine(`${L_ok('Registrando')} novo usuário ${L_nm(c.name)}.`); go('status', 'resumo');

@@ -110,6 +110,12 @@ check('sair: d50 + nível do alvo + afinidade dele + resistência', await ev(`((
 check('ficha: botão SAIR já mostra nível + afinidade + resistência', await ev(`(() => { const c = activeChar(); c.aff.Mente.v = 2; c.effects = [newEffect('Medo', 60)]; go('status', 'resumo'); const want = effectEscapeBonus(effectDef('Medo'), derived(c).attrs, c.level, 2);
   const b = document.querySelector('.fxc [data-act=fx-try]'); const ok = !!b && b.textContent.includes('d50+' + want) && want === derived(c).attrs.INT + c.level + 2; c.effects = []; c.aff.Mente.v = 0; refresh(); return ok; })()`));
 
+// ═══ usuários registrados: clique seleciona, clique duplo abre ═══
+check('usuários: um clique só seleciona (APAGAR fica à mão); dois cliques rápidos abrem a ficha', await ev(`(() => { const a = newChar(); a.name = 'Sel'; S.chars.push(a); go('home'); UI.charTap = null;
+  const pick = () => document.querySelector('#screen [data-act=open-char][data-arg="' + a.id + '"]'); pick().click();
+  const stay = UI.screen === 'home' && S.activeId === a.id && !!document.querySelector('#screen [data-act=char-del]') && pick().classList.contains('on');
+  pick().click(); const open = UI.screen === 'status'; S.chars = S.chars.filter(x => x !== a); S.activeId = S.chars[0].id; saveState(); return stay && open; })()`));
+
 // ═══ Di e Dia ═══
 check('Di é tier 1 e Dia tier 2', await ev(`findSkill('Di').tier === 1 && findSkill('Dia').tier === 2`));
 

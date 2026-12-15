@@ -106,6 +106,14 @@ check('painel da rádio: tocar, próxima, mudo e volume (salvos neste aparelho)'
   ACT['radio-vol']({ value: '20' }); const d = Math.abs(RADIO.audio.volume - 0.2) < 1e-9;
   document.querySelector('#radio [data-act=radio-toggle]').click(); ACT['radio-close']();
   return a && b && c && d && !RADIO.playing && !document.getElementById('radio'); })()`));
+check('volume base da música (mestre) multiplica o volume do jogador, sem mexer na barra dele', await ev(`(() => {
+  const L = S.db.radio.tracks; ACT['gr-vol']({ dataset: { arg: '0' }, value: '40' }); const playerOnly = L[0].vol === undefined;
+  sessionStorage.setItem('mt-master', S.settings.masterHash); go('gm', 'radio'); const slider = document.querySelector('#screen [data-act-input=gr-vol][data-arg="0"]');
+  slider.value = '40'; ACT['gr-vol'](slider); sessionStorage.removeItem('mt-master');
+  radioSet().vol = 0.5; ACT['radio-pick']({ dataset: { arg: L[0].id } }); const v1 = RADIO.audio.volume;
+  ACT['radio-pick']({ dataset: { arg: L[1].id } }); const v2 = RADIO.audio.volume; ACT['radio-toggle']();
+  return playerOnly && L[0].vol === 40 && Math.abs(v1 - 0.2) < 1e-9 && Math.abs(v2 - 0.5) < 1e-9 && radioSet().vol === 0.5
+    && document.getElementById('gr-vol-0')?.textContent === '40%'; })()`));
 check('quem desliga a música das abas não ouve a da Catedral', await ev(`(() => { radioSet().noTabs = true; const n = __played.length; UI.sub.demons = 'fuse'; go('demons');
   const ok = __played.length === n; radioSet().noTabs = false; go('home'); return ok; })()`));
 

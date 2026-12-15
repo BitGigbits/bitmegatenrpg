@@ -34,12 +34,18 @@ function radioAudio() {
   a.addEventListener('pause', () => { RADIO.playing = false; radioPaint(); });
   return a;
 }
-function radioApplyVol() { const a = radioAudio(); const s = radioSet(); a.volume = clamp(num(s.vol, 0.5), 0, 1); a.muted = !!s.mute; }
+// volume base da faixa (o mestre ajusta ao cadastrar, 5–100%) × volume do jogador
+const radioBase = t => clamp(num(t?.vol, 100), 5, 100) / 100;
+function radioApplyVol() {
+  const a = radioAudio(); const s = radioSet(); const t = radioTracks().find(x => x.id === RADIO.cur);
+  a.volume = clamp(num(s.vol, 0.5), 0, 1) * radioBase(t); a.muted = !!s.mute;
+}
 // toca uma faixa (loop = música de aba)
 function radioPlay(id, loop = false) {
   const t = radioTracks().find(x => x.id === id); if (!t) return;
-  const a = radioAudio(); radioApplyVol(); a.loop = loop;
+  const a = radioAudio(); a.loop = loop;
   if (RADIO.cur !== id) { a.src = radioUrl(t.url); RADIO.cur = id; }
+  radioApplyVol();
   a.play().catch(() => { RADIO.playing = false; radioPaint(); });
 }
 function radioStop() { if (RADIO.audio) RADIO.audio.pause(); }
@@ -108,14 +114,18 @@ function gmRadio() {
   const r = radioDb(); const L = radioTracks();
   const rows = L.map((t, i) => `<tr><td><input value="${esc(t.name)}" data-act-change="gr-name" data-arg="${i}" aria-label="Nome"></td>
     <td><input class="w100" value="${esc(t.url)}" data-act-change="gr-url" data-arg="${i}" aria-label="Link"></td>
+    <td class="nowrap"><input type="range" min="5" max="100" step="5" value="${Math.round(radioBase(t) * 100)}" data-act-input="gr-vol" data-arg="${i}"
+      aria-label="Volume base de ${esc(t.name)}"> <span class="tiny" id="gr-vol-${i}">${Math.round(radioBase(t) * 100)}%</span></td>
     <td class="nowrap"><button class="btn ghost" data-act="radio-pick" data-arg="${esc(t.id)}">▶</button>
       <button class="btn ghost ico" data-act="gr-del" data-arg="${i}" aria-label="Apagar">×</button></td></tr>`).join('');
   const tabs = RADIO_TABS.map(([k, n]) => `<label class="f"><span>${esc(n)}</span><select data-act-change="gr-tab" data-arg="${esc(k)}">
     <option value="">— nenhuma (segue a rádio) —</option>${L.map(t => opt(t.id, (r.tabs || {})[k] || '', t.name)).join('')}</select></label>`).join('');
   return `<div class="grid g2"><div class="win rivet"><h2>MÚSICAS DA RÁDIO</h2>
     <p class="small dim">Cole o link direto do arquivo (mp3, ogg, m4a). Links do Google Drive e do Dropbox são convertidos sozinhos;
-      o arquivo precisa estar aberto para qualquer pessoa com o link.</p>
-    ${rows ? `<div class="tscroll"><table class="t"><thead><tr><th>Nome</th><th>Link</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+      o arquivo precisa estar aberto para qualquer pessoa com o link.
+      O volume base abaixa só aquela música (a barra de volume de cada jogador continua valendo por cima).</p>
+    ${rows ? `<div class="tscroll"><table class="t"><thead><tr><th>Nome</th><th>Link</th><th>Volume base</th><th></th></tr></thead>
+      <tbody>${rows}</tbody></table></div>`
       : '<p class="mut small">Nenhuma música.</p>'}
     <div class="row" style="margin-top:6px"><input id="gr-new-name" placeholder="nome" class="w160" aria-label="Nome da música">
       <input id="gr-new-url" placeholder="https://…" class="grow" aria-label="Link da música"><button class="btn grn" data-act="gr-add">+ MÚSICA
@@ -130,6 +140,12 @@ ACT['gr-add'] = () => {
   radioEditable().tracks.push({ id: uid(), name: n || `Música ${radioTracks().length + 1}`, url: u }); saveState(); refresh();
 };
 ACT['gr-name'] = el => { if (!grGuard()) return; radioEditable().tracks[+el.dataset.arg].name = el.value.trim(); saveState(); };
+// volume base: só desta música; a barra de volume do jogador continua por cima
+ACT['gr-vol'] = el => {
+  if (!grGuard()) return; const t = radioEditable().tracks[+el.dataset.arg]; t.vol = clamp(num(el.value, 100), 5, 100);
+  const lb = document.getElementById('gr-vol-' + el.dataset.arg); if (lb) lb.textContent = t.vol + '%';
+  if (RADIO.cur === t.id) radioApplyVol(); saveState();
+};
 ACT['gr-url'] = el => {
   if (!grGuard()) return; const t = radioEditable().tracks[+el.dataset.arg]; t.url = el.value.trim();
   if (RADIO.cur === t.id) RADIO.cur = ''; saveState();

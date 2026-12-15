@@ -63,7 +63,10 @@ function main() {
   if (changed) git(['commit', '-q', '-m', `Publicar ${new Date().toLocaleString('pt-BR')}`]);
   else console.log('· Nada novo para salvar; envio o que já estava salvo.');
   console.log('· Enviando ao GitHub (na 1ª vez abre o navegador para você entrar na sua conta)…');
-  git(['push', '-u', 'origin', 'main'], false);
+  try { git(['push', '-u', 'origin', 'main'], false); } catch {
+    fail('O envio não foi. Se pediu login e não abriu nada, rode este comando num terminal seu (PowerShell ou o do VS Code), não pelo Claude: '
+      + 'a janela de login do GitHub só abre num terminal em que você pode digitar.');
+  }
   const url = siteUrl(remote);
   console.log(`\n✔ Enviado. O GitHub publica em ~1 minuto${url ? `: ${url}` : '.'}`);
   console.log('  Acompanhe na aba "Actions" do repositório; se algo falhar lá, o site continua na versão anterior.');

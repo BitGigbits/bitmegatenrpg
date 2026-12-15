@@ -47,16 +47,16 @@ SCREENS.combat = {
           <button class="btn ghost ico" data-act="cmb-more" data-arg="${esc(x.id)}" aria-label="Mais opções">⋯</button></div></td></tr>`;
     }).join('');
     const opts = [];
-    if (c) { opts.push(opt('char:' + c.id, '', `${c.name} (personagem)`)); c.demons.forEach(d => opts.push(opt('demon:' + d.id, '', `${d.name} (demônio de ${c.name})`))); }
-    S.chars.filter(x => x !== c).forEach(x => opts.push(opt('char:' + x.id, '', `${x.name} (personagem)`)));
-    S.compendium.forEach(d => opts.push(opt('compnpc:' + d.id, '', `${d.name} · Nv ${d.level} (inimigo do Compêndio)`)));
+    if (c) { opts.push(opt('char:' + c.id, UI.cmbPick, `${c.name} (personagem)`)); c.demons.forEach(d => opts.push(opt('demon:' + d.id, UI.cmbPick, `${d.name} (demônio de ${c.name})`))); }
+    S.chars.filter(x => x !== c).forEach(x => opts.push(opt('char:' + x.id, UI.cmbPick, `${x.name} (personagem)`)));
+    S.compendium.forEach(d => opts.push(opt('compnpc:' + d.id, UI.cmbPick, `${d.name} · Nv ${d.level} (inimigo do Compêndio)`)));
     return `${battleView(st)}<div class="win"><div class="row sb"><h2 style="margin:0">PAINEL DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
         <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
       ${cur ? `<p class="small">Vez de <b class="ye">${esc(cmbStats(cur).name)}</b>. Ação Padrão · Ação Bônus · Reação. ${cur.guard ? 'Guard ativa.' : ''}</p>` : '<p class="small dim">Adicione combatentes e role a iniciativa (1d20 + mod AGI).</p>'}
       <div class="tscroll"><table class="t cmbt"><thead><tr><th></th><th>INIC.</th><th>NOME</th><th>VIDA</th><th>COEF.</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mut">Ninguém em combate.</td></tr>'}</tbody></table></div></div>
     <div class="grid g2"><div class="win rivet"><h2>ADICIONAR</h2>
         <div class="row"><select id="cmb-pick" class="full">${opts.join('')}</select></div>
-        <div class="row" style="margin-top:6px"><label class="row"><input type="radio" name="cside" value="ally" checked> aliado</label><label class="row"><input type="radio" name="cside" value="foe"> inimigo</label><button class="btn grn" data-act="cmb-add" ${opts.length ? '' : 'disabled'}>+ ADICIONAR</button></div>
+        <div class="row" style="margin-top:6px"><label class="row"><input type="radio" name="cside" value="ally" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? '' : 'checked'}> aliado</label><label class="row"><input type="radio" name="cside" value="foe" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? 'checked' : ''}> inimigo</label><button class="btn grn" data-act="cmb-add" ${opts.length ? '' : 'disabled'}>+ ADICIONAR</button><button class="btn" data-act="cmb-party" ${c ? '' : 'disabled'} title="O personagem ativo e todos os demônios dele, como aliados">+ PARTY COMPLETA</button></div>
         <hr class="sep"><h3>INIMIGO RÁPIDO</h3>
         <div class="row"><input type="text" id="q-name" placeholder="Nome" value="Demônio"><label>Nv <input type="number" id="q-lv" value="1" min="1"></label><label>HP <input type="number" id="q-hp" value="20"></label>
           <label>ESQ <input type="number" id="q-esq" value="25"></label><label>DEF <input type="number" id="q-def" value="22"></label><label>×<input type="number" id="q-n" value="1" min="1" max="12" class="w40"></label>
@@ -70,10 +70,26 @@ SCREENS.combat = {
 };
 ACT['cmb-add'] = () => {
   const v = document.getElementById('cmb-pick').value; const side = document.querySelector('input[name=cside]:checked').value; const [k, id] = v.split(':');
+  UI.cmbPick = v; UI.cmbSide = side; const pin = cmbPin();
   if (k === 'compnpc') { const d = S.compendium.find(x => x.id === id); const n = normalizeDemon(deep(d)); const dc = demonCoef(n); cmbAdd({ kind: 'npc', ...n, id: uid(), side, esq: dc.esq, def: dc.def }); }
   else if (k === 'demon') { const dc = demonCoef(findDemon(id)); cmbAdd({ kind: k, ref: id, side, esq: dc.esq, def: dc.def }); }
   else cmbAdd({ kind: k, ref: id, side });
-  refresh();
+  refresh(); pin();
+};
+// mantém o painel ADICIONAR no mesmo lugar da tela quando a lista de cima cresce
+function cmbPin() {
+  const top = () => document.getElementById('cmb-pick')?.getBoundingClientRect().top; const y0 = top();
+  return () => { const y1 = top(); if (y0 != null && y1 != null && y1 !== y0) window.scrollBy(0, y1 - y0); };
+}
+ACT['cmb-side'] = el => { UI.cmbSide = el.value; };
+// o personagem ativo e todos os demônios dele, como aliados (quem já está no combate não entra de novo)
+ACT['cmb-party'] = () => {
+  const c = activeChar(); if (!c) return; const st = cmbState(); const pin = cmbPin(); let n = 0;
+  const has = ref => st.list.some(x => x.ref === ref);
+  if (!has(c.id)) { cmbAdd({ kind: 'char', ref: c.id, side: 'ally' }); n++; }
+  c.demons.filter(d => !has(d.id)).forEach(d => {
+    const dc = demonCoef(d); cmbAdd({ kind: 'demon', ref: d.id, side: 'ally', esq: dc.esq, def: dc.def }); n++; });
+  toast(n ? `${n} aliado(s) entraram no combate.` : 'A party já está toda no combate.', n ? 'ok' : 'info'); refresh(); pin();
 };
 ACT['cmb-quick'] = () => {
   const g = id => document.getElementById(id).value; const n = clamp(num(g('q-n'), 1), 1, 12);

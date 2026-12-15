@@ -156,7 +156,7 @@ function fuseView() {
 }
 function fuseCompList(q) {
   const f = fold(String(q || '').trim()); const z = fuseState(); const c = activeChar();
-  const L = S.compendium.filter(d => !f || fold(`${d.name} ${d.race} ${d.sub}`).includes(f)).sort((a, b) => a.sub.localeCompare(b.sub) || num(a.level) - num(b.level) || a.name.localeCompare(b.name));
+  const L = compVisible().filter(d => !f || fold(`${d.name} ${d.race} ${d.sub}`).includes(f)).sort((a, b) => a.sub.localeCompare(b.sub) || num(a.level) - num(b.level) || a.name.localeCompare(b.name));
   const src = z.mode === 'gm' ? 'comp' : z.mode === 'other' ? 'other' : 'reg';
   return L.slice(0, 40).map(d => {
     const reg = !!regOf(c, d.id); const on = src !== 'reg' && z.ings.some(x => x.src === src && x.id === d.id);

@@ -17,7 +17,7 @@ function skillTierNeed(c, s) {
   const n = lim[s.category][num(s.tier) - 1]; return n === null || n === undefined ? Infinity : n;
 }
 const skillCanLearn = (c, s) => c.level >= skillTierNeed(c, s);
-function slotIsFull(c, s) { const k = s.slot || slotOfSkill(s); return c.skills.filter(x => (x.slot || slotOfSkill(x)) === k && !x.reserve).length >= derived(c).slots[k]; }
+function slotIsFull(c, s) { const k = s.slot || slotOfSkill(s); return c.skills.filter(x => (x.slot || slotOfSkill(x)) === k && inSlot(x)).length >= derived(c).slots[k]; }
 function skillFromName(name) { const b = findSkill(name); return b ? { ...deep(b), slot: slotOfSkill(b) } : { name, category: '', element: '', desc: '', missing: true, slot: 'A' }; }
 // entrega uma habilidade à ficha: slot cheio → depósito; tier travado → adormecida (Atma) ou recusada
 function giveSkill(c, name, from, { dormant = false } = {}) {
@@ -32,7 +32,7 @@ const giveSkillMsg = (r, name) => r.dup ? `${name}: já está na ficha.` : r.blo
 // demônios para escolher: compêndio + demônios da ficha
 function demonOptions(c, filter = () => true) {
   const mine = (c?.demons || []).filter(filter).map(d => opt(d.id, '', `★ ${d.name} · Nv ${d.level} (seu)`)).join('');
-  const comp = S.compendium.filter(filter).slice().sort((a, b) => a.sub.localeCompare(b.sub) || a.level - b.level).map(d => opt(d.id, '', `${d.sub} · ${d.name} · Nv ${d.level}`)).join('');
+  const comp = compVisible().filter(filter).slice().sort((a, b) => a.sub.localeCompare(b.sub) || a.level - b.level).map(d => opt(d.id, '', `${d.sub} · ${d.name} · Nv ${d.level}`)).join('');
   return (mine ? `<optgroup label="Da ficha">${mine}</optgroup>` : '') + `<optgroup label="Compêndio">${comp}</optgroup>`;
 }
 const pickedDemon = id => findDemon(document.getElementById(id)?.value || '');
@@ -99,7 +99,7 @@ ACT['sk-up'] = el => {
 ACT['sk-reserve'] = el => {
   const c = activeChar(); const s = c.skills[+el.dataset.arg]; if (!s) return;
   if (!s.reserve) { s.reserve = true; logLine(`${L_nm(c.name)} guardou ${L_c(s.name)} no depósito.`); saveState(); refresh(); return; }
-  const k = s.slot || slotOfSkill(s); if (c.skills.filter(x => (x.slot || slotOfSkill(x)) === k && !x.reserve).length >= derived(c).slots[k]) { toast(`Slots de ${SLOT_NAMES[k].toLowerCase()} cheios: guarde outra primeiro.`, 'bad'); return; }
+  const k = s.slot || slotOfSkill(s); if (c.skills.filter(x => (x.slot || slotOfSkill(x)) === k && inSlot(x)).length >= derived(c).slots[k]) { toast(`Slots de ${SLOT_NAMES[k].toLowerCase()} cheios: guarde outra primeiro.`, 'bad'); return; }
   if (linIs(c, LIN_STAR)) { const cost = 2 * num(s.tier || 1); if (num(c.res.SP) < cost) { toast(`Retomar custa ${cost} SP.`, 'bad'); return; } c.res.SP -= cost; logLine(`${L_nm(c.name)} retomou ${L_c(s.name)} do depósito: −${cost} SP.`); }
   else logLine(`${L_nm(c.name)} retomou ${L_c(s.name)} do depósito.`);
   s.reserve = false; saveState(); refresh();

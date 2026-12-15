@@ -282,7 +282,7 @@ function normalizeChar(c) {
     if (!c.pesquisa.some(p => p.area === area)) c.pesquisa.push({ area, name: area === 'Outro' ? (c.pesquisaArea || '') : '', lv: num(c.pericias.Pesquisa), attr: 'INT' });
     delete c.pericias.Pesquisa;
   }
-  c.skills = c.skills || []; c.vantagens = c.vantagens || []; c.poder = c.poder || { name: '', cat: 'Ultimates', text: '' };
+  c.skills = c.skills || []; c.vantagens = c.vantagens || []; c.vantFx = c.vantFx && typeof c.vantFx === 'object' ? c.vantFx : {}; c.poder = c.poder || { name: '', cat: 'Ultimates', text: '' };
   c.equip = c.equip || []; c.inventory = Array.isArray(c.inventory) ? invMerge(c.inventory) : []; /* repetidos viram um item com quantidade */
   // o COMP é um aparelho: aplicativos, memória, notas e o registro de demônios vão com ele (o personagem pode perder ou trocar).
   // c.comp === null: sem COMP. Fichas antigas tinham os aplicativos na ficha: viram o COMP dela.
@@ -298,6 +298,8 @@ function normalizeChar(c) {
   ['sexo', 'peso', 'altura', 'arcana', 'tracos', 'antecedente', 'vinculos', 'ideais'].forEach(k => { if (typeof c[k] !== 'string') c[k] = c[k] == null ? '' : String(c[k]); });
   // "Pilotar" antigo valia para todo veículo: vira Dirigir, Pilotar e Navegar (uma vez só)
   if (!c.profSplit) { if (c.proficiencias.includes('Pilotar')) c.proficiencias = [...new Set([...c.proficiencias, ...PROF_OLD_PILOT])]; c.profSplit = true; }
+  // veículos com nome explícito: Dirigir → Automóveis, Pilotar → Aeronaves/Dirigíveis (uma vez só)
+  if (!c.profVeh) { c.proficiencias = [...new Set(c.proficiencias.map(n => PROF_VEH_RENAME[n] || n))]; c.profVeh = true; }
   // no máximo 2 armas, 1 armadura e 2 acessórios em efeito; o resto volta para o COMP; itens sem tipo de equipamento também
   { const used = { arma: 0, armadura: 0, acessorio: 0 }; c.equip.forEach(e => { if (!e.equipped) return; const k = equipSlot(e); if (!k || used[k] >= EQUIP_LIMITS[k]) e.equipped = false; else used[k]++; }); }
   c.atmaDelta = Object.assign(blankAttrs(0), c.atmaDelta || {}); c.atmaForm = !!c.atmaForm;
@@ -374,7 +376,10 @@ function equipTotals(c) {
 }
 function equipCount(c) { const n = { arma: 0, armadura: 0, acessorio: 0 }; c.equip.forEach(e => { const k = equipSlot(e); if (e.equipped && k) n[k]++; }); return n; }
 // Redução de Dano: o valor da armadura (ex.: "1d4", "1") + bônus manual
-function rdText(c) { const eq = equipTotals(c); const b = num(c.bonus.rd); const parts = [...eq.rd, ...(b ? [String(b)] : [])]; return parts.length ? parts.join(' + ') : '0'; }
+function rdText(c) { const eq = equipTotals(c); const b = num(c.bonus.rd) + vantRd(c); const parts = [...eq.rd, ...(b ? [String(b)] : [])]; return parts.length ? parts.join(' + ') : '0'; }
+// foto e token: transformado (Atma) usa os da forma, se houver
+const charPic = c => (c.atmaForm && (c.atmaPortrait || c.atmaToken)) || c.portrait || c.token || '';
+const charTok = c => (c.atmaForm && (c.atmaToken || c.atmaPortrait)) || c.token || c.portrait || '';
 function perLvl(c, n) { return num(c.pericias[n]); }
 function derived(c) {
   const a = effAttrs(c), m = {}; ATTR_KEYS.forEach(k => { m[k] = attrMod(a[k]); });

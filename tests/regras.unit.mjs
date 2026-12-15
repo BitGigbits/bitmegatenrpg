@@ -15,6 +15,9 @@ check('afinidade no custo: −15% a cada +2 (até −75%), +15% a cada −1 (at�
 check('custo do livro: número, porcentagem do máximo (para cima), vírgula, vazio', table(R.costValue, [
   [['6', 50], 6], [['5% do Máximo', 50], 3], [['12,5%', 80], 10], [['', 9], 0], [[null, 9], 0], [['10 MP', 0], 10]
 ]));
+check('dano de dois elementos: principal + os da fórmula, metade para cada', same(R.skillDamageEls('Terra', '3d6 + FOR + Terra + Perfurante', ['Terra', 'Perfurante', 'Fogo']), ['Terra', 'Perfurante'])
+  && same(R.skillDamageEls('Fogo', '2d6 + MAG + Fogo', ['Fogo', 'Gelo']), ['Fogo'])
+  && same(R.damageSplit(15, ['Vento', 'Corte']), [{ el: 'Vento', v: 8 }, { el: 'Corte', v: 7 }]) && same(R.damageSplit(9, ['Fogo']), [{ el: 'Fogo', v: 9 }]));
 check('custo final: arredonda, nunca abaixo de 1, zero continua zero', table(R.costApply, [
   [[0, 0.5], 0], [[1, 0.25], 1], [[10, 0.85], 9], [[4, 1.15], 5], [[20, 0.25], 5]
 ]));

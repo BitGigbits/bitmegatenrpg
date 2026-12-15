@@ -127,6 +127,7 @@ body.font-clean .rtext { line-height: 1.55; }
 .vlist { display: grid; gap: 10px; }
 .vcard { display: block; border: 2px solid var(--edge3); border-radius: 6px; background: rgba(0,0,0,.22); cursor: pointer; overflow: hidden; transition: border-color .15s; }
 .vcard:hover { border-color: var(--edge2); }
+.vcard.off { opacity: .45; cursor: not-allowed; }
 .vcard .vhd { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(141,255,158,.07); border-bottom: 1px solid var(--edge3); }
 .vcard .vic { font-size: 20px; line-height: 1; width: 24px; text-align: center; }
 .vcard .vname { font-family: var(--px); font-weight: normal; font-size: 10px; color: var(--lg); flex: 1; line-height: 1.5; }
@@ -823,3 +824,29 @@ tr.stored td { opacity: .6; }
 /* medidor de armazenamento (MENU) */
 .bar.store { height: 12px; margin: 4px 0 8px; } .bar.store > b.gr { background: linear-gradient(90deg, #b9ff9f, #2fbf5c); }
 .bar.store > b.or { background: linear-gradient(90deg, #ffe08a, #ff9a2a); } .bar.store > b.rd { background: linear-gradient(90deg, #ff9aa8, #b3132c); }
+
+/* ═══ zoom nas imagens ═══ */
+.portrait img, .imgpick .prev img, .rtext img, .ps-photo img, .dtop img, .tokimg, .zoomable { cursor: zoom-in; }
+#zoom { position: fixed; inset: 0; z-index: 9999; background: rgba(0, 0, 0, .86); display: flex; align-items: center; justify-content: center;
+  overflow: auto; opacity: 0; transition: opacity .18s; }
+#zoom.on { opacity: 1; }
+#zoom img { max-width: 92vw; max-height: 88vh; object-fit: contain; image-rendering: auto; cursor: zoom-in; transform: scale(.7);
+  transition: transform .2s ease-out; box-shadow: 0 0 0 2px var(--line, #444), 0 10px 40px #000; background: rgba(255, 255, 255, .03); }
+#zoom.on img { transform: scale(1); }
+#zoom img.big { max-width: none; max-height: none; width: min(200vw, 1800px); cursor: zoom-out; margin: auto; }
+#zoom .zoom-x { position: fixed; top: 10px; right: 10px; font-size: 22px; }
+#zoom .zoom-tip { position: fixed; bottom: 8px; left: 0; right: 0; text-align: center; color: #bbb; pointer-events: none; }
+@media print { #zoom { display: none; } }
+/* ═══ impressão: folha da linhagem e folhas de demônios ═══ */
+.ps-rule { margin: 1mm 2.5mm; font-size: 8.5pt; }
+.ps-lin .ps-hm { margin-bottom: 1mm; }
+.ps-atma { display: grid; grid-template-columns: 38mm 1fr; gap: 2mm; padding: 1.5mm; }
+.ps-atma .ps-pic, .ps-dmtop .ps-pic { width: 36mm; height: 36mm; border: .4mm solid var(--ln); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ps-atma .ps-pic img, .ps-dmtop .ps-pic img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ps-atma-at, .ps-dmat { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8mm; margin: 1mm 0; }
+.ps-dmc { margin-top: 2mm; break-inside: avoid; page-break-inside: avoid; }
+.ps-dmtop { display: grid; grid-template-columns: 38mm 1fr; gap: 2mm; padding: 1.5mm; }
+.ps-dmafs { display: grid; grid-template-columns: repeat(9, 1fr); border-top: .3mm solid var(--ln); }
+.ps-dmaf { padding: .4mm .6mm; border-right: .2mm solid var(--ln); border-bottom: .2mm solid var(--ln); font-size: 7pt; text-align: center; }
+.ps-dmaf b { display: block; font-size: 6.5pt; color: var(--nv); } .ps-dmaf span { display: block; min-height: 3.2mm; }
+.ps-dmc .ps-sk td { vertical-align: top; }

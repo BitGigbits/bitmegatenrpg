@@ -166,13 +166,38 @@ function wizArch() {
       <p class="small">Defesa <b class="ye">${A.def + attrMod(fin.VIT)}</b> · Esquiva <b class="ye">${A.esq + attrMod(fin.AGI)}</b> (com os atributos finais)</p></div>
       ${attrPreview(base, fin, 'ATRIBUTOS COM O AUMENTO ESCOLHIDO')}</div>
     <div class="win rivet"><h2>VANTAGENS <span class="${peso > 2 ? 'rd' : peso === 2 ? 'gr' : 'ye'} tiny">peso ${peso}/2</span></h2>
-      <p class="tiny dim">No nível 1: uma vantagem de Peso 2 ou duas de Peso 1.</p>
-      <div class="vlist">${A.vantagens.map(v => vantCard(v, c.vantagens.includes(v.name), 'wiz-vant')).join('')}</div></div></div>`;
+      <p class="tiny dim">No nível 1: uma vantagem de Peso 2 ou duas de Peso 1.
+        As que pedem escolha abrem uma janela ao marcar; o efeito entra ao registrar.</p>
+      <div class="vlist">${A.vantagens.map(v => vantCardOf(c, v, 'wiz-vant', wizVantChoice(c, v.name))).join('')}</div></div></div>`;
 }
 ACT['wiz-bonus'] = el => { WIZ.bonusIdx = +el.dataset.arg; saveState(); refresh(); };
 ACT['wiz-start'] = el => { if (WIZ.hpDice) { toast('HP e MP já foram rolados com a outra opção.', 'bad'); refresh(); return; } WIZ.c.start = +el.dataset.arg; WIZ.hpDice = WIZ.mpDice = null; WIZ.hpRerolled = false; saveState(); refresh(); };
 ACT['wiz-growth'] = el => { WIZ.c.growth = +el.dataset.arg; saveState(); refresh(); };
-ACT['wiz-vant'] = el => { const c = WIZ.c, n = el.dataset.arg; c.vantagens = el.checked ? [...new Set([...c.vantagens, n])] : c.vantagens.filter(x => x !== n); saveState(); refresh(); };
+// marcar: confere o peso e, se a vantagem pede escolha, abre a janela (só grava; aplica ao registrar)
+ACT['wiz-vant'] = el => {
+  const c = WIZ.c, n = el.dataset.arg; const v = vantDef(n);
+  if (!el.checked) { c.vantagens = c.vantagens.filter(x => x !== n); if (c.vantFx) delete c.vantFx[n]; saveState(); refresh(); return; }
+  if (v && !vantFits(c, v)) { toast(`Passa do peso: ${vantPeso(c)} + ${v.peso} > ${vantPesoMax(c)}.`, 'bad'); refresh(); return; }
+  const done = ch => { if (!c.vantagens.includes(n)) c.vantagens.push(n); wizVantSet(c, n, ch); };
+  if (vantNeedsChoice(n) && !VANT_FX[n].afterAff) vantChoose(c, n, done); else done(null);
+};
+const wizVantSet = (c, n, ch) => { c.vantFx = c.vantFx || {}; c.vantFx[n] = { ch: ch || {} }; saveState(); refresh(); };
+function wizVantChoice(c, n) {
+  if (!c.vantagens.includes(n) || !VANT_FX[n]) return '';
+  if (VANT_FX[n].afterAff && vantPending(c, n)) return '<p class="small cy">A escolha desta vantagem é feita no passo 5 (afinidades), depois das rolagens.</p>';
+  const btn = label => `<button class="btn ${label === 'ESCOLHER' ? 'ylw' : 'ghost'}" data-act="wiz-vant-choose" data-arg="${esc(n)}">${label}</button>`;
+  if (vantPending(c, n)) return `<p class="small or">Falta a escolha. ${btn('ESCOLHER')}</p>`;
+  return `<p class="small cy">✔ ${esc(vantChoiceText(c, n))} ${vantNeedsChoice(n) ? btn('TROCAR') : ''}</p>`;
+}
+ACT['wiz-vant-choose'] = el => { const c = WIZ.c, n = el.dataset.arg; vantChoose(c, n, ch => wizVantSet(c, n, ch)); };
+// passo 5: vantagens cuja escolha depende das afinidades já roladas (Aproveitando Fraquezas)
+function wizVantAffHTML(c) {
+  const ready = WIZ.aff.negRoll.length > 0;
+  return c.vantagens.filter(n => VANT_FX[n]?.afterAff).map(n => `<div class="win rivet"><h2>VANTAGEM · ${esc(n.toUpperCase())}</h2>
+    <p class="small">${esc(VANT_FX[n].sum)}</p>${!vantPending(c, n) ? wizVantChoice(c, n)
+    : `<button class="btn ylw" data-act="wiz-vant-choose" data-arg="${esc(n)}" ${ready ? '' : 'disabled'}>ESCOLHER</button>
+      ${ready ? '' : ' <span class="tiny or">faça as rolagens acima primeiro</span>'}`}</div>`).join('');
+}
 // rola só os dados e a parte fixa da fórmula; o modificador positivo entra à parte
 function rollStartPart(formula, attrVal, label) {
   const g = diceGroup(label); const t = parseFormula(formula); const dice = []; let flat = 0;
@@ -236,9 +261,10 @@ function wizAff() {
     <div class="win rivet"><h2>AFINIDADES POSITIVAS E NEGATIVAS</h2>
       <h3>+2 EM 3 À ESCOLHA <span class="tiny dim">(no máx. 1 resistência; ficam travados)</span></h3><div class="grid g3 affpicks">${pick('pos', AFFS, a.posPick, 3)}</div>
       <p class="small">+1 em 4 aleatórios (4d18): ${a.posRoll.length ? rolls(a.posRoll) : `<button class="btn" data-act="wiz-aff-pos" ${a.posPick.length < 3 ? 'disabled' : ''}>ROLAR 4d18</button>`}</p>
-      <h3 style="margin-top:8px">−2 EM 2 À ESCOLHA</h3><div class="grid g3 affpicks">${pick('neg', AFFS, a.negPick, 2, n => !a.posPick.includes(n))}</div>
+      <h3 style="margin-top:8px">−2 EM 2 À ESCOLHA <span class="tiny dim">(máx. 1 fraqueza)</span></h3><div class="grid g3 affpicks">${pick('neg', AFFS, a.negPick, 2, n => !a.posPick.includes(n))}</div>
       <p class="small">−1 em 4 aleatórios (4d18, ignora os travados): ${a.negRoll.length ? rolls(a.negRoll) : `<button class="btn" data-act="wiz-aff-neg" ${a.negPick.length < 2 ? 'disabled' : ''}>ROLAR 4d18</button>`}</p></div></div>
-    <div class="win"><h2>RESULTADO <span class="tiny dim">(pode ajustar à mão)</span></h2>${affGridHTML(c, '', { prefix: 'c.aff.' })}</div>`;
+    <div class="win"><h2>RESULTADO <span class="tiny dim">(pode ajustar à mão)</span></h2>${affGridHTML(c, '', { prefix: 'c.aff.' })}</div>
+    ${wizVantAffHTML(c)}`;
 }
 function wizApplyAff() {
   // recalcula as afinidades do rascunho a partir de tudo o que foi rolado/escolhido
@@ -275,6 +301,8 @@ ACT['wiz-aff-pick'] = el => {
   const [id, n] = el.dataset.arg.split('|'); const a = WIZ.aff; const list = id === 'pos' ? a.posPick : a.negPick;
   if (el.checked) {
     if (id === 'pos' && a.res.some(r => r.el === n) && a.posPick.filter(x => a.res.some(r => r.el === x)).length >= 1) { toast('No máximo 1 das 3 pode ser uma resistência.', 'bad'); el.checked = false; return; }
+    const isWeak = x => a.weak.some(r => r.el === x);
+    if (id === 'neg' && isWeak(n) && a.negPick.some(isWeak)) { toast('No máximo 1 das 2 pode ser uma fraqueza.', 'bad'); el.checked = false; return; }
     list.push(n);
   } else list.splice(list.indexOf(n), 1);
   wizApplyAff(); saveState(); refresh();
@@ -290,10 +318,12 @@ ACT['wiz-aff-clear'] = () => { const p = WIZ.aff.prot; WIZ.aff = { prot: p, phys
 // 6 · Habilidades e Poder Único
 function wizSkills() {
   const c = WIZ.c, L = lineageOf(c);
-  const t1 = dbSkills().filter(s => (s.tier || 1) <= 1 && s.category !== 'Automática' && s.category !== 'Passiva');
-  return `<div class="grid g2"><div class="win rivet"><h2>PASSO 6 · HABILIDADES</h2>
-      <p class="small dim">Habilidades de mundo (Agi, Pancada...): normalmente o personagem começa com ao menos uma, combinada com o mestre. ${L.n === 'Devil Summoner' ? '<span class="or">Devil Summoner só tem uma habilidade inicial baseada no arquétipo e não acessa habilidades de mundo.</span>' : ''}</p>
-      <div class="row"><select id="wsk" class="grow1">${t1.map(s => opt(s.name + '|' + s.element, '', `${s.name} · ${s.element}${s.mp ? ' · MP ' + s.mp : ''}`)).join('')}</select><button class="btn" data-act="wiz-skill-add">ADICIONAR</button></div>
+  const t1 = wizSkillPool(); const max = startSkillsOf(L), full = c.skills.length >= max;
+  return `<div class="grid g2"><div class="win rivet"><h2>PASSO 6 · HABILIDADES <span class="tiny ${c.skills.length > max ? 'rd' : c.skills.length === max ? 'gr' : 'ye'}">${c.skills.length}/${max}</span></h2>
+      <p class="small dim">Habilidades de sistema (Agi, Pancada...): a linhagem ${esc(L.n)} começa com ${max === 1 ? 'uma' : max}, combinada com o mestre.${L.startSkillNote ? ` <span class="or">${esc(L.n)}: ${esc(L.startSkillNote)}.</span>` : ''}</p>
+      <div class="row"><input type="search" id="wsk" class="grow1" list="wsk-list" placeholder="Digite para buscar: nome, elemento ou categoria" autocomplete="off" ${full ? 'disabled' : ''}>
+        <datalist id="wsk-list">${t1.map(s => `<option value="${esc(wizSkillLabel(s))}"></option>`).join('')}</datalist>
+        <button class="btn" data-act="wiz-skill-add" ${full ? 'disabled title="Limite da linhagem atingido"' : ''}>ADICIONAR</button></div>
       ${c.skills.map((s, i) => `<div class="row sb wsk"><span>${affIcon(s.element, 'sm')} <b>${esc(s.name)}</b> <span class="tiny dim">${esc(s.element)}</span> ${tierTag(s)}</span><button class="btn ghost ico" data-act="wiz-skill-del" data-arg="${i}" aria-label="Remover">×</button></div>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}
       <p class="tiny dim">Habilidades de linhagem e as do mestre podem ser adicionadas depois na ficha (aba SKILLS).</p></div>
     <div class="win rivet"><h2>PODER ÚNICO (HABILIDADE ORIGINAL)</h2>
@@ -303,7 +333,18 @@ function wizSkills() {
       <p class="tiny dim">Ligado à trajetória, linhagem e corpo do personagem. Deve ser um complemento, não o foco${L.n === 'Devil Summoner' ? ' (o Devil Summoner deve ter um Poder Único mais desenvolvido)' : ''}.</p>
       <label class="f"><span>HISTÓRIA</span><textarea data-bind="c.story" data-norender rows="4">${esc(c.story)}</textarea></label></div></div>`;
 }
-ACT['wiz-skill-add'] = () => { const [n, el] = document.getElementById('wsk').value.split('|'); const s = dbSkills().find(x => x.name === n && x.element === el); if (s) { WIZ.c.skills.push({ ...deep(s), slot: slotOfSkill(s) }); saveState(); refresh(); } };
+// habilidades que podem ser escolhidas na criação (tier 1, sem automáticas e passivas)
+const wizSkillPool = () => dbSkills().filter(s => (s.tier || 1) <= 1 && s.category !== 'Automática' && s.category !== 'Passiva');
+const wizSkillLabel = s => `${s.name} · ${s.element} · ${s.category}${s.mp ? ' · MP ' + s.mp : ''}`;
+ACT['wiz-skill-add'] = () => {
+  const c = WIZ.c, max = startSkillsOf(lineageOf(c));
+  if (c.skills.length >= max) { toast(`${lineageOf(c).n}: no máximo ${max} habilidade(s) de sistema na criação.`, 'bad'); return; }
+  const q = String(document.getElementById('wsk').value || '').trim(); const pool = wizSkillPool();
+  const s = pool.find(x => wizSkillLabel(x) === q) || pool.find(x => fold(x.name) === fold(q.split(' · ')[0]));
+  if (!s) { toast('Escolha uma habilidade da lista (digite e toque numa sugestão).', 'bad'); return; }
+  if (c.skills.some(x => x.name === s.name)) { toast('Essa habilidade já foi escolhida.', 'bad'); return; }
+  c.skills.push({ ...deep(s), slot: slotOfSkill(s) }); saveState(); refresh();
+};
 ACT['wiz-skill-del'] = el => { WIZ.c.skills.splice(+el.dataset.arg, 1); saveState(); refresh(); };
 
 // 7 · Revisão
@@ -321,6 +362,7 @@ function wizProblems(step) {
     if (!z.hpDice) p.push('Role o HP e o MP iniciais.');
     const A = archetypeOf(c); const peso = A.vantagens.filter(v => c.vantagens.includes(v.name)).reduce((s, v) => s + v.peso, 0);
     if (peso !== 2) p.push(`Vantagens: o peso total deve ser 2 (está ${peso}).`);
+    c.vantagens.filter(n => vantPending(c, n) && !VANT_FX[n].afterAff).forEach(n => p.push(`${n}: falta fazer a escolha da vantagem.`));
   }
   if (step === undefined || step === 3) {
     if (wizPerLevels(c).join(',') !== PERICIA_START.join(',')) p.push('Perícias: escolha duas no nível 1, duas no 2 e duas no 3 (áreas de Pesquisa contam).');
@@ -332,8 +374,14 @@ function wizProblems(step) {
     if (!z.aff.res.length || !z.aff.weak.length) p.push('Faça as rolagens de resistência e fraqueza.');
     if (z.aff.posPick.length < 3 || !z.aff.posRoll.length) p.push('Afinidades positivas: escolha 3 (+2) e role os 4d18 (+1).');
     if (z.aff.negPick.length < 2 || !z.aff.negRoll.length) p.push('Afinidades negativas: escolha 2 (−2) e role os 4d18 (−1).');
+    if (z.aff.negPick.filter(n => z.aff.weak.some(r => r.el === n)).length > 1) p.push('Das 2 afinidades com −2, no máximo 1 pode ser uma fraqueza.');
+    c.vantagens.filter(n => vantPending(c, n) && VANT_FX[n].afterAff).forEach(n => p.push(`${n}: faça a escolha da vantagem (no fim deste passo).`));
   }
-  if ((step === undefined || step === 5) && !c.skills.length && lineageOf(c).n !== 'Devil Summoner') p.push('Escolha ao menos uma habilidade inicial (combine com o mestre).');
+  if (step === undefined || step === 5) {
+    const max = startSkillsOf(lineageOf(c));
+    if (!c.skills.length && max) p.push('Escolha a habilidade inicial (combine com o mestre).');
+    if (c.skills.length > max) p.push(`${lineageOf(c).n}: no máximo ${max} habilidade(s) de sistema na criação (estão ${c.skills.length}).`);
+  }
   return p;
 }
 function wizReview() {
@@ -360,7 +408,10 @@ ACT['wiz-finish'] = () => {
   // o que foi tirado na criação, para o validador conferir depois
   c.creation = { t: Date.now(), level: 1, attrs: { ...c.attrs }, vals: [...z.vals], dice: deep(z.dice), assign: { ...z.assign }, points: { ...z.points }, demi: { ...z.demi },
     bonusIdx: z.bonusIdx, rerolled: !!z.rerolled, hp: c.hp.max, mp: c.mp.max, hpDice: deep(z.hpDice), mpDice: deep(z.mpDice), lineage: c.lineage, archetype: c.archetype, override: { ...z.override } };
-  normalizeChar(c); S.chars.push(c); S.activeId = c.id; S.wizard = null; WIZ = null; saveState(true);
-  logLine(`${L_ok('Identificação concluída')}: ${L_nm(c.name)} registrado como ${L_c(c.lineage)}.`);
+  normalizeChar(c);
+  // efeitos das vantagens (escolhidas no passo 3) entram agora, com as afinidades e perícias já prontas
+  const vfx = c.vantagens.map(n => { const t = vantApply(c, n); return t ? `${n}: ${t}` : ''; }).filter(Boolean);
+  S.chars.push(c); S.activeId = c.id; S.wizard = null; WIZ = null; saveState(true);
+  logLine(`${L_ok('Identificação concluída')}: ${L_nm(c.name)} registrado como ${L_c(c.lineage)}.${vfx.length ? ' Vantagens: ' + esc(vfx.join('; ')) + '.' : ''}`);
   toast('Personagem registrado no COMP!', 'ok'); UI.sub.status = 'resumo'; go('status');
 };

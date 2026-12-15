@@ -78,7 +78,7 @@ function printSheetHTML(c, mode = 'full') {
   const profs = blank ? [] : c.proficiencias.slice(); while (profs.length < 7) profs.push('');
   const marcos = blank ? [] : marcosOf(c).filter(m => m.met); while (marcos.length < 5) marcos.push(null);
   const sp = blank ? ['', null, null] : L.res?.some(r => r.k === 'SP') ? ['Star Power', c.res.SP, d.spMax] : L.res?.some(r => r.k === 'EL') ? ['Él', c.res.EL, d.elMax] : L.atma ? ['Sanidade', c.res.SAN, 100] : ['MAGn', c.magn.cur, d.magnMax ?? c.magn.max];
-  const pic = blank ? '' : c.portrait || c.token;
+  const pic = blank ? '' : charPic(c);
   const el = a => { const x = blank ? {} : c.aff[a] || {}; const src = iconSrc(a); return `<div class="ps-el"><div class="ps-eli">${src ? `<img src="${esc(src)}" alt="">` : ''}</div><b>${esc(affName(a).replace(' (Elétrico)', ''))}</b>
     <div class="ps-f2"><i>Res.:</i><span>${x.rel ? esc(RELATIONS.find(r => r.k === x.rel)?.n || x.rel) : ''}</span></div><div class="ps-f2"><i>Afin.:</i><span>${num(x.v) ? sign(num(x.v)) : ''}</span></div></div>`; };
   return `<div class="ps">
@@ -117,7 +117,7 @@ function printSheet2HTML(c, mode = 'full') {
   const eq = c.equip.filter(e => e.equipped);
   const weapons = pad(eq.filter(e => equipSlot(e) === 'arma'), EQUIP_LIMITS.arma), armor = pad(eq.filter(e => equipSlot(e) === 'armadura'), 1), accs = pad(eq.filter(e => equipSlot(e) === 'acessorio'), EQUIP_LIMITS.acessorio);
   const inv = pad([...c.inventory.map(i => ({ n: i.n, q: Math.max(1, num(i.qty, 1)), s: num(i.size, 1) })), ...c.equip.filter(e => !e.equipped).map(e => ({ n: e.n, q: 1, s: num(e.size, 1) }))], 8);
-  const demons = pad(c.demons, 4);
+  const demons = pad(c.demons, 8);
   const d = derived(c);
   const A = archetypeOf(c); const vants = pad(c.vantagens.map(n => MT_BOOK.archetypes.flatMap(a => a.vantagens).find(x => x.name === n) || { name: n, text: '' }), 4);
   const dur = e => (e && e.dur ? `${cur(num(e.curDur, e.dur))}${live ? '' : '&nbsp;&nbsp;&nbsp;'} / ${v(e.dur)}` : e ? '—' : '');
@@ -125,12 +125,6 @@ function printSheet2HTML(c, mode = 'full') {
     const cost = skillCostLabel(c, s); const k = skillAffKey(s); const src = k ? iconSrc(k) : '';
     return `<tr><td class="ps-ic">${src ? `<img src="${esc(src)}" alt="">` : ''}</td><td><b>${esc(s.name)}</b><br><small>${esc(s.category || '')}${s.tier ? ' · T' + esc(s.tier) : ''}</small></td><td class="ps-c">${esc(cost.text)}</td>
       <td class="ps-c">${s.tdc === null || s.tdc === undefined ? '—' : sign(num(s.tdc) + num(s.tdcBonus))}</td><td>${esc(s.formula || '')}</td><td><small>${esc(String(s.desc || s.d || '').slice(0, 90))}</small></td></tr>`; };
-  const demon = x => { if (!x) return `<div class="ps-dm"><div class="ps-f"><b>Nome:</b><span></span></div><div class="ps-2"><div class="ps-f"><b>Raça:</b><span></span></div><div class="ps-f"><b>Nv.:</b><span></span></div></div>
-      <div class="ps-2"><div class="ps-f2"><i>HP:</i><span>&nbsp;&nbsp;&nbsp; / </span></div><div class="ps-f2"><i>MP:</i><span>&nbsp;&nbsp;&nbsp; / </span></div></div><div class="ps-f2"><i>Skills:</i><span></span></div><div class="ps-f2"><i>Afin.:</i><span></span></div></div>`;
-    const rel = AFFS.filter(a => x.aff?.[a]?.rel).map(a => `${a} ${x.aff[a].rel}`).join(', ');
-    return `<div class="ps-dm"><div class="ps-f"><b>Nome:</b><span>${esc(x.name)}</span></div><div class="ps-2"><div class="ps-f"><b>Raça:</b><span>${esc(x.race || '')}</span></div><div class="ps-f"><b>Nv.:</b><span>${esc(x.level ?? x.lvInit ?? '')}</span></div></div>
-      <div class="ps-2"><div class="ps-f2"><i>HP:</i><span>${cur(fmt(num(x.hp?.cur)))} / ${fmt(num(x.hp?.max))}</span></div><div class="ps-f2"><i>MP:</i><span>${cur(fmt(num(x.mp?.cur)))} / ${fmt(num(x.mp?.max))}</span></div></div>
-      <div class="ps-f2"><i>Skills:</i><span class="cl">${esc((x.skills || []).map(s => s.name).join(', '))}</span></div><div class="ps-f2"><i>Afin.:</i><span class="cl">${esc(rel)}</span></div></div>`; };
   return `<div class="ps ps2">
   ${PS_HEAD}
   <section class="ps-strip"><div class="ps-f"><b>Personagem:</b><span>${v(c.name)}</span></div><div class="ps-f"><b>Jogador:</b><span>${v(c.player)}</span></div><div class="ps-f"><b>Nv.:</b><span>${v(c.level)}</span></div></section>
@@ -145,7 +139,8 @@ function printSheet2HTML(c, mode = 'full') {
     <table class="ps-t"><thead><tr><th>Acessório</th><th>Efeito</th></tr></thead><tbody>${accs.map(e => e ? `<tr><td><b>${esc(e.n)}</b></td><td><small>${esc([e.def ? 'DEF ' + sign(e.def) : '', e.esq ? 'ESQ ' + sign(e.esq) : '', e.move ? 'desloc. ' + sign(e.move) : '', e.d || ''].filter(Boolean).join(' · '))}</small></td></tr>` : '<tr><td></td><td></td></tr>').join('')}</tbody></table></section>
   <section class="ps-2 ps-pad">
     <div class="ps-panel"><h3>▣ COMP · Inventário <small>(memória ${blank ? '&nbsp;&nbsp; / &nbsp;&nbsp;' : `${live ? d.memUsed : '&nbsp;&nbsp;'} / ${compMem(c)}`})</small></h3><table class="ps-t"><thead><tr><th>Item</th><th>Qtd.</th><th>Esp.</th></tr></thead><tbody>${inv.map(i => i ? `<tr><td>${esc(i.n)}</td><td class="ps-n">${cur(i.q)}</td><td class="ps-n">${i.s}</td></tr>` : '<tr><td></td><td class="ps-n"></td><td class="ps-n"></td></tr>').join('')}</tbody></table></div>
-    <div class="ps-panel"><h3>☗ Demônios</h3><div class="ps-dms">${demons.map(demon).join('')}</div></div>
+    <div class="ps-panel"><h3>☗ Demônios <small>(fichas completas na folha de demônios)</small></h3><table class="ps-t"><tbody>
+      ${demons.map(x => `<tr><td>${x ? `<b>${esc(x.name)}</b> <small>${esc(x.race || '')} · Nv ${esc(x.level)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>
   </section>
   <section class="ps-panel"><h3>✎ Anotações</h3><p class="ps-lines ps-notes">${v(c.notes)}</p></section>
   <footer class="ps-foot">◆</footer></div>`;
@@ -154,18 +149,25 @@ ACT.print = () => {
   const c = activeChar();
   openModal(`<h2>IMPRIMIR FICHA</h2>
     <div class="grid" style="gap:6px">${PRINT_MODES.map(([k, n, d], i) => `<label class="row" style="gap:8px;align-items:flex-start"><input type="radio" name="pmode" value="${k}" ${(c ? i === 0 : k === 'blank') ? 'checked' : ''} ${!c && k !== 'blank' ? 'disabled' : ''}><span><b>${n}</b><br><span class="tiny dim">${d}</span></span></label>`).join('')}</div>
-    <label class="row" style="margin-top:10px;gap:8px"><input type="checkbox" id="p-page2" checked> <span>Incluir a <b>folha 2</b>: habilidades, poder único, equipamentos, COMP, demônios, vantagens e anotações</span></label>
+    <label class="row" style="margin-top:10px;gap:8px"><input type="checkbox" id="p-page2" checked> <span>Incluir a <b>folha 2</b>: habilidades, poder único, equipamentos, COMP, vantagens e anotações</span></label>
+    <label class="row" style="gap:8px"><input type="checkbox" id="p-lin" checked> <span>Incluir a <b>folha da linhagem</b> (recursos, slots e ferramentas da linhagem)</span></label>
+    <label class="row" style="gap:8px"><input type="checkbox" id="p-dm" checked> <span>Incluir as <b>folhas de demônios</b> (3 por página)</span></label>
+    <label class="f"><span>LINHAGEM DA FICHA EM BRANCO</span><select id="p-lineage">${LINEAGES.map(l => opt(l.n, c?.lineage || 'Devil Summoner')).join('')}</select></label>
     <p class="tiny dim">Na janela de impressão escolha "Salvar como PDF" ou a impressora. Papel A4.</p>
     <div class="row"><button class="btn grn" data-act="print-go">IMPRIMIR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
 };
 ACT['print-go'] = () => {
-  const mode = document.querySelector('input[name=pmode]:checked')?.value || 'full'; const page2 = !!document.getElementById('p-page2')?.checked;
-  closeModal(); printSheet(mode, page2);
+  const mode = document.querySelector('input[name=pmode]:checked')?.value || 'full'; const on = id => !!document.getElementById(id)?.checked;
+  const opts = { page2: on('p-page2'), lin: on('p-lin'), demons: on('p-dm'), lineage: document.getElementById('p-lineage')?.value };
+  closeModal(); printSheet(mode, opts);
 };
-function printSheet(mode = 'full', page2 = true) {
-  const c = mode === 'blank' ? Object.assign(newChar(), { name: '' }) : activeChar(); if (!c) return;
+// opts: page2, lin (folha da linhagem), demons (folhas de demônios), lineage (linhagem da ficha em branco)
+function printSheet(mode = 'full', opts = {}) {
+  const o = { page2: true, lin: true, demons: true, ...(typeof opts === 'boolean' ? { page2: opts } : opts) };
+  const c = mode === 'blank' ? Object.assign(newChar(), { name: '', lineage: o.lineage || 'Devil Summoner' }) : activeChar(); if (!c) return;
+  const withDm = o.demons && (c.demons.length || (mode === 'blank' && lineageOf(c).demons));
   let box = document.getElementById('printsheet'); if (!box) { box = document.createElement('div'); box.id = 'printsheet'; document.body.appendChild(box); }
-  box.innerHTML = printSheetHTML(c, mode) + (page2 ? printSheet2HTML(c, mode) : ''); document.body.classList.add('print-sheet');
+  box.innerHTML = printSheetHTML(c, mode) + (o.page2 ? printSheet2HTML(c, mode) : '') + (o.lin ? printLineageHTML(c, mode) : '') + (withDm ? printDemonsHTML(c, mode) : ''); document.body.classList.add('print-sheet');
   const done = () => { document.body.classList.remove('print-sheet'); window.removeEventListener('afterprint', done); };
   window.addEventListener('afterprint', done);
   // espera as imagens (ícones e retrato) antes de abrir a impressão
@@ -184,7 +186,7 @@ function sheetResumo(c) {
       <button class="btn ghost" data-act="roll-attr" data-arg="${a.k}" title="Teste de ${a.n}: 1d50 ${sign(md)}">d50</button></div>`;
   }).join('');
   const lvTag = c.exp >= next ? `<button class="btn ylw" data-act="levelup">▲ SUBIR DE NÍVEL</button>` : `<button class="btn ghost" data-act="levelup" title="Subir de nível mesmo sem EXP (decisão do mestre)">▲ NÍVEL</button>`;
-  const pic = c.portrait || c.token;
+  const pic = charPic(c);
   const vt = (cls, label, inner, bar = '') => `<div class="vt ${cls}"><b>${label}</b><span class="vv">${inner}</span>${bar}</div>`;
   const magnOn = (L.magn !== undefined && L.magn !== null) || c.magn.max;
   return `<div class="grid g2">
@@ -507,13 +509,15 @@ ACT['prof-toggle'] = el => {
 
 // ── Skills ──
 const SLOT_NAMES = { A: 'ATIVAS', P: 'PASSIVAS', Au: 'AUTOMÁTICAS' };
+// ocupa slot: não está no depósito nem veio de vantagem (Magia Hereditária, Barreiras Elementais)
+const inSlot = s => !s.reserve && !s.vant;
 function slotOfSkill(s) { return s.category === 'Passiva' ? 'P' : s.category === 'Automática' ? 'Au' : 'A'; }
 function sheetSkills(c) {
   const d = derived(c);
   const groups = ['A', 'P', 'Au'].map(k => {
     const list = c.skills.map((s, i) => ({ s, i })).filter(x => (x.s.slot || slotOfSkill(x.s)) === k);
-    const max = d.slots[k]; const over = list.filter(x => !x.s.reserve).length > max;
-    return `<div class="win rivet"><div class="row sb"><h2 style="margin:0">${SLOT_NAMES[k]} <span class="${over ? 'rd' : 'dim'} tiny">${list.filter(x => !x.s.reserve).length}/${max}</span></h2></div><hr class="sep">
+    const max = d.slots[k]; const used = list.filter(x => inSlot(x.s)).length, over = used > max;
+    return `<div class="win rivet"><div class="row sb"><h2 style="margin:0">${SLOT_NAMES[k]} <span class="${over ? 'rd' : 'dim'} tiny">${used}/${max}</span></h2></div><hr class="sep">
       ${list.map(x => skillCard(x.s, x.i, c)).join('') || '<p class="mut">Vazio.</p>'}</div>`;
   }).join('');
   return `<div class="row" style="margin-bottom:10px"><button class="btn grn" data-act="skill-browse">+ DO BANCO DE HABILIDADES</button><button class="btn" data-act="skill-custom">+ HABILIDADE PRÓPRIA</button>
@@ -570,7 +574,7 @@ function skillCard(s, i, c, opts = {}) {
   const tdc = s.tdc === null || s.tdc === undefined ? '' : `TdC ${sign(num(s.tdc) + num(s.tdcBonus))}`;
   const canHit = s.category !== 'Passiva' && s.category !== 'Automática';
   const owner = opts.owner || 'char';
-  return `<div class="skill"><div class="hd">${skillIcon(s)}<span class="nm">${s.icon ? esc(s.icon) + ' ' : ''}${esc(s.name)}</span>${s.reserve ? '<span class="tag mut" title="Guardada: não ocupa slot">DEPÓSITO</span>' : ''}${s.dormant ? '<span class="tag or" title="Tier acima do permitido: desperta quando o nível deixar">ADORMECIDA</span>' : ''}${s.pot ? `<span class="tag cy" title="Bênção: potencial">POT +${s.pot}</span>` : ''}${s.unique ? '<span class="tag pk" title="Habilidade única: não passa por herança na fusão">ÚNICA</span>' : ''}${s.inherited ? '<span class="tag lg" title="Herdada na fusão">HERDADA</span>' : ''}${s.from ? `<span class="tiny dim" title="De onde veio">${esc(s.from)}</span>` : ''}
+  return `<div class="skill"><div class="hd">${skillIcon(s)}<span class="nm">${s.icon ? esc(s.icon) + ' ' : ''}${esc(s.name)}</span>${s.reserve ? '<span class="tag mut" title="Guardada: não ocupa slot">DEPÓSITO</span>' : ''}${s.vant ? '<span class="tag cy" title="Veio de vantagem: não ocupa slot">SEM SLOT</span>' : ''}${s.dormant ? '<span class="tag or" title="Tier acima do permitido: desperta quando o nível deixar">ADORMECIDA</span>' : ''}${s.pot ? `<span class="tag cy" title="Bênção: potencial">POT +${s.pot}</span>` : ''}${s.unique ? '<span class="tag pk" title="Habilidade única: não passa por herança na fusão">ÚNICA</span>' : ''}${s.inherited ? '<span class="tag lg" title="Herdada na fusão">HERDADA</span>' : ''}${s.from ? `<span class="tiny dim" title="De onde veio">${esc(s.from)}</span>` : ''}
       <span class="tag cat-${esc(s.category || '')}">${esc(s.category || '?')}</span>${tierTag(s)}${s.learn ? `<span class="tag lg" title="Nível em que o demônio aprende">NV ${esc(s.learn)}</span>` : ''}
       <span class="tiny dim">${esc(s.element || '')}</span>
       <span class="grow"></span><span class="tiny ye">${costs}${costs && tdc ? ' · ' : ''}${tdc}</span></div>
@@ -727,6 +731,10 @@ ACT['mail-send'] = () => {
 ACT['mail-del'] = el => { const c = activeChar(); c.mail.splice(+el.dataset.arg, 1); saveState(); refresh(); };
 
 // ── Perfil ──
+// foto e token da forma transformada (só Atma Avatar)
+const atmaImgHTML = c => (lineageOf(c).atma ? `<h3>FORMA ATMA (TRANSFORMADO)</h3><div class="grid g2 imgrow">`
+  + imgPicker('char:' + c.id, 'atmaPortrait', 'Foto Atma') + imgPicker('char:' + c.id, 'atmaToken', 'Token Atma') + '</div>' : '');
+const vantCardOf = (c, v, act, extra) => vantCard(v, c.vantagens.includes(v.name), act, { off: !vantFits(c, v), extra });
 function sheetNotes(c) {
   const A = archetypeOf(c); const peso = A.vantagens.filter(v => c.vantagens.includes(v.name)).reduce((s, v) => s + v.peso, 0);
   const extra = c.vantagens.filter(n => !A.vantagens.some(v => v.name === n));
@@ -750,16 +758,23 @@ function sheetNotes(c) {
       <label class="f"><span>HISTÓRIA</span><textarea data-bind="story" data-norender rows="6">${esc(c.story)}</textarea></label>
       <label class="f"><span>ANOTAÇÕES</span><textarea data-bind="notes" data-norender rows="4">${esc(c.notes)}</textarea></label></div>
     <div><div class="win rivet"><h2>FOTO E TOKEN</h2><div class="grid g2 imgrow">${imgPicker('char:' + c.id, 'portrait', 'Foto')}${imgPicker('char:' + c.id, 'token', 'Token')}</div>
+      ${atmaImgHTML(c)}
       <p class="tiny dim">A foto aparece no perfil; o token (recortado em quadrado) aparece no grupo e serve para levar a mesas virtuais.</p></div>
     <div class="win rivet"><h2>PODER ÚNICO</h2>
       <div class="grid g2" style="gap:8px"><label class="f"><span>NOME</span><input type="text" data-bind="poder.name" value="${esc(c.poder.name)}"></label>
       <label class="f"><span>CATEGORIA</span><select data-bind="poder.cat">${['Ultimates', 'Conjunto de Vantagens', 'Evolutivos', 'Complexos'].map(x => opt(x, c.poder.cat)).join('')}</select></label></div>
       <label class="f"><span>DESCRIÇÃO</span><textarea data-bind="poder.text" data-norender rows="5">${esc(c.poder.text)}</textarea></label>
       <p class="tiny dim">A evolução do Poder Único é decidida em segredo pelo mestre.</p></div>
-    <div class="win rivet"><h2>VANTAGENS DO ${esc(A.name.toUpperCase())} <span class="tiny dim">peso ${peso} (nível 1: 2)</span></h2>
-      <div class="vlist">${A.vantagens.map(v => vantCard(v, c.vantagens.includes(v.name), 'vant-toggle')).join('')}</div>
-      ${extra.length ? `<p class="small">De outros arquétipos: ${extra.map(esc).join(', ')}</p>` : ''}
+    <div class="win rivet"><h2>VANTAGENS DO ${esc(A.name.toUpperCase())} <span class="tiny ${peso > vantPesoMax(c) ? 'rd' : 'dim'}">peso ${peso}/${vantPesoMax(c)}</span></h2>
+      <div class="vlist">${A.vantagens.map(v => vantCardOf(c, v, 'vant-toggle', vantChoiceHTML(c, v.name))).join('')}</div>
+      ${extra.length ? `<p class="small">De outros arquétipos: ${extra.map(n => `${esc(n)} ${vantChoiceHTML(c, n)}`).join('')}</p>` : ''}
       <p class="tiny dim">Nos níveis 10 e 20 escolha mais uma vantagem de qualquer arquétipo (a subida de nível já oferece a escolha).</p></div></div></div>`;
 }
-ACT['vant-toggle'] = el => { const c = activeChar(); const n = el.dataset.arg; c.vantagens = el.checked ? [...new Set([...c.vantagens, n])] : c.vantagens.filter(x => x !== n); saveState(); refresh(); };
+// marcar: confere o peso, pede a escolha e aplica; desmarcar desfaz o que a vantagem somou
+ACT['vant-toggle'] = el => {
+  const c = activeChar(); const n = el.dataset.arg; const v = vantDef(n);
+  if (!el.checked) { vantRemove(c, n); saveState(); refresh(); return; }
+  if (v && !vantFits(c, v)) { toast(`Passa do peso: ${vantPeso(c)} + ${v.peso} > ${vantPesoMax(c)}.`, 'bad'); refresh(); return; }
+  vantAcquire(c, n);
+};
 ACT['lineage-changed'] = () => { const c = activeChar(); const mx = magnMaxOf(c); if (mx !== null) { c.magn.max = mx; if (!c.magn.cur) c.magn.cur = mx; } };

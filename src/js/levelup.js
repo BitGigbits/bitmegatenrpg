@@ -248,7 +248,9 @@ ACT['lv-ok'] = () => {
   const per = G.per ? z.per.filter(Boolean) : [];
   per.forEach(n => { const p = periciaList(c).find(x => x.n === n); if (!p) return; if (p.pesq !== undefined) c.pesquisa[p.pesq].lv = Math.min(PERICIA_MAX, num(c.pesquisa[p.pesq].lv) + 1); else c.pericias[n] = Math.min(PERICIA_MAX, perLvl(c, n) + 1); });
   if (G.aff && z.aff) c.aff[z.aff].v = Math.min(AFF_MAX, num(c.aff[z.aff].v) + 1);
-  if (G.vant && z.vant && !c.vantagens.includes(z.vant)) c.vantagens.push(z.vant);
+  // a vantagem extra entra com o efeito dela; se pedir escolha, a janela abre logo depois da subida
+  const vantAsk = G.vant && z.vant && !c.vantagens.includes(z.vant) && vantNeedsChoice(z.vant) ? z.vant : '';
+  if (G.vant && z.vant && !c.vantagens.includes(z.vant)) { c.vantagens.push(z.vant); if (!vantAsk) vantApply(c, z.vant); }
   // o crescimento de HP/MP é o da criação; só muda junto com o arquétipo
   const oldArch = c.archetype; if (G.arch && z.arch) { c.archetype = z.arch; c.growth = num(z.growth); c.bonusChoice = null; }
   const linNotes = lineageOnLevel(c, linBefore);
@@ -257,6 +259,7 @@ ACT['lv-ok'] = () => {
   const extra = [per.length && `perícias +${per.join(', +')}`, G.aff && z.aff && `afinidade ${z.aff} +1`, G.vant && z.vant && `vantagem ${z.vant}`, G.arch && z.arch && `arquétipo ${oldArch} → ${z.arch}`, G.pct && '+10% HP/MP', ...blessTxt, ...linNotes].filter(Boolean);
   logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(c.name)} chegou ao nível ${L_n(c.level)}: +1 ${[...z.chosen, ...z.random].join(', +1 ')}; HP +${z.hp.total}, MP +${z.mp.total}${extra.length ? '; ' + esc(extra.join('; ')) : ''}.`);
   refresh();
+  if (vantAsk) { vantChooseApply(c, vantAsk); return; }
   // EXP para mais um nível: abre o próximo em seguida
   if (c.exp >= expToNext(c.level) && c.level < LEVEL_CAP) { toast(`${c.name} subiu para o nível ${c.level} e já tem EXP para o ${c.level + 1}.`, 'ok'); ACT.levelup(); }
   else toast(`${c.name} subiu para o nível ${c.level}!`, 'ok');
@@ -347,8 +350,8 @@ function validateChar(c) {
   } else add('info', 'Habilidades', `${A.name}: sem tabela de limitação de tiers; confira com o mestre.`);
 
   // ── linhagem: slots e regras próprias ──
-  ['A', 'P', 'Au'].forEach(k => { const n = c.skills.filter(s => (s.slot || slotOfSkill(s)) === k && !s.reserve).length; if (n > d.slots[k]) { const over = c.skills.filter(s => (s.slot || slotOfSkill(s)) === k && !s.reserve).slice(d.slots[k]); add('bad', 'Habilidades', `${SLOT_NAMES[k]}: ${n} de ${d.slots[k]} slots (${L.n}, nível ${c.level}).`, fx('slots-' + k, `Guardar no depósito as que sobram: ${over.map(s => s.name).join(', ')}`, () => { over.forEach(s => { s.reserve = true; }); })); } });
-  if (['A', 'P', 'Au'].every(k => c.skills.filter(s => (s.slot || slotOfSkill(s)) === k && !s.reserve).length <= d.slots[k])) add('ok', 'Habilidades', `Slots: ativas ${d.slots.A}, passivas ${d.slots.P}, automáticas ${d.slots.Au}.`);
+  ['A', 'P', 'Au'].forEach(k => { const n = c.skills.filter(s => (s.slot || slotOfSkill(s)) === k && inSlot(s)).length; if (n > d.slots[k]) { const over = c.skills.filter(s => (s.slot || slotOfSkill(s)) === k && inSlot(s)).slice(d.slots[k]); add('bad', 'Habilidades', `${SLOT_NAMES[k]}: ${n} de ${d.slots[k]} slots (${L.n}, nível ${c.level}).`, fx('slots-' + k, `Guardar no depósito as que sobram: ${over.map(s => s.name).join(', ')}`, () => { over.forEach(s => { s.reserve = true; }); })); } });
+  if (['A', 'P', 'Au'].every(k => c.skills.filter(s => (s.slot || slotOfSkill(s)) === k && inSlot(s)).length <= d.slots[k])) add('ok', 'Habilidades', `Slots: ativas ${d.slots.A}, passivas ${d.slots.P}, automáticas ${d.slots.Au}.`);
   const mx = magnMaxOf(c);
   if (mx !== null) {
     if (num(c.magn.max) !== mx) add('bad', 'Linhagem', `${L.n}: MAGn máxima no nível ${c.level} é ${fmt(mx)} (${L.magn[0]} + ${L.magn[1]} por nível); a ficha diz ${fmt(c.magn.max)}.`, fx('magn', `MAGn máxima = ${fmt(mx)}`, () => { c.magn.max = mx; }));

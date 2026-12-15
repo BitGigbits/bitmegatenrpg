@@ -31,7 +31,7 @@ const AFF_GROUP_OF = {}; AFF_GROUPS.forEach((g, i) => g.list.forEach(a => { AFF_
 // as duas linhas de 9 da ficha de demônio do autor (mesma ordem do livro)
 const AFF_ROWS = [AFFS.slice(0, 9), AFFS.slice(9)];
 const AFF_RESISTIBLE = AFFS.slice(0, 14); // físicas + mágicas + efeitos
-const AFF_LABEL = { Trovão: 'Trovão (Elétrico)' }; // Almighty fica com o nome original (significa Todo Poderoso; ver nota no livro)
+const AFF_LABEL = {}; // Almighty fica com o nome original (significa Todo Poderoso; ver nota no livro)
 // nomes alternativos que aparecem nas fórmulas do livro
 const AFF_ALIAS = {
   Blunt: 'Impacto', Strike: 'Impacto', Pierce: 'Perfurante', Slash: 'Corte', Cortante: 'Corte', Dark: 'Escuridão',
@@ -81,11 +81,14 @@ const PROFICIENCIAS = [
   { n: 'Armas Versáteis', w: 1 }, { n: 'Armas Leves', w: 1 }, { n: 'Armas Pesadas', w: 1 }, { n: 'Armas Marciais', w: 1 },
   { n: 'Armas de Longo Alcance', w: 1 }, { n: 'Armas de Fogo', w: 1 }, { n: 'Artilharia', w: 1 }, { n: 'Arremesso', w: 1 },
   { n: 'Armas Improvisadas', w: 1 }, { n: 'Escudo' }, { n: 'Armaduras Pesadas' }, { n: 'Idiomas', multi: true },
-  { n: 'Avaliação' }, { n: 'Montar', d: 'Animais e criaturas de montaria.' }, { n: 'Dirigir', d: 'Veículos terrestres.' }, { n: 'Pilotar', d: 'Aeronaves.' },
+  { n: 'Avaliação' }, { n: 'Montar', d: 'Animais e criaturas de montaria.' }, { n: 'Automóveis', d: 'Veículos terrestres.' },
+  { n: 'Aeronaves/Dirigíveis', d: 'Aviões, helicópteros, planadores e dirigíveis.' },
   { n: 'Navegar', d: 'Embarcações.' }, { n: 'Domesticação' }, { n: 'Estratégia', d: 'Táticas de combate, planos e leitura do campo de batalha.' }
 ];
 // fichas antigas: "Pilotar" valia para os três tipos de veículo
 const PROF_OLD_PILOT = ['Dirigir', 'Pilotar', 'Navegar'];
+// nomes antigos dos veículos → nomes atuais
+const PROF_VEH_RENAME = { Dirigir: 'Automóveis', Pilotar: 'Aeronaves/Dirigíveis' };
 
 // ── Equipamento em efeito ao mesmo tempo: 2 armas (escudo conta como arma), 1 armadura, 2 acessórios ──
 const EQUIP_LIMITS = { arma: 2, armadura: 1, acessorio: 2 };
@@ -207,7 +210,7 @@ const LINEAGES = [
   },
   {
     n: 'Devil Summoner', pp: 24, slots: { A: 2, P: 3, Au: 2 }, grow: [['P', 5]], magn: [1000, 500],
-    res: [], demons: { summoned: 3, stock: 5, stockAt: [8, 16] },
+    res: [], demons: { summoned: 3, stock: 5, stockAt: [8, 16] }, startSkillNote: 'a única habilidade inicial deve ser baseada no Arquétipo',
     note: 'Só aprende habilidades por Cartas de Habilidade ou eventos. Não começa com demônios. Custos de MAGn a cada 1 hora invocado.'
   },
   {
@@ -236,6 +239,9 @@ const LINEAGES = [
     note: '4 slots de características raciais de demônios: 10 × nível do demônio + 60 de MAGn por característica.'
   }
 ];
+// habilidades de sistema escolhidas na criação: 1 por personagem, salvo se a linhagem disser outro número (startSkills)
+const START_SKILLS_DEFAULT = 1;
+const startSkillsOf = L => (L && L.startSkills !== undefined ? L.startSkills : START_SKILLS_DEFAULT);
 const LINEAGE_TEXT_KEY = { 'Elysium Traveler': 'Elysium Travelers' };
 
 // Mutação de demônio (1d6)
@@ -258,7 +264,7 @@ const DEMON_RACES = [
   { g: 'Fouls', subs: ['Foul', 'Vermin', 'Haunt', 'Machine', 'Undead'] },
   { g: 'Oni', subs: ['Touki', 'Brute', 'Femme', 'Jaki', 'Jirae'] },
   { g: 'Elements', subs: ['Element', 'Mitama'] },
-  { g: 'Outros', subs: ['Bit'] }
+  { g: 'Bit', subs: ['Bit'] }
 ];
 
 // Aplicativos do COMP

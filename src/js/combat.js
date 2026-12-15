@@ -108,7 +108,8 @@ function cmbById(id) { return cmbState().list.find(x => x.id === id); }
 ACT['cmb-fx-del'] = el => { const [id, j] = el.dataset.arg.split('|'); cmbById(id).effects.splice(+j, 1); saveState(); refresh(); };
 ACT['cmb-fx-try'] = el => {
   const [id, j] = el.dataset.arg.split('|'); const x = cmbById(id); const e = x.effects[+j]; if (!e) return; const s = cmbStats(x);
-  const out = rollEscape(e, s.attrs, s.name, s.level, effectAffOf(effectDef(e.n), s.o)); if (out?.ok) x.effects.splice(+j, 1); saveState(); refresh();
+  const aff = effectAffOf(effectDef(e.n), s.o) + (x.kind === 'char' ? vantEffBonus(s.o) : 0); // Conjurador Eficaz: +4
+  const out = rollEscape(e, s.attrs, s.name, s.level, aff); if (out?.ok) x.effects.splice(+j, 1); saveState(); refresh();
 };
 // teste para se livrar: d50 + nível do alvo + afinidade dele no elemento + resistência (total) contra a dificuldade da rodada
 function rollEscape(e, attrs, who, level = 0, aff = 0) {
@@ -186,6 +187,18 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
   return { final: dmg, oneMore };
 }
 
+// dano de mais de um elemento: cada parte (metade/metade) passa pela relação do alvo naquele elemento
+const DAMAGE_ELS = [...AFF_GROUPS[0].list, ...AFF_GROUPS[1].list, 'Almighty'];
+function applyDamageEls(attacker, x, total, els, opts = {}) {
+  if (els.length < 2) return applyDamage(attacker, x, total, els[0] || '', opts);
+  logLine(`Dano dividido: ${damageSplit(total, els).map(p => `${fmt(p.v)} de ${esc(p.el)}`).join(' + ')}.`);
+  const out = { final: 0, oneMore: false };
+  damageSplit(total, els).forEach(p => {
+    const r = applyDamage(attacker, x, p.v, p.el, opts); out.final += num(r.final); out.oneMore = out.oneMore || !!r.oneMore;
+  });
+  return out;
+}
+
 // AÇÃO: atacante escolhe a skill (ou ataque básico), alvo escolhe ESQ/DEF, e o app resolve tudo
 ACT['cmb-act'] = el => {
   const x = cmbById(el.dataset.arg); const s = cmbStats(x); const st = cmbState();
@@ -243,7 +256,7 @@ ACT['cmb-act-ok'] = () => {
   if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(ts.name)}.`); saveState(); refresh(); return; }
   const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
   const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult });
-  const res = applyDamage(x, t, dmg.total, sk.element, { half });
+  const res = applyDamageEls(x, t, dmg.total, skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half });
   if (crit || res.oneMore) logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(s.name)} ganha uma Ação Padrão extra${sk.category === 'Mágica' && mp ? ` e recupera ${Math.floor(mp * 0.25)} MP` : ''}. Pode passar o bastão para um aliado.`);
   if (crit && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
   else if (res.oneMore && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);

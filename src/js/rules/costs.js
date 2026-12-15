@@ -27,3 +27,20 @@ function affCostMult(v) {
 }
 // custo final: base × multiplicador, arredondado; nunca abaixo de 1 (custo 0 continua 0)
 const costApply = (base, mult) => (base ? Math.max(1, Math.round(base * mult)) : 0);
+
+// ═══ dano com mais de um elemento ═══
+// Ex.: Estaca de Pedra (3d6 + FOR + Terra + Perfurante) causa dano de Terra e de Perfurante.
+// O elemento principal é o da skill; os outros são os elementos de dano citados na fórmula.
+// O dano é dividido em partes iguais (metade/metade com dois); o custo só usa a afinidade do principal.
+function skillDamageEls(main, formula, damageEls) {
+  const out = main ? [main] : [];
+  const words = String(formula || '').split(/[^A-Za-zÀ-ÿ]+/);
+  damageEls.forEach(el => { if (words.includes(el) && !out.includes(el)) out.push(el); });
+  return out;
+}
+// divide o total entre os elementos; a sobra do arredondamento fica no principal
+function damageSplit(total, els) {
+  const n = els.length; if (n < 2) return els.map(el => ({ el, v: total }));
+  const part = Math.floor(total / n);
+  return els.map((el, i) => ({ el, v: i === 0 ? total - part * (n - 1) : part }));
+}

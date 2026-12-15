@@ -21,6 +21,13 @@ function normalizeDemon(d) {
     d.resInit = true;
   }
   d.level = clamp(num(d.level, 1), 1, LEVEL_CAP); d.macca = Math.max(0, num(d.macca));
+  if (d.sub === 'Bit' && d.race === 'Outros') d.race = 'Bit'; // a raça dos Bit se chamava "Outros"
+  // Redução de Dano: era a característica "Armadura" (texto do livro); vira campo ao lado de DEF/ESQ/PP
+  if (d.rd === undefined) {
+    const i = d.traits.findIndex(t => t && fold(t.n || '') === 'armadura'); const t = i >= 0 ? d.traits.splice(i, 1)[0] : null;
+    const m = t ? String(t.d || '').match(/^\s*(\d+)\s*de redu[çc][ãa]o de dano\.?\s*$/i) : null; d.rd = t ? (m ? m[1] : String(t.d || '')) : '';
+  }
+  d.hidden = !!d.hidden;
   return d;
 }
 // demônio do documento "Compêndio de Demônios" → registro do compêndio
@@ -52,7 +59,7 @@ function demonExpValue(d) { const base = EXP_BASE[clamp(num(d.lvInit, 1), 1, EXP
 SCREENS.demons = {
   render() {
     const c = activeChar(); const tab = UI.sub.demons || 'stock';
-    const tabs = `<div class="tabs"><button class="tab ${tab === 'stock' ? 'on' : ''}" data-act="dm-tab" data-arg="stock">DEMÔNIOS DO USUÁRIO</button><button class="tab ${tab === 'comp' ? 'on' : ''}" data-act="dm-tab" data-arg="comp">COMPÊNDIO (${S.compendium.length})</button><button class="tab ${tab === 'fuse' ? 'on' : ''}" data-act="dm-tab" data-arg="fuse">CATEDRAL DAS SOMBRAS</button></div>`;
+    const tabs = `<div class="tabs"><button class="tab ${tab === 'stock' ? 'on' : ''}" data-act="dm-tab" data-arg="stock">DEMÔNIOS DO USUÁRIO</button><button class="tab ${tab === 'comp' ? 'on' : ''}" data-act="dm-tab" data-arg="comp">COMPÊNDIO (${compVisible().length})</button><button class="tab ${tab === 'fuse' ? 'on' : ''}" data-act="dm-tab" data-arg="fuse">CATEDRAL DAS SOMBRAS</button></div>`;
     if (tab === 'comp') return tabs + compendiumView();
     if (tab === 'fuse') return tabs + fuseView();
     if (!c) return tabs + noChar();
@@ -88,7 +95,7 @@ const DMC_MAX = 40;
 function dmcList(q) {
   const c = activeChar(); const f = fold(String(q || '').trim()); const box = document.getElementById('dmc-list'); if (!box) return;
   const cur = document.getElementById('dmc')?.value;
-  const all = S.compendium.filter(d => !f || fold(`${d.name} ${d.race} ${d.sub}`).includes(f))
+  const all = compVisible().filter(d => !f || fold(`${d.name} ${d.race} ${d.sub}`).includes(f))
     .sort((a, b) => (f ? Number(!fold(b.name).startsWith(f)) - Number(!fold(a.name).startsWith(f)) : 0) || a.sub.localeCompare(b.sub) || a.level - b.level || a.name.localeCompare(b.name));
   const over = d => [LIN_DEVIL, LIN_DEMI].includes(c.lineage) && num(d.level) > c.level;
   box.innerHTML = all.slice(0, DMC_MAX).map(d => `<li class="sel-item ${d.id === cur ? 'on' : ''}" data-act="dmc-pick" data-arg="${esc(d.id)}" role="option" tabindex="0" aria-selected="${d.id === cur}">
@@ -138,7 +145,7 @@ function demonSheet(d, scope, opts = {}) {
         <label class="f"><span>LIGHT—DARK</span><select data-bind="alignLD">${ALIGN_LD.map(a => opt(a, d.alignLD)).join('')}</select></label>
         <label class="f"><span>LAW—CHAOS</span><select data-bind="alignLC">${ALIGN_LC.map(a => opt(a, d.alignLC)).join('')}</select></label>
         <label class="f"><span>CUSTO MAGn / MACCA</span><span class="row nowrap"><input type="number" class="w40" min="0" data-bind="magnCost" data-nullable value="${d.magnCost ?? ''}" placeholder="?"><input type="number" class="w40" min="0" data-bind="maccaCost" data-nullable value="${d.maccaCost ?? ''}" placeholder="?"></span></label>
-        ${coefIn('defBase', 'DEFESA BASE', dc.def)}${coefIn('esqBase', 'ESQUIVA BASE', dc.esq)}${coefIn('ppBase', 'PERCEPÇÃO BASE', dc.pp)}
+        ${coefIn('defBase', 'DEFESA BASE', dc.def)}${coefIn('esqBase', 'ESQUIVA BASE', dc.esq)}${coefIn('ppBase', 'PERCEPÇÃO BASE', dc.pp)}${demonRdIn(d)}
         ${opts.owned ? '' : `<label class="f" title="Preço para usar este demônio do compêndio como ingrediente na Catedral das Sombras. Vazio = não dá para usar."><span>PREÇO NA CATEDRAL (ћ)</span><input type="number" min="0" data-bind="fusePrice" data-nullable value="${d.fusePrice ?? ''}" placeholder="sem preço"></label>`}</div>
       ${d.fusion ? `<p class="tiny dim" style="margin:4px 0 0">Nasceu na Catedral das Sombras: ${d.fusion.from.map(esc).join(' + ')}${d.fusion.inherited?.length ? ` · herdou ${d.fusion.inherited.map(esc).join(', ')}` : ''}${d.fusion.acc ? ` · acidente (1d8 = ${d.fusion.acc})` : ''}.</p>` : ''}${d.test ? '<p class="tiny or" style="margin:4px 0 0">Demônio de TESTE da Catedral das Sombras.</p>' : ''}</div></div>
       ${ed && (opts.owned || isMaster()) ? `<div class="grid g2 imgrow">${imgPicker('demon:' + d.id, 'img', 'Retrato')}${imgPicker('demon:' + d.id, 'token', 'Token')}</div>` : d.token ? `<div class="row" style="margin-top:6px"><img class="tokimg" src="${esc(d.token)}" alt="Token de ${esc(d.name)}"><span class="tiny dim">token</span></div>` : ''}
@@ -172,8 +179,27 @@ function demonSheet(d, scope, opts = {}) {
       <label class="f"><span>NOTAS</span><textarea data-bind="notes" data-norender rows="${clamp((d.notes || '').split('\n').length + 1, 2, 14)}">${esc(d.notes || '')}</textarea></label></div>
     </fieldset>
     <div class="row" style="margin:-4px 0 12px">${opts.owned ? `${isMaster() ? `<button class="btn ghost" data-act="dm-to-comp" data-arg="${esc(d.id)}">REGISTRAR NO COMPÊNDIO</button>` : ''}<button class="btn ghost" data-act="dm-validate" data-arg="${esc(d.id)}" title="Compara com o registro do compêndio">VALIDAR</button><button class="btn ghost" data-act="dm-export" data-arg="${esc(d.id)}" title="Backup rápido deste demônio">BAIXAR FICHA</button><button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">DESFAZER CONTRATO</button>`
-      : isMaster() ? `<button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">APAGAR DO COMPÊNDIO</button>` : ''}</div></div>`;
+      : isMaster() ? compMasterBtns(d) : ''}</div></div>`;
 }
+const demonRdIn = d => `<label class="f" title="Quanto o demônio reduz de cada dano recebido (era a característica Armadura)">`
+  + `<span>REDUÇÃO DE DANO</span><input type="text" class="w100" data-bind="rd" value="${esc(d.rd || '')}" placeholder="0"></label>`;
+// mestre, no compêndio: duplicar para modificar, esconder dos jogadores e apagar
+const compMasterBtns = d => `<button class="btn ghost" data-act="comp-dup" data-arg="${esc(d.id)}" title="Cria uma cópia para modificar">DUPLICAR</button>`
+  + `<button class="btn ${d.hidden ? 'ylw' : 'ghost'}" data-act="comp-hide" data-arg="${esc(d.id)}">`
+  + `${d.hidden ? '👁 MOSTRAR AOS JOGADORES' : '🚫 ESCONDER DOS JOGADORES'}</button>`
+  + `<button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">APAGAR DO COMPÊNDIO</button>`;
+ACT['comp-dup'] = el => {
+  if (!isMaster()) return; const i = S.compendium.findIndex(x => x.id === el.dataset.arg); if (i < 0) return;
+  const d = normalizeDemon(deep(S.compendium[i])); d.id = uid(); d.name = `${d.name} (cópia)`; delete d.seedName;
+  S.compendium.splice(i + 1, 0, d); UI.compSel = d.id; UI.compOpen = true; saveState(); refresh(); toast(`Cópia criada: ${d.name}.`, 'ok');
+};
+ACT['comp-hide'] = el => {
+  if (!isMaster()) return; const d = S.compendium.find(x => x.id === el.dataset.arg); if (!d) return;
+  d.hidden = !d.hidden; saveState(); refresh();
+  toast(d.hidden ? `${d.name}: escondido dos jogadores.` : `${d.name}: visível para os jogadores.`, 'ok');
+};
+// o que os jogadores veem do compêndio (o mestre vê tudo)
+const compVisible = () => (isMaster() ? S.compendium : S.compendium.filter(d => !d.hidden));
 function traitLock(d) { if (d && d.fromComp && !isMaster()) { toast('As características inatas são fixas do demônio: só o mestre muda.', 'bad'); return true; } return false; }
 function scopeDemon(scope) { if (/^comp:/.test(scope) && !isMaster()) { toast('Só o mestre edita o compêndio.', 'bad'); return null; } return findDemon(scope.split(':')[1]); }
 ACT['dm-trait-add'] = el => { const d = scopeDemon(el.dataset.arg); if (!d || traitLock(d)) return; d.traits.push({ n: 'Nova característica', d: '' }); saveState(); refresh(); };
@@ -208,7 +234,8 @@ function resizeImage(file, maxH, cb, square = false) {
 function canEditDemon(d) { return S.compendium.includes(d) ? isMaster() : true; }
 // ── foto e token (personagens e demônios): arquivo ou link ──
 // alvo: "char:ID" ou "demon:ID"; campo: portrait / img (foto) ou token
-const IMG_SIZE = { portrait: 340, img: 340, token: 160 };
+const IMG_SIZE = { portrait: 340, img: 340, token: 160, atmaPortrait: 340, atmaToken: 160 };
+const isTokField = f => /token/i.test(f); // token: recorte quadrado
 function imgOwner(ref) {
   const [k, id] = String(ref).split(':');
   if (k === 'char') return S.chars.find(c => c.id === id) || null;
@@ -219,7 +246,7 @@ function imgOwner(ref) {
 const imgUrl = v => (v && v.startsWith('seed:') ? demonImg({ img: v }) : v || '');
 function imgPicker(ref, field, label) {
   const o = imgOwner(ref); const v = o?.[field];
-  return `<div class="imgpick ${field === 'token' ? 'tok' : ''}"><div class="prev">${v ? `<img src="${esc(imgUrl(v))}" alt="${esc(label)}">` : `<span class="mut">sem ${esc(label.toLowerCase())}</span>`}</div>
+  return `<div class="imgpick ${isTokField(field) ? 'tok' : ''}"><div class="prev">${v ? `<img src="${esc(imgUrl(v))}" alt="${esc(label)}">` : `<span class="mut">sem ${esc(label.toLowerCase())}</span>`}</div>
     <div class="row"><label class="btn ghost">${esc(label.toUpperCase())} (ARQUIVO)<input type="file" accept="image/*" data-act-change="img-file" data-arg="${esc(ref)}|${field}" hidden></label>
       <button class="btn ghost" data-act="img-url" data-arg="${esc(ref)}|${field}">LINK</button>${v ? `<button class="btn ghost" data-act="img-del" data-arg="${esc(ref)}|${field}">REMOVER</button>` : ''}
       ${v && !/^https?:/i.test(v) ? `<button class="btn ghost" data-act="img-white" data-arg="${esc(ref)}|${field}" title="Apaga o fundo branco ligado às bordas da imagem">TIRAR FUNDO BRANCO</button>` : ''}</div></div>`;
@@ -280,11 +307,11 @@ ACT['img-white'] = el => {
 };
 ACT['img-file'] = el => {
   const [ref, field] = el.dataset.arg.split('|'); const o = imgOwner(ref); const f = el.files[0]; el.value = ''; if (!o || !f) return;
-  resizeImage(f, IMG_SIZE[field] || 340, url => { o[field] = url; saveState(); refresh(); renderParty(); }, field === 'token');
+  resizeImage(f, IMG_SIZE[field] || 340, url => { o[field] = url; saveState(); refresh(); renderParty(); }, isTokField(field));
 };
 ACT['img-url'] = el => {
   const [ref, field] = el.dataset.arg.split('|'); const o = imgOwner(ref); if (!o) return;
-  openModal(`<h2>${field === 'token' ? 'TOKEN' : 'FOTO'} POR LINK</h2><form data-act-submit="img-url-ok" data-arg="${esc(ref)}|${field}"><input type="url" id="imgurl" class="full" placeholder="https://..." value="${esc(/^https?:/.test(o[field] || '') ? o[field] : '')}">
+  openModal(`<h2>${isTokField(field) ? 'TOKEN' : 'FOTO'} POR LINK</h2><form data-act-submit="img-url-ok" data-arg="${esc(ref)}|${field}"><input type="url" id="imgurl" class="full" placeholder="https://..." value="${esc(/^https?:/.test(o[field] || '') ? o[field] : '')}">
     <p class="tiny dim">A imagem do link só aparece com internet.</p><div class="row"><button class="btn grn" type="submit">USAR</button><button class="btn ghost" type="button" data-act="modal-close">CANCELAR</button></div></form>`);
 };
 ACT['img-url-ok'] = el => {
@@ -450,7 +477,7 @@ ACT['dm-validate'] = el => {
 const COMP_SORTS = [['sub', 'Raça e nível'], ['lv', 'Nível ↑'], ['lvd', 'Nível ↓'], ['name', 'Nome A–Z'], ['price', 'Preço na Catedral']];
 function compFiltered() {
   const q = fold(UI.compQ || ''); const race = UI.compRace || ''; const so = UI.compSort || 'sub';
-  const list = S.compendium.filter(d => (!q || fold(`${d.name} ${d.race} ${d.sub} ${d.arcana}`).includes(q)) && (!race || d.race === race || d.sub === race));
+  const list = compVisible().filter(d => (!q || fold(`${d.name} ${d.race} ${d.sub} ${d.arcana}`).includes(q)) && (!race || d.race === race || d.sub === race));
   const by = {
     sub: (a, b) => a.sub.localeCompare(b.sub) || a.level - b.level || a.name.localeCompare(b.name),
     lv: (a, b) => a.level - b.level || a.name.localeCompare(b.name),
@@ -462,17 +489,17 @@ function compFiltered() {
 }
 function compItemsHTML(list, sel) {
   if (!list.length) return '<p class="mut small" style="padding:6px">Nenhum demônio com esse filtro.</p>';
-  const item = d => `<li class="sel-item ${sel && sel.id === d.id ? 'on' : ''}" data-act="comp-sel" data-arg="${esc(d.id)}" role="button" tabindex="0">${demonImg(d) ? `<img class="thumb" src="${demonImg(d)}" alt="" loading="lazy">` : '<span class="thumb none">?</span>'}<span class="cname">${esc(d.name)}${(UI.compSort || 'sub') === 'sub' ? '' : ` <span class="tiny dim">${esc(d.sub)}</span>`}</span><span class="grow"></span>${(UI.compSort === 'price' && d.fusePrice != null) ? `<span class="tiny lg">ћ${fmt(d.fusePrice)}</span> ` : ''}<span class="tiny ye">Nv ${d.level}</span></li>`;
+  const item = d => `<li class="sel-item ${sel && sel.id === d.id ? 'on' : ''}" data-act="comp-sel" data-arg="${esc(d.id)}" role="button" tabindex="0">${demonImg(d) ? `<img class="thumb" src="${demonImg(d)}" alt="" loading="lazy">` : '<span class="thumb none">?</span>'}<span class="cname">${d.hidden ? '<span title="Escondido dos jogadores">🚫</span> ' : ''}${esc(d.name)}${(UI.compSort || 'sub') === 'sub' ? '' : ` <span class="tiny dim">${esc(d.sub)}</span>`}</span><span class="grow"></span>${(UI.compSort === 'price' && d.fusePrice != null) ? `<span class="tiny lg">ћ${fmt(d.fusePrice)}</span> ` : ''}<span class="tiny ye">Nv ${d.level}</span></li>`;
   if ((UI.compSort || 'sub') !== 'sub') return `<ul class="menu-list">${list.map(item).join('')}</ul>`;
   const bySub = {}; list.forEach(d => { (bySub[d.sub] ||= []).push(d); });
   return Object.entries(bySub).map(([sub, ds]) => `<div class="csub">${esc(sub)} <span class="tiny dim">${ds.length}</span></div><ul class="menu-list">${ds.map(item).join('')}</ul>`).join('');
 }
 function compendiumView() {
   const M = isMaster(); const list = compFiltered();
-  const sel = S.compendium.find(d => d.id === UI.compSel) || list[0];
+  const sel = compVisible().find(d => d.id === UI.compSel) || list[0];
   // filtro pela raça que aparece na lista (sub-raça: Beast, Bit, Fairy…)
-  const races = [...new Set(S.compendium.map(d => d.sub).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  return `<div class="grid side md ${UI.compOpen && sel ? 'md-open' : ''}"><div class="win rivet comp-list md-list"><h2>COMPÊNDIO DE DEMÔNIOS <span class="tiny dim">${list.length}/${S.compendium.length}</span></h2>
+  const races = [...new Set(compVisible().map(d => d.sub).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  return `<div class="grid side md ${UI.compOpen && sel ? 'md-open' : ''}"><div class="win rivet comp-list md-list"><h2>COMPÊNDIO DE DEMÔNIOS <span class="tiny dim">${list.length}/${compVisible().length}</span></h2>
       <p class="tiny dim">${M ? '<span class="ye">Modo mestre: você pode editar, criar e apagar registros.</span>' : 'Consulta para todos. Só o mestre edita (🔒 no topo).'}</p>
       <input type="search" placeholder="Buscar nome, raça, arcana" value="${esc(UI.compQ || '')}" data-act-input="comp-q" aria-label="Buscar no compêndio" class="full" autocomplete="off">
       <div class="row comp-filters"><label class="f"><span>RAÇA</span><select data-act-change="comp-race" aria-label="Filtrar por raça"><option value="">Todas</option>${races.map(r => opt(r, UI.compRace || '')).join('')}</select></label>
@@ -485,8 +512,8 @@ function compendiumView() {
 // busca enquanto digita: troca só a lista (o campo não perde o foco)
 ACT['comp-q'] = el => {
   UI.compQ = el.value; const box = document.getElementById('comp-items'); if (!box) return;
-  const list = compFiltered(); box.innerHTML = compItemsHTML(list, S.compendium.find(d => d.id === UI.compSel) || list[0]);
-  const h = box.closest('.comp-list')?.querySelector('h2 .tiny'); if (h) h.textContent = `${list.length}/${S.compendium.length}`;
+  const list = compFiltered(); box.innerHTML = compItemsHTML(list, compVisible().find(d => d.id === UI.compSel) || list[0]);
+  const h = box.closest('.comp-list')?.querySelector('h2 .tiny'); if (h) h.textContent = `${list.length}/${compVisible().length}`;
 };
 ACT['comp-race'] = el => { UI.compRace = el.value; refresh(); };
 ACT['comp-sort'] = el => { UI.compSort = el.value; refresh(); };

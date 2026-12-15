@@ -55,8 +55,10 @@ check('ATACAR com a Katana rola acerto (TEC) e dano', await ev(`(() => { const l
 check('arma de punho acerta com FOR', await ev(`weaponHitAttr({ t: 'Armas de Punho' }) === 'FOR' && weaponHitAttr({ t: 'Armas Versáteis' }) === 'TEC' && weaponHitAttr({ t: 'Armas Leves', hit: 'AGI' }) === 'AGI'`));
 
 // ═══ proficiências ═══
-check('Montar, Dirigir, Pilotar, Navegar e Estratégia existem', await ev(`['Montar', 'Dirigir', 'Pilotar', 'Navegar', 'Estratégia'].every(n => PROFICIENCIAS.some(p => p.n === n)) && !PROFICIENCIAS.some(p => p.opts)`));
-check('"Pilotar" antigo vira Dirigir, Pilotar e Navegar', await ev(`(() => { const c = newChar(); delete c.profSplit; c.proficiencias = ['Pilotar']; normalizeChar(c); return ['Dirigir', 'Pilotar', 'Navegar'].every(n => c.proficiencias.includes(n)) && c.proficiencias.length === 3; })()`));
+check('Montar, Automóveis, Aeronaves/Dirigíveis, Navegar e Estratégia existem', await ev(`['Montar', 'Automóveis', 'Aeronaves/Dirigíveis', 'Navegar', 'Estratégia'].every(n => PROFICIENCIAS.some(p => p.n === n)) && !PROFICIENCIAS.some(p => p.opts)`));
+check('"Pilotar" antigo vira os três veículos', await ev(`(() => { const c = newChar(); delete c.profSplit; delete c.profVeh; c.proficiencias = ['Pilotar']; normalizeChar(c);
+  return ['Automóveis', 'Aeronaves/Dirigíveis', 'Navegar'].every(n => c.proficiencias.includes(n)) && c.proficiencias.length === 3; })()`));
+check('"Dirigir" já separado vira Automóveis', await ev(`(() => { const c = newChar(); delete c.profVeh; c.proficiencias = ['Dirigir']; normalizeChar(c); return c.proficiencias.join() === 'Automóveis'; })()`));
 check('aba PERÍCIAS mostra as proficiências novas', await ev(`(() => { go('status', 'per'); const t = document.getElementById('screen').textContent; return /Montar/.test(t) && /Navegar/.test(t) && /Estratégia/.test(t); })()`));
 
 // ═══ ficha impressa ═══

@@ -109,7 +109,8 @@ check('"Conceito" saiu da ficha e da criação', await ev(`(() => { go('status',
 // ═══ impressão ═══
 await ev(`(() => { S.activeId = S.chars.find(c => c.name === 'Rin').id; saveState(); return true; })()`);
 check('IMPRIMIR abre as opções (3 modos + folha 2)', await ev(`(() => { ACT.print(); const t = document.getElementById('modal-root').textContent; const n = document.querySelectorAll('input[name=pmode]').length; closeModal(); return n === 3 && /Em branco/.test(t) && /folha 2/.test(t); })()`));
-const pr = (mode, p2 = true) => ev(`(async () => { const p = window.print; let called = false; window.print = () => { called = true; }; printSheet('${mode}', ${p2}); await new Promise(r => setTimeout(r, 250)); window.print = p;
+const pr = (mode, p2 = true, more = {}) => ev(`(async () => { const p = window.print; let called = false; window.print = () => { called = true; };
+  printSheet('${mode}', ${JSON.stringify({ page2: p2, lin: false, demons: false, ...more })}); await new Promise(r => setTimeout(r, 250)); window.print = p;
   const box = document.getElementById('printsheet'); const out = { called, pages: box.querySelectorAll('.ps').length, text: box.textContent, hpCur: box.querySelector('.ps-hm .ps-f2 span').textContent.trim(), name: box.querySelector('.ps-id .ps-f span').textContent.trim(), macca: box.querySelector('.ps-macca span').textContent.trim() };
   window.dispatchEvent(new Event('afterprint')); return out; })()`);
 const full = await pr('full'), ses = await pr('session'), blk = await pr('blank'), one = await pr('full', false);
@@ -117,6 +118,9 @@ check('preenchida: nome, HP atual e 2 folhas', full.called && full.pages === 2 &
 check('sem valores atuais: HP atual e Macca em branco, nome e HP máx. ficam', ses.pages === 2 && ses.name === 'Rin' && ses.hpCur === '' && ses.macca === '' && /Habilidades/.test(ses.text), ses);
 check('em branco: sem nome nem valores', blk.pages === 2 && blk.name === '' && blk.hpCur === '' && !/Rin/.test(blk.text), blk.name);
 check('sem a folha 2: uma folha só', one.pages === 1);
+const all = await pr('full', true, { lin: true, demons: true }), blkLin = await pr('blank', false, { lin: true, demons: true, lineage: 'Demon Gazer' });
+check('folha da linhagem e folhas de demônios (3 por página)', all.pages === 3 + Math.ceil(await ev('activeChar().demons.length') / 3) && /regras de bolso/.test(all.text), all.pages);
+check('ficha em branco de outra linhagem: Demon Keys', /Demon Keys/.test(blkLin.text) && /Demon Gazer/.test(blkLin.text));
 check('folha 2: skills, poder único, equipamento, COMP, demônios, vantagens e anotações', ['Habilidades', 'Poder Único', 'Equipamento em Efeito', 'COMP · Inventário', 'Demônios', 'Vantagens do Arquétipo', 'Anotações'].every(s => full.text.includes(s)));
 
 await ev(`(() => { closeModal(); hideDice(); return true; })()`);

@@ -153,7 +153,7 @@ function renderParty() {
     if (!x) { h += `<div class="slot empty">VAZIO</div>`; continue; }
     const o = x.o, isC = x.kind === 'char';
     const down = isC ? (o.death.dead ? '☠' : o.death.down ? '✚' : '') : (o.hp.cur <= 0 ? '☠' : '');
-    const img = o.token || (isC ? o.portrait || '' : demonImg(o));
+    const img = isC ? charTok(o) : o.token || demonImg(o);
     const hp = num(o.hp.cur), hpM = num(o.hp.max), mp = num(o.mp.cur), mpM = num(o.mp.max);
     h += `<div class="slot ${isC ? 'on' : ''} ${x.stock ? 'stock' : ''}" data-act="${isC ? 'go' : 'open-demon'}" data-arg="${isC ? 'status' : esc(o.id)}" role="button" tabindex="0" title="${esc(o.name)}${x.stock ? ' · no estoque do COMP (não invocado)' : ''}">
       <div class="nm">${esc(o.name)}${x.stock ? ' <span class="mut">·COMP</span>' : ''}</div>
@@ -207,11 +207,13 @@ function ruleText(text) {
   return `<div class="rtext">${out}${list ? '</ul>' : ''}</div>`;
 }
 // cartão de vantagem (criação e ficha): caixinha, ícone, nome, peso e o texto organizado
-function vantCard(v, checked, act) {
-  return `<label class="vcard ${checked ? 'on' : ''}">
-    <div class="vhd"><input type="checkbox" ${checked ? 'checked' : ''} data-act-change="${act}" data-arg="${esc(v.name)}">
+// opts.off: passa do peso permitido (fica desmarcável só); opts.extra: escolha feita / botão de escolher
+function vantCard(v, checked, act, opts = {}) {
+  return `<label class="vcard ${checked ? 'on' : ''} ${opts.off && !checked ? 'off' : ''}" ${opts.off && !checked ? 'title="Passa do peso permitido"' : ''}>
+    <div class="vhd"><input type="checkbox" ${checked ? 'checked' : ''} ${opts.off && !checked ? 'disabled' : ''}
+      data-act-change="${act}" data-arg="${esc(v.name)}">
       <span class="vic" aria-hidden="true">${esc(v.icon || '◆')}</span><b class="vname">${esc(v.name)}</b><span class="tag peso p${v.peso}">PESO ${v.peso}</span></div>
-    ${ruleText(v.text)}</label>`;
+    ${ruleText(v.text)}${opts.extra || ''}</label>`;
 }
 
 // ── realce de palavras-chave em textos de regra (amarelo: números e dados; verde claro: atributos e elementos; vermelho: perigo) ──
@@ -253,6 +255,27 @@ function askConfirm(text, yesLabel, onYes, danger = true) {
 ACT['confirm-yes'] = () => { const f = UI.confirmYes; UI.confirmYes = null; closeModal(); f?.(); };
 ACT['modal-close'] = () => closeModal();
 ACT['modal-bg'] = (el, ev) => { if (ev.target === el) closeModal(); };
+
+// ═══ zoom nas imagens: clique numa foto (demônio, personagem, ilustração do livro) e ela abre centralizada e ampliada ═══
+// Não vale para imagens que são botão (token do grupo, item de lista): ali o clique continua fazendo o que fazia.
+const ZOOM_MIN_PX = 24; // ícones pequenos não abrem
+function zoomable(im) {
+  if (!im || im.tagName !== 'IMG' || im.closest('#zoom, .no-zoom, button, a, label, select')) return false;
+  const act = im.closest('[data-act]'); if (act && act.dataset.act !== 'modal-bg') return false;
+  return (im.naturalWidth || im.width) >= ZOOM_MIN_PX;
+}
+function zoomOpen(src, alt) {
+  zoomClose(); const z = document.createElement('div'); z.id = 'zoom'; z.setAttribute('role', 'dialog'); z.setAttribute('aria-label', 'Imagem ampliada');
+  z.innerHTML = `<img src="${esc(src)}" alt="${esc(alt || '')}"><button class="btn ghost ico zoom-x" aria-label="Fechar">×</button>
+    <span class="zoom-tip tiny">toque na imagem para ampliar mais · fora dela para fechar</span>`;
+  z.addEventListener('click', e => { if (e.target.tagName === 'IMG') e.target.classList.toggle('big'); else zoomClose(); });
+  document.body.appendChild(z); requestAnimationFrame(() => z.classList.add('on'));
+}
+function zoomClose() { document.getElementById('zoom')?.remove(); }
+document.addEventListener('click', e => {
+  const im = e.target.closest?.('img'); if (zoomable(im)) { e.stopPropagation(); zoomOpen(im.currentSrc || im.src, im.alt); }
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('zoom')) { e.stopPropagation(); zoomClose(); } }, true);
 ACT.go = el => go(el.dataset.arg);
 ACT['log-clear'] = () => { S.log = []; saveState(); renderLog(); };
 ACT['log-toggle'] = () => { UI.logOpen = !UI.logOpen; renderLog(); };

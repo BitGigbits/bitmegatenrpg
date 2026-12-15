@@ -114,5 +114,9 @@ check('fusão tripla: câmara de 3 tubos; 4+: círculo com as figuras no chão; 
 
 check('ficha sem COMP: + COMP NOVO cria o aparelho (não um demônio no compêndio)', await ev(`(() => { const c = activeChar(); const k = c.comp; c.comp = null; const n = S.compendium.length;
   UI.sub.status = 'equip'; go('status'); document.querySelector('#screen [data-act=compdev-new]').click(); const ok = !!c.comp && S.compendium.length === n; c.comp = k; refresh(); return ok; })()`));
+await ev(`(() => { hideDice(); S.settings.dice = 'normal'; showDice([{ label: 'teste', dice: [{ s: 6, v: 3 }], total: 3 }], { slow: false }); return true; })()`);
+await sleep(7500);
+check('dados ficam na tela até fechar (não somem sozinhos)', await ev(`document.getElementById('dicetray').classList.contains('show')`));
+check('tocar fora fecha os dados', await ev(`(() => { document.getElementById('screen').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return !document.getElementById('dicetray').classList.contains('show'); })()`));
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

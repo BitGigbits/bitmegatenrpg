@@ -23,10 +23,10 @@ function dieSVG(s, v, cls = '') {
     <text x="50" y="${sh.y}" font-size="${fs}" dominant-baseline="central" text-anchor="middle" class="v">${esc(txt)}</text></svg><i>d${s}</i></span>`;
 }
 
-let _diceTimer = null, _diceSpin = null;
+let _diceSpin = null;
 function hideDice() {
   const t = document.getElementById('dicetray'); if (!t) return;
-  clearTimeout(_diceTimer); clearInterval(_diceSpin); t.classList.remove('show'); t.innerHTML = '';
+  clearInterval(_diceSpin); t.classList.remove('show'); t.innerHTML = '';
 }
 // groups: [{ label, dice: [{s, v}], keep: [índices], total, note, crit, fail }]
 function showDice(groups, opts = {}) {
@@ -34,7 +34,7 @@ function showDice(groups, opts = {}) {
   const slow = opts.slow ?? (UI.screen === 'create' || mode === 'slow');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t = document.getElementById('dicetray'); if (!t) return;
-  clearTimeout(_diceTimer); clearInterval(_diceSpin);
+  clearInterval(_diceSpin);
   const list = groups.filter(g => g.dice.length);
   const total = list.reduce((s, g) => s + g.dice.length, 0);
   const many = total > 30 && !slow;
@@ -65,7 +65,6 @@ function showDice(groups, opts = {}) {
       if (!busy) clearInterval(_diceSpin);
     }, 60);
   } else slots.forEach(sl => sl.classList.add('landed'));
-  const stay = slow ? 15000 : 2600 + Math.min(4000, total * 60);
-  _diceTimer = setTimeout(hideDice, (spin + stagger * slots.length) + stay);
+  // fica na tela até tocar fora, no × ou Esc (sem sumir sozinho: dá tempo de ler)
 }
 ACT['dice-hide'] = () => hideDice();

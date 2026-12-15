@@ -83,9 +83,11 @@ function fuseChamber3(list, P) {
 }
 // 4 ou mais: os demônios em pé no chão, ao redor do círculo, e o resultado no centro
 function fuseCircle(list, P) {
-  const n = list.length; const pos = i => { const a = Math.PI * (0.95 - 1.9 * i / Math.max(1, n - 1)) - Math.PI / 2; // de um lado ao outro, pela frente
-    return { x: 50 + 40 * Math.cos(a + Math.PI), y: 79 - 13 * Math.sin(a + Math.PI) }; };
-  const fig = (x, i) => { const p = pos(i); return `<div class="cat-fig" style="left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%">
+  // espalhados pela borda do círculo (elipse em ~50% × 78%); os do fundo menores e atrás
+  const n = list.length; const pos = i => { const a = 2 * Math.PI * i / n + Math.PI / n + Math.PI / 2;
+    const s = Math.sin(a); return { x: 50 + 39 * Math.cos(a), y: 78 + 15 * s, k: 0.75 + 0.3 * (s + 1) / 2 }; };
+  const fig = (x, i) => { const p = pos(i); return `<div class="cat-fig"
+    style="left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%;--k:${p.k.toFixed(2)};z-index:${Math.round(p.y)}">
     ${demonImg(x.d) ? `<img src="${demonImg(x.d)}" alt="">` : '<span class="empty">?</span>'}<span class="nm">${esc(x.d.name)}</span></div>`; };
   return `<div class="cat-chamber circ" style="background-image:url('${fuseAsset('circle')}')" role="img"
     aria-label="Círculo de fusão: ${esc(list.map(x => x.d.name).join(', '))}">${fuseHolo(P)}${list.map(fig).join('')}

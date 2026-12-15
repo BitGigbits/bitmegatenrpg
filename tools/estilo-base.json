@@ -1,0 +1,75 @@
+{
+ "app.js": {
+  "long": 5,
+  "big": {}
+ },
+ "book.js": {
+  "long": 47,
+  "big": {}
+ },
+ "combat.js": {
+  "long": 48,
+  "big": {}
+ },
+ "core.js": {
+  "long": 22,
+  "big": {}
+ },
+ "data.js": {
+  "long": 12,
+  "big": {}
+ },
+ "demons.js": {
+  "long": 113,
+  "big": {}
+ },
+ "dice.js": {
+  "long": 32,
+  "big": {}
+ },
+ "dicefx.js": {
+  "long": 8,
+  "big": {}
+ },
+ "fusion.js": {
+  "long": 88,
+  "big": {
+   "fuseView": 81
+  }
+ },
+ "gm.js": {
+  "long": 61,
+  "big": {}
+ },
+ "levelup.js": {
+  "long": 103,
+  "big": {
+   "renderLevelModal": 66,
+   "validateChar": 140
+  }
+ },
+ "lineage.js": {
+  "long": 197,
+  "big": {}
+ },
+ "sheet.js": {
+  "long": 174,
+  "big": {}
+ },
+ "skills.js": {
+  "long": 44,
+  "big": {}
+ },
+ "system.js": {
+  "long": 41,
+  "big": {}
+ },
+ "ui.js": {
+  "long": 20,
+  "big": {}
+ },
+ "wizard.js": {
+  "long": 73,
+  "big": {}
+ }
+}

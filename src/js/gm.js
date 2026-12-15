@@ -146,20 +146,29 @@ ACT['race-set'] = el => {
 // ── senha ──
 function gmPass() {
   return `<div class="win rivet"><h2>TROCAR A SENHA DO MESTRE</h2>
-    <p class="small">Para trocar a senha de acesso do mestre é preciso a <b class="ye">senha de administrador</b>.</p>
+    ${isDefaultPass() ? '<p class="small or">Você ainda usa a senha padrão. Troque antes de mandar o HTML dos jogadores.</p>' : ''}
+    <p class="small">Para trocar a senha de acesso do mestre é preciso a <b class="ye">senha de administrador</b>.
+      Use uma frase longa (${PASS_MIN}+ caracteres) que você não usa em nenhum outro lugar, como <i>caveira azul come pão às três</i>.</p>
     <form data-act-submit="pass-change" class="grid g3" style="gap:8px;align-items:end">
       <label class="f"><span>SENHA DE ADMINISTRADOR</span><input type="password" id="pw-admin" autocomplete="off"></label>
-      <label class="f"><span>NOVA SENHA DO MESTRE</span><input type="password" id="pw-new" autocomplete="new-password"></label>
+      <label class="f"><span>NOVA SENHA DO MESTRE <b id="pw-str" class="tiny"></b></span>
+        <input type="password" id="pw-new" autocomplete="new-password" data-act-input="pass-str"></label>
       <label class="f"><span>REPETIR A NOVA SENHA</span><input type="password" id="pw-new2" autocomplete="new-password"></label>
       <button class="btn grn" type="submit">TROCAR</button></form>
     <p class="tiny dim">Aviso: é um arquivo HTML sem servidor. A senha impede edições por engano dos jogadores neste navegador, mas não é uma proteção forte contra quem abrir o código do arquivo ou o armazenamento do navegador.</p></div>${packHTML()}${dangerHTML()}`;
 }
+const PASS_LABEL = [['curta demais', 'rd'], ['aceitável', 'or'], ['boa', 'ye'], ['forte', 'gr']];
+ACT['pass-str'] = el => {
+  const o = document.getElementById('pw-str'); if (!o) return;
+  const [t, c] = el.value ? PASS_LABEL[el.value.length < PASS_MIN ? 0 : passStrength(el.value)] : ['', ''];
+  o.textContent = t; o.className = 'tiny ' + c;
+};
 ACT['pass-change'] = () => {
   const a = document.getElementById('pw-admin').value, n = document.getElementById('pw-new').value, n2 = document.getElementById('pw-new2').value;
   if (passHash(a) !== ADMIN_HASH) { toast('Senha de administrador incorreta.', 'bad'); return; }
-  if (n.length < 4) { toast('A nova senha precisa de ao menos 4 caracteres.', 'bad'); return; }
+  if (n.length < PASS_MIN) { toast(`A nova senha precisa de ao menos ${PASS_MIN} caracteres (uma frase curta serve).`, 'bad'); return; }
   if (n !== n2) { toast('As duas senhas novas não batem.', 'bad'); return; }
-  S.settings.masterHash = passHash(n); setMaster(true); saveState(true); logLine(`${L_ok('Senha do mestre')} trocada.`); toast('Senha do mestre trocada.', 'ok'); refresh();
+  masterSet(n); setMaster(true); saveState(true); logLine(`${L_ok('Senha do mestre')} trocada.`); toast('Senha do mestre trocada.', 'ok'); refresh();
 };
 function foeExp(f) { const base = EXP_BASE[clamp(num(f.init, 1), 1, EXP_BASE.length - 1)]; return Math.round(base * EXP_MAXDIFF(num(f.max) - num(f.init))); }
 function expTotal(g) { return Math.round(g.foes.reduce((s, f) => s + foeExp(f) * num(f.n, 1), 0) * EXP_DIFFICULTY[g.diff].m); }

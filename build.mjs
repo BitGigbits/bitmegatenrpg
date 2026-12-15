@@ -4,12 +4,13 @@ import fs from 'fs';
 import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
+import { checkStyle } from './tools/estilo.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'MegaTen_System.html');
 
-const jsOrder = ['data.js', 'core.js', 'ui.js', 'dicefx.js', 'sheet.js', 'levelup.js', 'lineage.js', 'wizard.js', 'demons.js', 'skills.js', 'dice.js', 'combat.js', 'gm.js', 'fusion.js', 'book.js', 'system.js', 'app.js'];
+const jsOrder = ['rules/costs.js', 'rules/effects.js', 'rules/fusion.js', 'data.js', 'core.js', 'ui.js', 'store.js', 'dicefx.js', 'sheet.js', 'levelup.js', 'lineage.js', 'wizard.js', 'demons.js', 'skills.js', 'dice.js', 'combat.js', 'gm.js', 'fusion.js', 'book.js', 'system.js', 'app.js'];
 
 const read = p => fs.readFileSync(path.join(SRC, p), 'utf8');
 const font = (name, file) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(SRC, 'fonts', file)).toString('base64')}) format('woff2');font-display:block;}`;
@@ -36,6 +37,13 @@ for (const s of scripts) {
   }
 }
 if (dup) process.exit(1);
+// estilo: linhas até 160 caracteres e funções até 60 linhas; o código antigo não pode piorar (tools/estilo.mjs)
+const style = checkStyle();
+if (style.length) { style.forEach(s => console.error('ERRO de estilo: ' + s)); console.error('(regras em tools/estilo.mjs)'); process.exit(1); }
+// todo arquivo de src/js precisa estar na ordem acima (senão some do HTML sem aviso)
+const all = fs.readdirSync(path.join(SRC, 'js'), { recursive: true }).map(f => String(f).replace(/\\/g, '/')).filter(f => f.endsWith('.js'));
+const missing = all.filter(f => !jsOrder.includes(f));
+if (missing.length) { console.error(`ERRO: ${missing.join(', ')} não está em jsOrder (build.mjs).`); process.exit(1); }
 
 let html = read('index.html')
   .replace('/*{{FONTS}}*/', () => fonts)

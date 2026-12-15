@@ -20,7 +20,7 @@ function loadState() {
   try {
     raw = localStorage.getItem(STORE_KEY);
     const j = raw ? JSON.parse(raw) : null;
-    S = Object.assign(freshState(), j && typeof j === 'object' && !Array.isArray(j) ? j : {});
+    S = Object.assign(freshState(), j && typeof j === 'object' && !Array.isArray(j) ? imgResolve(j) : {}); // "idb:…" → imagens
   } catch (e) {
     // dados salvos ilegíveis: guarda uma cópia antes de começar do zero, para não perder nada
     try { localStorage.setItem(STORE_KEY + '.corrompido.' + Date.now(), raw); } catch (e2) { /* sem espaço */ }
@@ -66,7 +66,8 @@ function syncBuiltinData() {
   if (typeof MT_SEED === 'undefined' || !MT_SEED) return;
   const h = builtinHash(); if (S.dataHash === h) return;
   const first = !S.dataHash;
-  try { localStorage.setItem(STORE_KEY + '.antes-da-atualizacao', JSON.stringify({ t: Date.now(), compendium: S.compendium, db: S.db })); } catch (e) { /* sem espaço: segue */ }
+  const copy = storeStringify({ t: Date.now(), compendium: S.compendium, db: S.db });
+  try { localStorage.setItem(STORE_KEY + '.antes-da-atualizacao', copy); } catch (e) { /* sem espaço: segue */ }
   MT_SEED.demons.forEach(raw => {
     const i = S.compendium.findIndex(d => d.seedName === raw.name); const fresh = seedDemon(raw);
     if (i >= 0) {
@@ -84,8 +85,8 @@ let _saveTimer = null;
 function saveState(now) {
   clearTimeout(_saveTimer);
   const doSave = () => {
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
-    catch (e) { toast('Não consegui salvar: o armazenamento do navegador está cheio. Faça um Backup e use imagens menores.', 'bad'); }
+    try { localStorage.setItem(STORE_KEY, storeStringify(S)); storeWarnCheck(); }
+    catch (e) { toast('Não consegui salvar: o armazenamento está cheio. Baixe um backup e veja o que pesa em MENU → ARMAZENAMENTO.', 'bad'); }
   };
   if (now) doSave(); else _saveTimer = setTimeout(doSave, 150);
 }
@@ -133,6 +134,32 @@ function sha256(str) {
   return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
 const passHash = p => sha256('mt-comp:' + p);
+// senha do mestre trocada pelo app: sal aleatório + muitas voltas de SHA-256. Quem pega o arquivo e tenta adivinhar
+// a senha no próprio computador gasta ~40.000× mais tempo por tentativa (a senha padrão e a de administrador seguem no formato antigo).
+const PASS_ROUNDS = 40000;
+const PASS_MIN = 10;
+const randHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+function passStretch(p, salt, rounds = PASS_ROUNDS) {
+  let h = sha256(salt + ':' + p);
+  for (let i = 1; i < rounds; i++) h = sha256(h + salt);
+  return h;
+}
+function masterCheck(pw) {
+  const k = S.settings.masterKdf;
+  return (k?.salt ? passStretch(pw, k.salt, num(k.rounds, PASS_ROUNDS)) : passHash(pw)) === S.settings.masterHash;
+}
+function masterSet(pw) {
+  const salt = randHex(16);
+  S.settings.masterKdf = { salt, rounds: PASS_ROUNDS };
+  S.settings.masterHash = passStretch(pw, salt);
+}
+// força da senha nova: tamanho e variedade (só um aviso; o mínimo é PASS_MIN caracteres)
+function passStrength(p) {
+  const kinds = [/[a-z]/, /[A-Z]/, /\d/, /[^\w]/].filter(r => r.test(p)).length + (/\s/.test(p) ? 1 : 0);
+  const score = p.length >= 16 ? 3 : p.length >= 12 ? 2 : p.length >= PASS_MIN ? 1 : 0;
+  return Math.min(3, score + (kinds >= 3 && score ? 1 : 0));
+}
+const isDefaultPass = () => S.settings.masterHash === MASTER_HASH_DEFAULT;
 
 // ── dados ──
 // rnd: sorteio puro (não aparece na bandeja). die/rollDice/d50: dados de verdade, mostrados na bandeja animada.

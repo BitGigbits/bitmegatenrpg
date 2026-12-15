@@ -17,9 +17,11 @@ function boot() {
   };
   box.addEventListener('click', finish, { once: true }); step();
 }
-function init() {
+async function init() {
   PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // o arquivo como veio, antes de qualquer tela (para o HTML dos jogadores)
+  await imgStoreOpen(); // imagens do IndexedDB para a memória (sem ele, segue com tudo no localStorage)
   loadState();
+  setTimeout(() => { imgGC(); saveState(); }, 3000); // faxina das imagens sem uso e passa as imagens antigas para o IndexedDB
   if (!MT_BOOK || !MT_BOOK.archetypes) { document.getElementById('screen').innerHTML = '<div class="win"><h2 class="rd">LIVRO NÃO CARREGADO</h2><p>Recompile com node build.mjs.</p></div>'; return; }
   if (!S.activeId && S.chars.length) S.activeId = S.chars[0].id;
   wireEvents();

@@ -13,113 +13,34 @@
 //   de nível mais próximo; Bit + Bit não funde;
 // · mesma sub-raça → Elemental; Elemental + demônio = mesma sub-raça um degrau acima ou abaixo; 3 ou mais só por receita especial.
 
-const FUSE_NO = ['Element', 'Mitama', 'Bit'];
+// As regras puras (plano da fusão, herança, vagas, preço, tabela padrão) estão em rules/fusion.js; aqui fica o que depende
+// do estado (S: compêndio, tabela e receitas do mestre), a tela e o sorteio.
 const FUSE_SUBS = DEMON_RACES.flatMap(r => r.subs).filter(s => !FUSE_NO.includes(s));
-// tendência de cada sub-raça para a tabela padrão: [Light +1 / Dark −1, Law +1 / Chaos −1, degrau de poder 1–5]
-const FUSE_TRAITS = {
-  Deity: [0, 0, 5], Megami: [1, 0, 4], Amatsu: [1, 1, 4], Enigma: [0, 0, 3], Kishin: [0, 1, 4], Fury: [0, 0, 5], Vile: [-1, -1, 4], Lady: [0, -1, 4],
-  Fiend: [-1, -1, 5], Tyrant: [-1, -1, 5], Fallen: [-1, 0, 3], Genma: [1, 0, 3], Night: [-1, -1, 2], Fairy: [1, 0, 1], Yoma: [0, 0, 2],
-  Beast: [0, 0, 2], Avatar: [1, 0, 4], Wilder: [-1, -1, 2], Avian: [1, 0, 3], Raptor: [-1, -1, 3], Dragon: [0, 1, 5], Snake: [0, 0, 3], Drake: [-1, -1, 4],
-  Foul: [-1, 0, 1], Vermin: [-1, -1, 1], Haunt: [-1, 0, 1], Machine: [0, 1, 2], Undead: [-1, 0, 1],
-  Touki: [0, -1, 3], Brute: [0, -1, 2], Femme: [-1, -1, 3], Jaki: [-1, -1, 2], Jirae: [0, 0, 1]
-};
-const ELEMENTALS = [{ k: 'Fogo', n: 'Elemental Ígneo' }, { k: 'Gelo', n: 'Elemental Glacial' }, { k: 'Trovão', n: 'Elemental Fulgurante' }, { k: 'Vento', n: 'Elemental Eólico' }];
-const FUSE_ACC = ['', 'outra sub-raça', 'outra sub-raça', 'outra sub-raça', 'mutação', 'mutação', 'sem herança', 'demônio aleatório', 'demônio aleatório'];
-const fuseKey = (a, b) => [a, b].sort().join('|');
-const strHash = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
 
 // ── tabela: o que o mestre gravou (S.db.fusion) ou o padrão ──
-// padrão: a sub-raça mais próxima da média das duas (luz/trevas, lei/caos e o degrau de poder, que pesa um pouco mais),
-// meio degrau acima no poder, nunca uma das duas; empate decidido pelo par (sempre o mesmo resultado)
-function fuseDefault(a, b) {
-  const A = FUSE_TRAITS[a], B = FUSE_TRAITS[b]; if (!A || !B) return '';
-  const t = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2 + 0.5];
-  const score = s => { const x = FUSE_TRAITS[s]; return Math.abs(x[0] - t[0]) + Math.abs(x[1] - t[1]) + 1.25 * Math.abs(x[2] - t[2]); };
-  const cand = FUSE_SUBS.filter(s => s !== a && s !== b); const best = Math.min(...cand.map(score));
-  const ties = cand.filter(s => score(s) === best); return ties[strHash(fuseKey(a, b)) % ties.length];
-}
 const fuseDb = () => S.db.fusion || {};
 function fuseEditable() {
   const f = S.db.fusion || (S.db.fusion = {}); ['chart', 'elem', 'shift'].forEach(k => { if (!f[k] || typeof f[k] !== 'object') f[k] = {}; });
   if (!Array.isArray(f.recipes)) f.recipes = []; return f;
 }
 // '' = não funde; 'Element' = mesma sub-raça
-function fuseChart(a, b) { if (a === b) return 'Element'; const v = fuseDb().chart?.[fuseKey(a, b)]; return v !== undefined ? v : fuseDefault(a, b); }
-function elemOfSub(s) { const v = fuseDb().elem?.[s]; if (v) return v; const t = FUSE_TRAITS[s] || [0, 0, 0]; return t[0] < 0 && t[1] < 0 ? 'Fogo' : t[1] > 0 ? 'Gelo' : t[0] > 0 ? 'Trovão' : 'Vento'; }
+function fuseChart(a, b) { if (a === b) return 'Element'; const v = fuseDb().chart?.[fuseKey(a, b)]; return v !== undefined ? v : fuseDefault(a, b, FUSE_SUBS); }
+function elemOfSub(s) {
+  const v = fuseDb().elem?.[s]; if (v) return v;
+  const t = FUSE_TRAITS[s] || [0, 0, 0]; return t[0] < 0 && t[1] < 0 ? 'Fogo' : t[1] > 0 ? 'Gelo' : t[0] > 0 ? 'Trovão' : 'Vento';
+}
 function elemShift(k, s) { const v = fuseDb().shift?.[k + '|' + s]; return v ? num(v) : (strHash(k + s) % 2 ? 1 : -1); }
-const elemKeyOf = d => d.elemKey || ELEMENTALS.find(e => e.n === d.name)?.k || '';
-const elemName = k => ELEMENTALS.find(e => e.k === k)?.n || 'Elemental';
-const compBySub = s => S.compendium.filter(d => d.sub === s).sort((a, b) => num(a.level) - num(b.level) || a.name.localeCompare(b.name));
+const compBySub = s => fuseBySub(S.compendium, s);
 const fuseCompOk = d => num(d.fusePrice) > 0;
 
-// ── plano de uma fusão: resultado, motivo de não fundir, preço ──
-// preço: só os registrados no COMP (re-invocação) pagam o preço do mestre; no modo mestre nada é cobrado
-const fusePriceOf = (list, free) => free ? 0 : list.filter(x => x.src === 'reg').reduce((s, x) => s + num(x.d.fusePrice), 0);
+// plano de uma fusão com os dados deste COMP (regra em rules/fusion.js)
 function fusePlan(list, c, { gmOk = false, free = isMaster() } = {}) {
-  const P = { ok: false, err: '', ings: list, price: fusePriceOf(list, free) };
-  if (list.length < 2) { P.err = 'Escolha pelo menos dois demônios.'; return P; }
-  P.avg = list.reduce((s, x) => s + num(x.d.level), 0) / list.length;
-  const names = list.map(x => fold(x.d.name)).sort().join('|');
-  const rec = (fuseDb().recipes || []).find(r => (r.ingr || []).map(fold).sort().join('|') === names);
-  if (rec) {
-    P.kind = 'recipe'; P.result = S.compendium.find(d => fold(d.name) === fold(rec.result));
-    if (!P.result) { P.err = `Receita especial: ${rec.result} não está no compêndio.`; return P; }
-  } else if (list.length > 2) { P.err = 'Três ou mais demônios só fundem por receita especial (o mestre cadastra).'; return P; }
-  else {
-    const [a, b] = list.map(x => x.d); const ea = a.sub === 'Element', eb = b.sub === 'Element'; const ba = a.sub === 'Bit', bb = b.sub === 'Bit';
-    if (ea && eb) { P.err = 'Dois Elementais não fundem entre si.'; return P; }
-    if (ba && bb) { P.err = 'Dois Bits não se fundem.'; return P; }
-    if ((ea || eb) && (ba || bb)) {
-      // Elemental + Bit: sempre outro Bit, o de nível mais próximo do Bit fundido (empate: o mais baixo)
-      const bit = ba ? a : b; P.kind = 'bitElem'; P.raceRes = 'Bit';
-      P.result = S.compendium.filter(d => d.sub === 'Bit' && fold(d.name) !== fold(bit.name))
-        .sort((x, y) => Math.abs(num(x.level) - num(bit.level)) - Math.abs(num(y.level) - num(bit.level)) || num(x.level) - num(y.level) || x.name.localeCompare(y.name))[0];
-      if (!P.result) { P.err = `Elemental + ${bit.name} dá outro Bit, mas não há outro Bit no compêndio.`; return P; }
-    } else if (ba || bb) {
-      // Bit + demônio: raça aleatória; o resultado tem nível igual à média arredondada para baixo (se não houver, o nível mais próximo; empate: o mais baixo).
-      // O sorteio acontece na hora de fundir; aqui fica a lista de candidatos.
-      const lv = Math.floor(P.avg); P.kind = 'bit'; P.target = lv; P.raceRes = 'aleatória';
-      const C = S.compendium.filter(d => !FUSE_NO.includes(d.sub) && !list.some(x => fold(x.d.name) === fold(d.name)));
-      if (!C.length) { P.err = 'Bit dá uma raça aleatória, mas não há demônios no compêndio.'; return P; }
-      const best = Math.min(...C.map(d => Math.abs(num(d.level) - lv))); const near = C.filter(d => Math.abs(num(d.level) - lv) === best);
-      const lo = Math.min(...near.map(d => num(d.level))); P.pool = near.filter(d => num(d.level) === lo).sort((x, y) => x.sub.localeCompare(y.sub) || x.name.localeCompare(y.name));
-      P.result = P.pool[0];
-    } else if (ea || eb) {
-      const el = ea ? a : b, x = ea ? b : a; const k = elemKeyOf(el); const step = elemShift(k, x.sub); const L = compBySub(x.sub);
-      P.kind = 'shift'; P.step = step; P.raceRes = x.sub;
-      const i = L.findIndex(d => fold(d.name) === fold(x.name));
-      P.result = i >= 0 ? L[i + step] : (step > 0 ? L.find(d => num(d.level) > num(x.level)) : L.filter(d => num(d.level) < num(x.level)).pop());
-      if (!P.result) { P.err = `${elemName(k)} leva ${x.name} um degrau ${step > 0 ? 'acima' : 'abaixo'}, mas não há demônio ${x.sub} ${step > 0 ? 'acima' : 'abaixo'} dele no compêndio.`; return P; }
-    } else if (a.sub === b.sub) {
-      const k = elemOfSub(a.sub); P.kind = 'elemental'; P.raceRes = 'Element';
-      P.result = S.compendium.find(d => d.sub === 'Element' && elemKeyOf(d) === k);
-      if (!P.result) { P.err = `Mesma sub-raça (${a.sub}) vira o ${elemName(k)}, que ainda não está no compêndio.`; return P; }
-    } else {
-      const rs = fuseChart(a.sub, b.sub); P.kind = 'normal'; P.raceRes = rs;
-      if (!rs) { P.err = `${a.sub} + ${b.sub} não funde (tabela do mestre).`; return P; }
-      const L = compBySub(rs).filter(d => !list.some(x => fold(x.d.name) === fold(d.name)));
-      if (!L.length) { P.err = `${a.sub} + ${b.sub} dá ${rs}, mas não há demônio ${rs} no compêndio.`; return P; }
-      P.result = L.find(d => num(d.level) >= P.avg) || L[L.length - 1];
-    }
-  }
-  if (c && num(P.result.level) > c.level && !gmOk) P.blocked = `${P.kind === 'bit' ? 'O resultado' : P.result.name} é Nv ${P.result.level}, acima do seu nível (${c.level}).`;
-  P.ok = !P.blocked; return P;
+  return fusePlanRule(list, {
+    compendium: S.compendium, recipes: fuseDb().recipes || [], chart: fuseChart, elemOf: elemOfSub, shift: elemShift,
+    charLevel: c ? c.level : null, gmOk, free
+  });
 }
-// habilidade já aprendida no nível do demônio (as herdadas não têm nível de aprendizado: já vêm aprendidas)
-const fuseLearned = (s, d) => !num(s.learn) || num(s.learn) <= num(d.level);
-// habilidades que dá para herdar: só as já aprendidas pelo ingrediente no nível dele; nunca as únicas nem as que o resultado já tem
-function fusePool(list, res) {
-  const have = new Set((res?.skills || []).map(skBase)); const out = [];
-  list.forEach(x => x.d.skills.forEach(s => {
-    const k = skBase(s); const learned = fuseLearned(s, x.d); const prev = out.find(p => p.k === k);
-    if (prev) { if (prev.notYet && learned) Object.assign(prev, { s, from: x.d.name, notYet: false, locked: !!s.unique }); return; }
-    out.push({ s, k, from: x.d.name, locked: !!s.unique, dup: have.has(k), notYet: !learned });
-  }));
-  return out;
-}
-const fusePickable = p => !p.locked && !p.dup && !p.notYet;
-// vagas: 1 a cada 3 habilidades herdáveis somadas dos ingredientes (mín. 1, máx. 4)
-const fuseSlots = list => clamp(Math.floor(list.reduce((t, x) => t + x.d.skills.filter(s => !s.unique).length, 0) / 3), 1, 4);
+const fusePool = (list, res) => fusePoolRule(list, res, skBase);
 
 // ── tela ──
 // ingrediente: { src, id, lv }. src: 'party' (seu demônio), 'reg' (registrado no COMP, re-invocação paga), 'other' (de outro personagem,
@@ -352,7 +273,7 @@ function gmFuse() {
   const rows = FUSE_SUBS.filter(b => b !== a).map(b => { const k = fuseKey(a, b); const cur = fuseChart(a, b); const custom = f.chart?.[k] !== undefined;
     const n = cur ? compBySub(cur).length : 0;
     return `<tr><td class="nowrap">${esc(a)} + <b>${esc(b)}</b></td><td><select data-act-change="gf-cell" data-arg="${esc(k)}" aria-label="${esc(a)} + ${esc(b)}"><option value="">— não funde —</option>${FUSE_SUBS.map(s => opt(s, cur)).join('')}</select>
-      ${custom ? `<span class="tag ye">EDITADO</span> <button class="btn ghost" data-act="gf-cell-reset" data-arg="${esc(k)}" title="Volta para ${esc(fuseDefault(a, b))}">padrão</button>` : ''}</td><td class="tiny ${n ? 'dim' : 'or'}">${cur ? (n ? n + ' no compêndio' : 'nenhum no compêndio') : ''}</td></tr>`; }).join('');
+      ${custom ? `<span class="tag ye">EDITADO</span> <button class="btn ghost" data-act="gf-cell-reset" data-arg="${esc(k)}" title="Volta para ${esc(fuseDefault(a, b, FUSE_SUBS))}">padrão</button>` : ''}</td><td class="tiny ${n ? 'dim' : 'or'}">${cur ? (n ? n + ' no compêndio' : 'nenhum no compêndio') : ''}</td></tr>`; }).join('');
   const shifts = ELEMENTALS.map(e => `<label class="tiny">${esc(e.n)} <select data-act-change="gf-shift" data-arg="${esc(e.k)}|${esc(a)}">${[[1, '+1 (sobe)'], [-1, '−1 (desce)']].map(([v, t]) => opt(v, elemShift(e.k, a), t)).join('')}</select></label>`).join(' ');
   const names = S.compendium.slice().sort((x, y) => x.name.localeCompare(y.name)).map(d => d.name);
   const g = UI.gfr || (UI.gfr = { ingr: ['', '', '', ''], result: '' });

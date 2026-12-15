@@ -50,7 +50,7 @@ function setMaster(on) {
   try { if (on) sessionStorage.setItem('mt-master', S.settings.masterHash); else sessionStorage.removeItem('mt-master'); } catch (e) { UI.masterMem = on; }
 }
 function masterLogin(pw) {
-  if (passHash(pw) !== S.settings.masterHash) return false;
+  if (!masterCheck(pw)) return false;
   setMaster(true); logLine(`${L_ok('Acesso do mestre')} liberado.`); return true;
 }
 // tela de senha para o que é só do mestre

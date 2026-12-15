@@ -39,7 +39,6 @@ function aboutHTML() {
         ${BOOK_NOTES.map(n => `<p class="small">• ${esc(n)}</p>`).join('')}</details></div>`;
 }
 function backupHTML() {
-  let used = 0; try { used = (localStorage.getItem(STORE_KEY) || '').length; } catch (e) { /* sem acesso */ }
   return `<div class="win rivet"><h2>BACKUP RÁPIDO</h2>
         <p class="small">Para todos: baixe e carregue fichas, demônios e os dados do livro sem mexer no resto. Carregar <b>soma</b> ao que já existe (fichas e demônios entram como novos).</p>
         <table class="t qbk"><tbody>
@@ -55,8 +54,7 @@ function backupHTML() {
         <p class="small">Tudo fica salvo neste navegador, preso a este arquivo. Para trocar de computador ou de navegador, baixe um backup e carregue do outro lado.</p>
         <div class="row"><button class="btn big grn" data-act="sys-export">BAIXAR BACKUP (.json)</button>
           <label class="btn big" style="display:inline-block">CARREGAR BACKUP<input type="file" accept=".json,application/json" data-act-change="sys-import" hidden></label></div>
-        <p class="tiny dim">Backup completo (substitui tudo, inclusive o banco do mestre): só no modo mestre. Fichas, demônios e livro avulsos: qualquer um carrega.</p>
-        <p class="tiny dim">Uso do armazenamento: ${(used / 1024).toFixed(0)} KB de ~5000 KB.</p></div>`;
+        <p class="tiny dim">Backup completo (substitui tudo, inclusive o banco do mestre): só no modo mestre. Fichas, demônios e livro avulsos: qualquer um carrega.</p></div>`;
 }
 // ── HTML para os jogadores: cópia deste arquivo com os dados do mestre dentro (livro editado, compêndio, fusão, senha e, se quiser, as fichas) ──
 // O arquivo é guardado como estava ao abrir (antes de qualquer tela), e os dados entram no script de id mt-pack (index.html).
@@ -72,7 +70,8 @@ function packHTML() {
     ${p ? `<p class="tiny ye">Este arquivo já é um HTML de jogadores (gerado em ${esc(new Date(p.t).toLocaleString('pt-BR'))}).</p>` : ''}</div>`;
 }
 function packData(withChars) {
-  const pack = { id: uid(), t: Date.now(), v: APP_VERSION, db: deep(S.db), compendium: deep(S.compendium), masterHash: S.settings.masterHash };
+  const st = S.settings;
+  const pack = { id: uid(), t: Date.now(), v: APP_VERSION, db: deep(S.db), compendium: deep(S.compendium), masterHash: st.masterHash, masterKdf: st.masterKdf || null };
   if (withChars) { pack.chars = deep(S.chars); pack.looseComps = deep(S.looseComps); }
   return pack;
 }
@@ -83,20 +82,31 @@ function packBuild(pack) {
   const json = JSON.stringify(pack).replace(/<\/(script)/gi, '<\\/$1').replace(/[\u2028\u2029]/g, ' ');
   return src.slice(0, a) + PACK_OPEN + 'const MT_PACK = ' + json + ';' + src.slice(b);
 }
-ACT['pack-export'] = () => {
+ACT['pack-export'] = el => {
   if (!isMaster()) { toast('Só o mestre gera o HTML dos jogadores.', 'bad'); return; }
+  // senha padrão: quem conhece a senha padrão entraria como mestre no arquivo dos jogadores
+  if (isDefaultPass() && !el?.dataset?.force) {
+    openModal(`<h2>SENHA PADRÃO</h2><p class="small">Você ainda usa a senha padrão do mestre. Quem a conhecer entra como mestre no HTML dos jogadores.</p>
+      <p class="small">Troque em <b>ÁREA DO MESTRE → SENHA E DADOS</b> (uma frase longa, que você não usa em outro lugar) e gere de novo.</p>
+      <div class="row"><button class="btn grn" data-act="modal-close">VOU TROCAR</button>
+        <button class="btn ghost" data-act="pack-export" data-force="1">GERAR ASSIM MESMO</button></div>`);
+    return;
+  }
+  closeModal();
   const html = packBuild(packData(!!document.getElementById('pack-chars')?.checked));
   if (!html) { toast('Não achei o lugar dos dados neste arquivo. Recompile com node build.mjs.', 'bad'); return; }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = `MegaTen_System-jogadores-${stamp()}.html`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  a.download = `MegaTen_System-jogadores-${stamp()}.html`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   logLine(`${L_ok('HTML dos jogadores')} gerado.`); toast('HTML dos jogadores baixado. Mande esse arquivo para eles.', 'ok');
 };
 // ao abrir um HTML de jogadores com pacote novo: livro, compêndio, fusão e senha vêm do mestre; fichas do arquivo entram se ainda não existirem
 function applyPack() {
   const p = typeof MT_PACK !== 'undefined' && MT_PACK; if (!p || !p.id || S.packId === p.id) return;
-  try { localStorage.setItem(STORE_KEY + '.antes-do-pacote', JSON.stringify({ t: Date.now(), db: S.db, compendium: S.compendium })); } catch (e) { /* sem espaço: segue */ }
+  const copy = storeStringify({ t: Date.now(), db: S.db, compendium: S.compendium });
+  try { localStorage.setItem(STORE_KEY + '.antes-do-pacote', copy); } catch (e) { /* sem espaço: segue */ }
   S.db = deep(p.db || {}); S.compendium = (p.compendium || []).map(d => normalizeDemon(deep(d)));
-  if (p.masterHash) S.settings.masterHash = p.masterHash;
+  if (p.masterHash) { S.settings.masterHash = p.masterHash; S.settings.masterKdf = p.masterKdf || null; }
   let n = 0;
   (p.chars || []).forEach(raw => { if (S.chars.some(c => c.id === raw.id)) return; const c = normalizeChar(deep(raw)); c.demons.forEach(normalizeDemon); S.chars.push(c); n++; });
   (p.looseComps || []).forEach(x => { if (!S.looseComps.some(y => y.id === x.id) && !S.chars.some(c => c.comp?.id === x.id)) S.looseComps.push(normalizeCompDev(deep(x))); });
@@ -140,9 +150,9 @@ ACT['sys-import'] = el => {
     if (!j.data || !Array.isArray(j.data.chars)) { toast('Backup sem personagens.', 'bad'); return; }
     if (!isMaster()) { toast('Backup completo substitui o banco do mestre: entre no modo mestre primeiro.', 'bad'); return; }
     askConfirm(`Substituir tudo o que está neste COMP pelo backup (${j.data.chars.length} personagem(ns))?`, 'SUBSTITUIR', () => {
-      const keepHash = S.settings.masterHash;
+      const keepHash = S.settings.masterHash, keepKdf = S.settings.masterKdf || null;
       S = Object.assign(freshState(), j.data);
-      S.settings = Object.assign(freshState().settings, j.data.settings || {}, { masterHash: keepHash });
+      S.settings = Object.assign(freshState().settings, j.data.settings || {}, { masterHash: keepHash, masterKdf: keepKdf });
       S.db = S.db || {}; S.compendium = S.compendium || []; S.looseComps = (Array.isArray(S.looseComps) ? S.looseComps : []).map(normalizeCompDev);
       S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); }); S.compendium.forEach(normalizeDemon);
       seedCompendium(); WIZ = null; BOOK_CHAPS = null;
@@ -198,7 +208,8 @@ ACT['sys-scan'] = el => { S.settings.scan = el.checked; applyPrefs(); saveState(
 ACT['sys-wipe'] = () => {
   if (!isMaster()) return;
   askConfirm('Apagar TODOS os personagens, demônios, compêndio, banco editado e registros deste COMP? A senha do mestre continua a mesma. Isso não pode ser desfeito.', 'APAGAR TUDO', () => {
-    const keepHash = S.settings.masterHash; S = freshState(); S.settings.masterHash = keepHash;
+    const keepHash = S.settings.masterHash, keepKdf = S.settings.masterKdf || null;
+    S = freshState(); S.settings.masterHash = keepHash; S.settings.masterKdf = keepKdf;
     WIZ = null; BOOK_CHAPS = null; seedCompendium(); saveState(true); renderAll();
   });
 };

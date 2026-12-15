@@ -175,9 +175,7 @@ const EFFECTS_BOOK = [
 // o mestre pode reescrever a tabela de efeitos e a de TdC (S.db.effects / S.db.tdc); sem edição vale a do livro
 function dbEffects() { return (typeof S !== 'undefined' && S?.db?.effects) || EFFECTS_BOOK; }
 function dbTdc() { return (typeof S !== 'undefined' && S?.db?.tdc) || TDC_BOOK; }
-const EFFECT_MAX_ROUNDS = 3;     // ninguém fica preso no mesmo efeito por mais de 3 rodadas (salvo exceções)
-const EFFECT_EASE_PER_ROUND = 6;  // a dificuldade para sair cai 6 por rodada
-const EFFECT_MIN_DIFF = 25;
+// limites, dificuldade para sair, resistência e rodadas dos efeitos: rules/effects.js
 const effectDef = n => dbEffects().find(e => e.n === n) || null;
 // o que alguns efeitos rolam ou causam a cada turno (botão no chip do efeito)
 const EFFECT_TURN = {
@@ -187,30 +185,6 @@ const EFFECT_TURN = {
   'Charme': { btn: '1d4', tip: 'Início do turno: 1 nada, 2 ataca aliado, 3 dá suporte ao inimigo, 4 obedece quem deu o charme', kind: 'die', die: 4, out: ['nada acontece', 'ataca um aliado', 'dá suporte ao inimigo', 'obedece quem deu o charme'] },
   'Felicidade': { btn: '1d100', tip: 'Cada ação: acima de 50 a ação é cancelada (sem SOR)', kind: 'cancel' }
 };
-// limite de rodadas do efeito (0 = sem limite)
-const effectLimit = e => (e && e.lim !== undefined ? e.lim : EFFECT_MAX_ROUNDS);
-// soma de uma expressão do livro como "SOR + MAG" ou "SOR ou FOR + MAG ou FOR" (em "ou" vale o maior)
-function attrExprSum(expr, attrs) {
-  return String(expr || '').split('+').reduce((tot, part) => {
-    const ks = part.split(/\bou\b/).map(s => s.trim()).filter(k => ATTR_KEYS.includes(k));
-    return tot + (ks.length ? Math.max(...ks.map(k => Number(attrs?.[k]) || 0)) : 0);
-  }, 0);
-}
-// dificuldade para sair: atributos de "Dificuldade para Sair" do lançador (valor total) + nível, mínimo 25
-// dificuldade para sair = nível do lançador + afinidade dele no elemento do efeito + atributos de "sair" (totais), mínimo 25
-function effectExitDiff(e, casterAttrs, casterLevel, casterAff = 0) {
-  return Math.max(EFFECT_MIN_DIFF, attrExprSum(e?.exit, casterAttrs) + (Number(casterLevel) || 0) + (Number(casterAff) || 0));
-}
-// afinidade de alguém no elemento (grupo) do efeito: Nervos, Mente ou Maldição
-const effectAffOf = (e, o) => Number(o?.aff?.[e?.g]?.v) || 0;
-// dificuldade na rodada atual: cai 6 por rodada já passada, nunca abaixo de 25
-const effectDiffNow = (diff, age) => Math.max(EFFECT_MIN_DIFF, (Number(diff) || EFFECT_MIN_DIFF) - EFFECT_EASE_PER_ROUND * (Number(age) || 0));
-// atributo de resistência do alvo para sair (valor total; em "ou" vale o maior)
-const effectResistVal = (e, attrs) => attrExprSum(e?.res, attrs);
-// bônus do alvo para sair: d50 + nível do alvo + afinidade dele no elemento + resistência (total)
-const effectEscapeBonus = (e, attrs, level, aff) => effectResistVal(e, attrs) + (Number(level) || 0) + (Number(aff) || 0);
-// ao aplicar, cada +1 de afinidade no elemento vale 2% (2 pontos no d100), para quem aplica e para quem resiste
-const EFFECT_AFF_APPLY = 2;
 
 // Buffs/debuffs de combate (acumulam até 2)
 const BUFFS = [

@@ -97,8 +97,7 @@ function newRound(st) {
   st.round += 1;
   st.list.forEach(x => {
     // efeitos sem limite (Veneno, Adormecer, Possessão, Petrificação) ficam com rounds null e não acabam sozinhos
-    x.effects.forEach(e => { if (e.rounds != null) e.rounds -= 1; e.age = num(e.age) + 1; });
-    const gone = x.effects.filter(e => e.rounds != null && e.rounds <= 0).map(e => e.n); x.effects = x.effects.filter(e => e.rounds == null || e.rounds > 0);
+    const { kept, gone } = effectTick(x.effects); x.effects = kept;
     if (gone.length) logLine(`${L_nm(cmbStats(x).name)} se livrou de ${gone.join(', ')} (limite de rodadas).`);
     if (x.kind === 'char') { const c = cmbSrc(x); if (c) lineageRound(c); }
   });
@@ -139,11 +138,8 @@ ACT['cmb-fx-add'] = el => {
   const diff = fs ? effectExitDiff(def, fs.attrs, fs.level, effectAffOf(def, fs.o)) : Math.max(EFFECT_MIN_DIFF, num(document.getElementById('cx-d').value, 25));
   x.effects.push(newEffect(n, diff, num(document.getElementById('cx-r').value, EFFECT_MAX_ROUNDS))); saveState(); closeModal();
 };
-// efeito novo: rounds null = sem limite de rodadas
-function newEffect(n, diff, rounds = EFFECT_MAX_ROUNDS) {
-  const def = effectDef(n); const lim = effectLimit(def);
-  return { n, rounds: lim ? clamp(rounds, 1, 9) : null, diff: Math.max(EFFECT_MIN_DIFF, num(diff, EFFECT_MIN_DIFF)), age: 0 };
-}
+// efeito novo com a definição da tabela deste COMP (regra em rules/effects.js; rounds null = sem limite)
+const newEffect = (n, diff, rounds = EFFECT_MAX_ROUNDS) => effectMake(effectDef(n), n, diff, rounds);
 ACT['cmb-remove'] = el => { const st = cmbState(); st.list = st.list.filter(x => x.id !== el.dataset.arg); st.turn = Math.min(st.turn, Math.max(0, st.list.length - 1)); saveState(); closeModal(); };
 
 // HP±: dano ou cura direta com afinidade

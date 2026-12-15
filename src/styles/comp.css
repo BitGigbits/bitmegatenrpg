@@ -819,3 +819,7 @@ tr.stored td { opacity: .6; }
   .cat-mido img { height: 150px; filter: none; order: 2; }
   .cat-say { order: 1; max-width: none; flex: 1; }
 }
+
+/* medidor de armazenamento (MENU) */
+.bar.store { height: 12px; margin: 4px 0 8px; } .bar.store > b.gr { background: linear-gradient(90deg, #b9ff9f, #2fbf5c); }
+.bar.store > b.or { background: linear-gradient(90deg, #ffe08a, #ff9a2a); } .bar.store > b.rd { background: linear-gradient(90deg, #ff9aa8, #b3132c); }

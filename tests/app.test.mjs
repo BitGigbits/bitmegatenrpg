@@ -189,8 +189,16 @@ await click('[data-act-submit=pass-change] button[type=submit]');
 check('sem a senha de administrador a senha não muda', await ev(`MT.S.settings.masterHash === MASTER_HASH_DEFAULT`));
 await ev(`(() => { pw('pw-admin').value = '22895142'; pw('pw-new').value = 'nova123'; pw('pw-new2').value = 'nova123'; return true; })()`);
 await click('[data-act-submit=pass-change] button[type=submit]');
-check('com a senha de administrador a senha muda e o mestre continua logado', await ev(`MT.S.settings.masterHash === MT.passHash('nova123') && MT.isMaster()`));
-await ev(`(() => { MT.S.settings.masterHash = MASTER_HASH_DEFAULT; sessionStorage.setItem('mt-master', MASTER_HASH_DEFAULT); saveState(true); return true; })()`);
+check('senha nova curta (menos de 10) é recusada', await ev(`MT.S.settings.masterHash === MASTER_HASH_DEFAULT`));
+const LONG = 'caveira azul come pão';
+await ev(`(() => { pw('pw-admin').value = '22895142'; pw('pw-new').value = '${LONG}'; pw('pw-new2').value = '${LONG}'; return true; })()`);
+await click('[data-act-submit=pass-change] button[type=submit]');
+check('com a senha de administrador a senha muda (sal + voltas) e o mestre continua logado', await ev(`(() => { const st = MT.S.settings;
+  return st.masterKdf?.salt?.length === 32 && st.masterKdf.rounds === PASS_ROUNDS && st.masterHash !== MT.passHash('${LONG}') && st.masterHash === passStretch('${LONG}', st.masterKdf.salt) && MT.isMaster(); })()`));
+check('a senha nova entra; parecida (sem acento) não', await ev(`(() => { setMaster(false); const ok = masterLogin('${LONG}'); setMaster(false);
+  const wrong = masterLogin('caveira azul come pao'); setMaster(true); return ok && !wrong; })()`));
+check('senha forte: cada volta custa (a conta leva tempo de propósito, mas menos de 2 s)', await ev(`(() => { const t = performance.now(); passStretch('x', 'ab'); const ms = performance.now() - t; return ms > 5 && ms < 2000; })()`));
+await ev(`(() => { MT.S.settings.masterHash = MASTER_HASH_DEFAULT; MT.S.settings.masterKdf = null; sessionStorage.setItem('mt-master', MASTER_HASH_DEFAULT); saveState(true); return true; })()`);
 check('APAGAR TUDO e VOLTAR AO PADRÃO ficam na Área do Mestre', await ev(`(() => { go('gm', 'pass'); return !!document.querySelector('#screen [data-act=sys-wipe]') && !!document.querySelector('#screen [data-act=qb-reset]'); })()`));
 check('mestre vê EDITAR na lista de itens das Skills', await ev(`(() => { go('skills'); UI.sub.skills = 'items'; refresh(); const ok = !!document.querySelector('[data-act=item-ref-edit]'); UI.sub.skills = 'db'; return ok; })()`));
 

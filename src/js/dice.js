@@ -35,22 +35,13 @@ function hitAttrOf(s) {
   if (s.category === 'Física') return 'TEC';
   return null;
 }
-// custo numérico (MP/HP): "6", "5% do Máximo"
-function costValue(str, max) {
-  if (!str) return 0; const p = String(str).match(/(\d+(?:[.,]\d+)?)\s*%/);
-  if (p) return Math.ceil(max * num(p[1]) / 100);
-  return num(String(str).match(/\d+(?:[.,]\d+)?/)?.[0]);
-}
-// Custo pela afinidade (regra do mestre, vale para personagens e demônios):
-// −15% a cada +2 de afinidade no elemento (máx. −75% com +10); +15% a cada −1.
-function affCostMult(v) { v = clamp(num(v), -10, 10); return v > 0 ? 1 - 0.15 * Math.floor(v / 2) : v < 0 ? 1 + 0.15 * -v : 1; }
+// custo do livro (costValue), multiplicador da afinidade (affCostMult) e arredondamento (costApply): rules/costs.js
 // afinidade que vale para a skill: o elemento dela; skills de efeito usam o grupo (Nervos, Mente, Maldição)
 function skillAffKey(s) { const e = canonAff(s.element); if (e) return e; return s.category === 'Efeito' ? effectGroupOf(s) : null; }
 function skillCost(o, s) {
   const k = skillAffKey(s); const v = k ? num(o?.aff?.[k]?.v) : 0; const m = affCostMult(v);
   const mp0 = costValue(s.mp, num(o?.mp?.max)), hp0 = costValue(s.hp, num(o?.hp?.max));
-  const f = x => (x ? Math.max(1, Math.round(x * m)) : 0);
-  return { mp: f(mp0), hp: f(hp0), mp0, hp0, mult: m, aff: k, v };
+  return { mp: costApply(mp0, m), hp: costApply(hp0, m), mp0, hp0, mult: m, aff: k, v };
 }
 // texto curto do custo já calculado ("MP 5", "HP 12%→…"), com o original no título
 function skillCostLabel(o, s) {

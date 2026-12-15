@@ -21,7 +21,7 @@ SCREENS.home = {
         ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p>`}
         ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
       </div></div>
-      <div class="grid g2">${backupHTML()}<div>${prefsHTML()}${aboutHTML()}</div></div>`;
+      <div class="grid g2">${backupHTML()}<div>${storageHTML()}${prefsHTML()}${aboutHTML()}</div></div>`;
   }
 };
 ACT['open-char'] = el => { S.activeId = el.dataset.arg; saveState(); go('status'); };
@@ -353,8 +353,7 @@ ACT['fx-burn-ok'] = el => {
 };
 // fim de rodada fora do combate: conta as rodadas e a dificuldade cai 6
 ACT['fx-round'] = el => {
-  const w = fxWho(el); if (!w) return; const c = w.o; c.effects.forEach(e => { if (e.rounds != null) e.rounds -= 1; e.age = num(e.age) + 1; });
-  const gone = c.effects.filter(e => e.rounds != null && e.rounds <= 0).map(e => e.n); c.effects = c.effects.filter(e => e.rounds == null || e.rounds > 0);
+  const w = fxWho(el); if (!w) return; const c = w.o; const { kept, gone } = effectTick(c.effects); c.effects = kept;
   if (gone.length) logLine(`${L_nm(c.name)} se livrou de ${gone.join(', ')} (limite de rodadas).`); if (w.isChar) lineageRound(c); saveState(); refresh();
 };
 

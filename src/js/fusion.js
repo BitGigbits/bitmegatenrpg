@@ -65,8 +65,16 @@ function fuseChamber(list, P) {
   return `<div class="cat-chamber" style="background-image:url('${fuseAsset('chamber')}')" role="img" aria-label="Câmara de fusão${list.length ? ': ' + esc(list.map(x => x.d.name).join(' e ')) : ''}">
     ${tube(list[0], 'l')}${tube(list[1], 'r')}${P?.result && !P.err ? `<div class="cat-res">→ ${P.kind === 'bit' ? '???' : esc(P.result.name)}</div>` : ''}</div>`;
 }
+// sem personagem (ex.: o arquivo aberto pela 1ª vez num celular, que tem armazenamento próprio): explica em vez de parecer que nada abriu
+function fuseNoChar() {
+  const hint = S.chars.length ? 'Escolha um personagem em MENU (clique duplo para abrir) e volte aqui.'
+    : 'Este aparelho ainda não tem nenhum personagem salvo: cada navegador/celular guarda os seus. Crie um aqui ou restaure o seu backup em MENU → BACKUP.';
+  return `<div class="win rivet"><h2>CATEDRAL DAS SOMBRAS</h2><p>A Catedral funde os demônios de um personagem.</p><p class="small dim">${hint}</p>
+    <div class="row"><button class="btn big" data-act="go" data-arg="create">CRIAR PERSONAGEM</button>
+      <button class="btn big ghost" data-act="go" data-arg="home">MENU</button></div></div>`;
+}
 function fuseView() {
-  const c = activeChar(); if (!c) return noChar();
+  const c = activeChar(); if (!c) return fuseNoChar();
   const z = fuseState(); const list = fuseIngs(c); const M = isMaster(); const app = hasCompendiumApp(c);
   if (z.mode === 'gm' && !M) z.mode = 'reg';
   if (z.mode === 'reg' && !app) z.mode = 'other';

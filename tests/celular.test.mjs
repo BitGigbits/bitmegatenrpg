@@ -52,4 +52,11 @@ check('nada vaza para o lado na Catedral', await noSide());
 
 // grupo
 check('grupo: uma fileira que desliza para o lado, sem os espaços vazios', await ev(`(() => { const p = document.getElementById('party'); const cs = getComputedStyle(p); const empties = [...p.querySelectorAll('.slot.empty')].every(s => getComputedStyle(s).display === 'none'); return cs.display === 'flex' && cs.overflowX === 'auto' && empties; })()`));
+
+// aparelho sem personagem (como o celular de um jogador na 1ª vez): a Catedral explica em vez de parecer que nada abriu
+await ev(`(() => { UI.__chars = S.chars; S.chars = []; S.activeId = null; go('home'); return 1; })()`);
+await tap('[data-act=go][data-arg=demons]'); await tap('#screen [data-act=dm-tab][data-arg=fuse], #screen [data-arg=fuse]');
+check('sem personagem: tocar na Catedral mostra o aviso dela (criar ou restaurar backup)', await ev(`(() => { const t = document.getElementById('screen').textContent;
+  return /CATEDRAL DAS SOMBRAS/.test(t) && /nenhum personagem salvo/.test(t) && !/SEM DADOS/.test(t); })()`));
+await ev(`(() => { S.chars = UI.__chars; S.activeId = S.chars[0].id; saveState(true); return 1; })()`);
 await p.finish();

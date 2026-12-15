@@ -71,6 +71,8 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
   for (let i = 0; i < 100 && !ready; i++) { await sleep(250); try { ready = await ev(`typeof MT !== 'undefined' && !!MT.S && document.getElementById('cmdbar').children.length > 0`); } catch { } }
   if (!ready) { ws.close(); proc.kill(); throw new Error('O app não carregou.'); }
   await sleep(400);
+  // a abertura (COMP BIOS) cobre a tela até sumir: toques reais antes disso caem nela
+  for (let i = 0; i < 40; i++) { if (await ev(`!document.getElementById('boot')`)) break; await sleep(150); }
 
   const { check, done } = makeChecker(title);
   const mouse = {

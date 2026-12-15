@@ -126,6 +126,14 @@ check('jogador: backup completo traz as fichas (restaura a de mesmo id) sem troc
   S.chars = S.chars.filter(x => x.id !== extra.id); S.chars.find(x => x.id === a.id).name = a.name; S.activeId = a.id; saveState(); return res; })()`));
 await asMaster(true);
 
+// ═══ dados do site: só o mestre, nunca com a senha padrão, sem fichas ═══
+check('dados do site: recusa a senha padrão; com senha própria baixa o pacote sem fichas', await ev(`(() => {
+  let got = null; const dl = download; download = (n, t) => { got = { n, t }; }; ACT['site-export'](); const refused = !got && isDefaultPass();
+  const kdf = S.settings.masterKdf; masterSet('uma senha bem longa'); sessionStorage.setItem('mt-master', S.settings.masterHash); ACT['site-export']();
+  const j = got && JSON.parse(got.t); download = dl; S.settings.masterHash = MASTER_HASH_DEFAULT; S.settings.masterKdf = kdf; saveState();
+  return refused && got.n === 'site-pacote.json' && j.site && !j.pack.chars && Array.isArray(j.pack.compendium) && !!j.pack.masterKdf; })()`));
+await asMaster(true);
+
 // ═══ Di e Dia ═══
 check('Di é tier 1 e Dia tier 2', await ev(`findSkill('Di').tier === 1 && findSkill('Dia').tier === 2`));
 

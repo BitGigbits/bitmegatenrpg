@@ -7,7 +7,7 @@ import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 export const HTML = path.join(ROOT, 'MegaTen_System.html');
@@ -43,7 +43,9 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-test-'));
   const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--allow-file-access-from-files',
     // sem janela, o Edge às vezes trata a página como "em segundo plano" e quase para os timers: os testes longos pareciam travados
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows', 'about:blank'], { stdio: 'ignore' });
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
+    // no Linux do GitHub (CI) o sandbox do Chrome não sobe
+    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
   let tabs;
   for (let i = 0; i < 80 && !tabs; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(250); } }
   if (!tabs) { proc.kill(); throw new Error('O navegador não abriu.'); }
@@ -66,7 +68,7 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
   await send('Runtime.enable');
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
-  await send('Page.navigate', { url: 'file:///' + file.replace(/\\/g, '/') });
+  await send('Page.navigate', { url: pathToFileURL(file).href });
   let ready = false;
   for (let i = 0; i < 100 && !ready; i++) { await sleep(250); try { ready = await ev(`typeof MT !== 'undefined' && !!MT.S && document.getElementById('cmdbar').children.length > 0`); } catch { } }
   if (!ready) { ws.close(); proc.kill(); throw new Error('O app não carregou.'); }

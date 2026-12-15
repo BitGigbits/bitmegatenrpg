@@ -268,7 +268,8 @@ r = await imp(JSON.stringify({ app: 'megaten-comp', char: await ev(`activeChar()
 const backup = await ev(`JSON.stringify({ app: 'megaten-comp', v: 2, data: MT.S })`);
 r = await imp(backup); check('restaurar backup completo (mestre): mantém tudo e a senha atual', r.chars === nChars + 2 && await ev(`MT.S.settings.masterHash === MASTER_HASH_DEFAULT && MT.isMaster()`), r);
 await ev(`(() => { setMaster(false); return true; })()`);
-r = await imp(backup); check('restaurar backup completo sem ser mestre: recusa', /mestre/i.test(r.toast), r);
+r = await imp(backup); check('backup completo sem ser mestre: carrega as fichas (restaura as de mesmo id, sem duplicar) e não vira mestre',
+  r.chars === nChars + 2 && /ficha\(s\) carregada/.test(r.toast) && await ev(`!MT.isMaster()`), r);
 await ev(`(() => { masterLogin('oddloop'); return true; })()`);
 check('backup antigo (v1, sem db/seeded) é aceito', (await imp(JSON.stringify({ app: 'megaten-comp', v: 1, data: { chars: [{ name: 'Velho', pericias: { Pesquisa: 2 }, pesquisaArea: 'Forense' }], compendium: [] } }))).chars === 1 && await ev(`MT.S.chars[0].pesquisa[0].area === 'Forense' && MT.S.compendium.length >= 11`));
 

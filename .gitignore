@@ -1,10 +1,17 @@
 # gerado pelo build (node build.mjs)
 MegaTen_System.html
 MegaTen_System-jogadores-*.html
+site/
 
 # backups e fichas exportadas: dados pessoais da mesa, fora do histórico
 comp-megaten-*.json
 *.backup.json
+fichas-*.json
+demonios-*.json
+demonio-*.json
+livro-*.json
+site-pacote*.json
+# (publicar/pacote.json entra: são os dados públicos do site, sem fichas)
 
 # imagens de trabalho do recorte
 tools/**/recortadas/

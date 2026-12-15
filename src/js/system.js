@@ -67,6 +67,10 @@ function packHTML() {
     <label class="row small"><input type="checkbox" id="pack-chars" checked> Incluir as fichas dos personagens (${S.chars.length}), com os demônios e o COMP de cada um</label>
     <div class="row" style="margin-top:6px"><button class="btn big grn" data-act="pack-export">BAIXAR HTML DOS JOGADORES</button></div>
     <p class="tiny dim">Quando você mudar algo, gere de novo e mande o arquivo novo. Ao abrir a versão nova, o livro, o compêndio e a fusão do jogador são trocados pelos seus; as fichas que ele já tem no navegador não são apagadas (fichas novas do arquivo entram). Cada navegador guarda o seu: o que o jogador muda fica só no navegador dele.</p>
+    <hr class="sep"><h2>SITE (GITHUB PAGES)</h2>
+    <p class="small">Os dados do mestre que o site mostra para todos: livro, compêndio, fusão e senha, <b>sem as fichas</b> (o site é público).
+      Baixe e rode <code>node tools/publicar.mjs</code> (veja PUBLICAR.md).</p>
+    <div class="row"><button class="btn" data-act="site-export">BAIXAR DADOS DO SITE (.json)</button></div>
     ${p ? `<p class="tiny ye">Este arquivo já é um HTML de jogadores (gerado em ${esc(new Date(p.t).toLocaleString('pt-BR'))}).</p>` : ''}</div>`;
 }
 function packData(withChars) {
@@ -99,6 +103,14 @@ ACT['pack-export'] = el => {
   a.download = `MegaTen_System-jogadores-${stamp()}.html`;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   logLine(`${L_ok('HTML dos jogadores')} gerado.`); toast('HTML dos jogadores baixado. Mande esse arquivo para eles.', 'ok');
+};
+// dados do site público: o pacote sem fichas; com a senha padrão, qualquer um entraria como mestre no site, então recusa
+const SITE_FILE = 'site-pacote.json';
+ACT['site-export'] = () => {
+  if (!isMaster()) { toast('Só o mestre gera os dados do site.', 'bad'); return; }
+  if (isDefaultPass()) { toast('O site é público: troque a senha do mestre (ÁREA DO MESTRE → SENHA E DADOS) antes de publicar.', 'bad'); return; }
+  download(SITE_FILE, JSON.stringify({ app: 'megaten-comp', site: true, pack: packData(false) }));
+  logLine(`${L_ok('Dados do site')} gerados.`); toast(`${SITE_FILE} baixado. Agora rode node tools/publicar.mjs.`, 'ok');
 };
 // ao abrir um HTML de jogadores com pacote novo: livro, compêndio, fusão e senha vêm do mestre; fichas do arquivo entram se ainda não existirem
 function applyPack() {

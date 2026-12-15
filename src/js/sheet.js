@@ -2,7 +2,7 @@
 
 SCREENS.home = {
   render() {
-    const list = S.chars.map(c => {
+    const list = playerChars().map(c => {
       const L = lineageOf(c);
       return `<li class="sel-item ${c.id === S.activeId ? 'on' : ''}" data-act="open-char" data-arg="${esc(c.id)}" role="button" tabindex="0">
         <span class="px" style="font-size:10px">${esc(c.name)}</span>
@@ -12,14 +12,14 @@ SCREENS.home = {
     return `<div class="grid side">
       <div class="win rivet"><h2>PROGRAMAS</h2>
         <ul class="menu-list">
-          ${[['status', 'Ficha do usuário'], ['create', 'Criar personagem'], ['gerador', 'Gerador de personagem (rápido / NPC)'], ['demons', 'Grimório (demônios e compêndio)'], ['skills', 'Banco de habilidades'], ['sim', 'Simulador (dados e combate)'], ['book', 'Sistema (livro de regras)'], ['gm', 'Área do mestre']]
+          ${[['inicio', 'Primeira sessão (guia)'], ['status', 'Ficha do usuário'], ['create', 'Criar personagem'], ['gerador', 'Gerador de personagem (rápido / NPC)'], ['demons', 'Grimório (demônios e compêndio)'], ['skills', 'Banco de habilidades'], ['sim', 'Simulador (dados e combate)'], ['book', 'Sistema (livro de regras)'], ['gm', 'Área do mestre']]
             .map(([k, n]) => `<li class="sel-item" data-act="go" data-arg="${k}" role="button" tabindex="0">${n}</li>`).join('')}
         </ul></div>
       <div class="win rivet"><div class="row sb"><h2 style="margin:0">USUÁRIOS REGISTRADOS</h2>
-          <div class="row"><button class="btn grn" data-act="go" data-arg="create">+ CRIAR</button><button class="btn" data-act="go" data-arg="gerador">🎲 GERAR</button><button class="btn ghost" data-act="char-blank">+ FICHA EM BRANCO</button></div></div>
+          <div class="row"><button class="btn grn" data-act="go" data-arg="create">+ CRIAR</button><button class="btn" data-act="go" data-arg="gerador">🎲 GERAR</button><button class="btn ghost" data-act="char-in">IMPORTAR FICHA</button><button class="btn ghost" data-act="char-blank">+ FICHA EM BRANCO</button></div></div>
         <hr class="sep">${list ? '<p class="tiny dim">Clique para selecionar · clique duplo para abrir a ficha.</p>' : ''}
-        ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p>`}
-        ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
+        ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p><button class="btn ylw" data-act="go" data-arg="inicio">PRIMEIRA VEZ? VEJA O ROTEIRO</button>`}
+        ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn ghost" data-act="char-out">EXPORTAR FICHA</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
       </div></div>
       <div class="grid g2">${backupHTML()}<div>${storageHTML()}${prefsHTML()}${aboutHTML()}</div></div>`;
   }
@@ -58,7 +58,8 @@ SCREENS.status = {
     const tabsList = sheetTabsOf(c); const tab = tabsList.some(x => x[0] === UI.sub.status) ? UI.sub.status : 'resumo';
     const body = { resumo: sheetResumo, aff: sheetAff, per: sheetPer, skills: sheetSkills, equip: sheetEquip, lin: sheetLineage, dm: sheetDemons, notes: sheetNotes }[tab] || sheetResumo;
     return `<div class="tabs">${tabsList.map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="sheet-tab" data-arg="${k}">${n}</button>`).join('')}
-      <span class="grow"></span><button class="tab" data-act="validate" title="Confere a ficha com as regras da linhagem e do arquétipo">VALIDAR</button><button class="tab" data-act="print">IMPRIMIR</button></div>${body(c)}`;
+      <span class="grow"></span><button class="tab" data-act="validate" title="Confere a ficha com as regras da linhagem e do arquétipo">VALIDAR</button><button class="tab" data-act="print">IMPRIMIR</button>
+      <button class="tab" data-act="char-out" title="Arquivo ou código para mandar a ficha">EXPORTAR</button></div>${body(c)}`;
   }
 };
 ACT['sheet-tab'] = el => { UI.sub.status = el.dataset.arg; refresh(); };

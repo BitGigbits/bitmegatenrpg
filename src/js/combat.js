@@ -50,7 +50,7 @@ SCREENS.combat = {
     if (c) { opts.push(opt('char:' + c.id, '', `${c.name} (personagem)`)); c.demons.forEach(d => opts.push(opt('demon:' + d.id, '', `${d.name} (demônio de ${c.name})`))); }
     S.chars.filter(x => x !== c).forEach(x => opts.push(opt('char:' + x.id, '', `${x.name} (personagem)`)));
     S.compendium.forEach(d => opts.push(opt('compnpc:' + d.id, '', `${d.name} · Nv ${d.level} (inimigo do Compêndio)`)));
-    return `<div class="win rivet"><div class="row sb"><h2 style="margin:0">PROGRAMA DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
+    return `${battleView(st)}<div class="win"><div class="row sb"><h2 style="margin:0">PAINEL DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
         <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
       ${cur ? `<p class="small">Vez de <b class="ye">${esc(cmbStats(cur).name)}</b>. Ação Padrão · Ação Bônus · Reação. ${cur.guard ? 'Guard ativa.' : ''}</p>` : '<p class="small dim">Adicione combatentes e role a iniciativa (1d20 + mod AGI).</p>'}
       <div class="tscroll"><table class="t cmbt"><thead><tr><th></th><th>INIC.</th><th>NOME</th><th>VIDA</th><th>COEF.</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mut">Ninguém em combate.</td></tr>'}</tbody></table></div></div>

@@ -1,7 +1,7 @@
 // Coloca uma imagem da Catedral das Sombras no app (src/data/assets.json → MT_ASSETS.fusion).
 //   node tools/imagem-fusao.mjs chamber3 caminho/da/imagem.png    (câmara da fusão tripla)
 //   chaves: chamber (câmara de 2 tubos), chamber3 (3 tubos), circle (4 ou mais), bg (fundo), mido (Mido)
-// Depois: node build.mjs
+// Prefira WebP (bem menor). Depois: node build.mjs
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -17,4 +17,5 @@ const A = JSON.parse(fs.readFileSync(out, 'utf8'));
 A.fusion = A.fusion || {};
 A.fusion[key] = `data:${mime};base64,${fs.readFileSync(file).toString('base64')}`;
 fs.writeFileSync(out, JSON.stringify(A));
+if (mime !== 'image/webp') console.log('Dica: converta para WebP antes (fica bem menor).');
 console.log(`OK: fusion.${key} (${Math.round(fs.statSync(file).size / 1024)} KB). Agora rode: node build.mjs`);

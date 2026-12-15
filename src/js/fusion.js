@@ -20,7 +20,7 @@ const FUSE_SUBS = DEMON_RACES.flatMap(r => r.subs).filter(s => !FUSE_NO.includes
 // ── tabela: o que o mestre gravou (S.db.fusion) ou o padrão ──
 const fuseDb = () => S.db.fusion || {};
 function fuseEditable() {
-  const f = S.db.fusion || (S.db.fusion = {}); ['chart', 'elem', 'shift'].forEach(k => { if (!f[k] || typeof f[k] !== 'object') f[k] = {}; });
+  const f = S.db.fusion || (S.db.fusion = {}); ['chart', 'elem', 'shift', 'triple'].forEach(k => { if (!f[k] || typeof f[k] !== 'object') f[k] = {}; });
   if (!Array.isArray(f.recipes)) f.recipes = []; return f;
 }
 // '' = não funde; 'Element' = mesma sub-raça
@@ -30,13 +30,15 @@ function elemOfSub(s) {
   const t = FUSE_TRAITS[s] || [0, 0, 0]; return t[0] < 0 && t[1] < 0 ? 'Fogo' : t[1] > 0 ? 'Gelo' : t[0] > 0 ? 'Trovão' : 'Vento';
 }
 function elemShift(k, s) { const v = fuseDb().shift?.[k + '|' + s]; return v ? num(v) : (strHash(k + s) % 2 ? 1 : -1); }
+// fusão tripla: tendência somada (Light/Dark × Law/Chaos) → sub-raça; '' = não funde
+function fuseTripleOf(ld, lc) { const v = fuseDb().triple?.[ld + '|' + lc]; return v !== undefined ? v : FUSE_TRIPLE_DEFAULT[ld + '|' + lc]; }
 const compBySub = s => fuseBySub(S.compendium, s);
 const fuseCompOk = d => num(d.fusePrice) > 0;
 
 // plano de uma fusão com os dados deste COMP (regra em rules/fusion.js)
 function fusePlan(list, c, { gmOk = false, free = isMaster() } = {}) {
   return fusePlanRule(list, {
-    compendium: S.compendium, recipes: fuseDb().recipes || [], chart: fuseChart, elemOf: elemOfSub, shift: elemShift,
+    compendium: S.compendium, recipes: fuseDb().recipes || [], chart: fuseChart, elemOf: elemOfSub, shift: elemShift, triple: fuseTripleOf,
     charLevel: c ? c.level : null, gmOk, free
   });
 }
@@ -170,7 +172,7 @@ function fuseView() {
   // resultado
   let res = '';
   if (P) {
-    const r = P.result; const kind = { normal: `Tabela: ${esc(list[0].d.sub)} + ${esc(list[1]?.d.sub || '')} → <b class="ye">${esc(P.raceRes || '')}</b>`, elemental: 'Mesma sub-raça → <b class="ye">Elemental</b>', shift: `Elemental leva a sub-raça um degrau <b class="ye">${P.step > 0 ? 'acima' : 'abaixo'}</b>`, recipe: '<b class="pk">Receita especial</b>', bit: `Bit → <b class="ye">raça aleatória</b>, nível = média arredondada para baixo (<b>${P.target}</b>)${P.pool && num(P.pool[0].level) !== P.target ? ` · não há demônio Nv ${P.target}: o mais próximo é Nv ${P.pool[0].level}` : ''}`, bitElem: 'Elemental + Bit → <b class="ye">outro Bit</b>, o de nível mais próximo' }[P.kind] || '';
+    const r = P.result; const kind = fuseKindLabel(P, list);
     const slots = fuseSlots(list); const pool = r ? fusePool(list, P.kind === 'bit' ? null : r) : [];
     z.inh = z.inh.filter(k => pool.some(p => p.k === k && fusePickable(p))).slice(0, slots);
     const inh = pool.map(p => { const on = z.inh.includes(p.k); const full = !on && z.inh.length >= slots; const dis = !fusePickable(p) || full;
@@ -204,7 +206,7 @@ function fuseView() {
     <div class="cat-hero">${fuseStage(list, P)}
       <div class="cat-mido"><div class="cat-say"><span class="who">MIDO</span>${say}</div>${mido ? `<img src="${mido}" alt="Mido, o mestre da Catedral das Sombras">` : ''}</div></div>
     <div class="grid g2"><div>
-      <div class="win rivet"><h2>CATEDRAL DAS SOMBRAS</h2><p class="small dim">Escolha dois demônios (três ou mais só em receita especial). Os seus somem na fusão; os registrados no COMP são re-invocados pagando o preço que o mestre definiu.</p>
+      <div class="win rivet"><h2>CATEDRAL DAS SOMBRAS</h2><p class="small dim">Escolha dois ou três demônios (quatro ou cinco só em receita especial). Os seus somem na fusão; os registrados no COMP são re-invocados pagando o preço que o mestre definiu.</p>
         <h3>SEUS DEMÔNIOS</h3>${party ? `<ul class="menu-list">${party}</ul>` : '<p class="mut small">Nenhum demônio no COMP.</p>'}
         <h3 style="margin-top:10px">REGISTRADOS NO COMP</h3>${regBox}
         <h3 style="margin-top:10px">BUSCAR NO COMPÊNDIO</h3>${search}</div></div>
@@ -214,7 +216,7 @@ function fuseView() {
         ${M ? `<label class="row tiny"><input type="checkbox" data-act-change="fu-with-comp" ${z.withComp ? 'checked' : ''}> incluir o compêndio inteiro (mestre)</label>` : ''}
         <span class="tiny">Quero:</span>${wantSel}<input type="search" class="w160" placeholder="filtrar resultado…" value="${esc(z.rq)}" data-act-change="fu-rq" aria-label="Filtrar resultado"></span></div>
       ${recRows ? `<div class="tscroll"><table class="t"><tbody>${recRows}</tbody></table></div>${recs.length > 40 ? `<p class="tiny dim">Mostrando 40 de ${recs.length}: filtre pelo resultado.</p>` : ''}` : '<p class="mut small">Nenhuma fusão possível com o que você tem.</p>'}
-      ${recipes ? `<h3 style="margin-top:10px">RECEITAS ESPECIAIS</h3><ul class="plain">${recipes}</ul>` : ''}</div>${fuseLogWin(c)}</div>`;
+      ${recipes ? `<h3 style="margin-top:10px">RECEITAS ESPECIAIS</h3><ul class="plain">${recipes}</ul>` : ''}</div>${fuseLogWin(c)}${fuseChartRef()}</div>`;
 }
 function fuseCompList(q) {
   const f = fold(String(q || '').trim()); const z = fuseState(); const c = activeChar();
@@ -236,16 +238,29 @@ function fuseRecs(c, z) {
   for (let i = 0; i < src.length; i++) for (let j = i + 1; j < src.length; j++) {
     const list = [src[i], src[j]]; const P = fusePlan(list, c); if (P.result && !P.err) out.push({ list, P });
   }
+  fuseTriples(src.filter(x => x.src === 'party'), c, out);
   (fuseDb().recipes || []).forEach(r => { const used = new Set(); const list = (r.ingr || []).map(n => { const x = src.find(s => fold(s.d.name) === fold(n) && !used.has(s)); if (x) used.add(x); return x; });
     if (list.length > 2 && list.every(Boolean)) { const P = fusePlan(list, c); if (P.result && !P.err) out.push({ list, P }); } });
   return out.filter(x => !z.want || (x.P.pool || [x.P.result]).some(d => d.id === z.want)).sort((a, b) => Number(b.P.ok) - Number(a.P.ok) || num(b.P.result.level) - num(a.P.result.level) || a.P.price - b.P.price);
+}
+// triplas livres só entre os seus demônios (o resto vira combinação demais)
+function fuseTriples(P3, c, out) {
+  for (let i = 0; i < P3.length; i++) for (let j = i + 1; j < P3.length; j++) for (let k = j + 1; k < P3.length; k++) {
+    const list = [P3[i], P3[j], P3[k]]; const P = fusePlan(list, c); if (P.result && !P.err && P.kind === 'triple') out.push({ list, P });
+  }
+}
+// a linha "por que deu isso" do resultado
+function fuseKindLabel(P, list) {
+  return { normal: `Tabela: ${esc(list[0].d.sub)} + ${esc(list[1]?.d.sub || '')} → <b class="ye">${esc(P.raceRes || '')}</b>`, elemental: 'Mesma sub-raça → <b class="ye">Elemental</b>', shift: `Elemental leva a sub-raça um degrau <b class="ye">${P.step > 0 ? 'acima' : 'abaixo'}</b>`, recipe: '<b class="pk">Receita especial</b>',
+    triple: `Tripla: tendência <b>${esc((P.align || []).join(' / '))}</b> → <b class="ye">${esc(P.raceRes || '')}</b>`,
+    mitama: 'Elemental + Elemental → <b class="ye">Mitama</b>', bit: `Bit → <b class="ye">raça aleatória</b>, nível = média arredondada para baixo (<b>${P.target}</b>)${P.pool && num(P.pool[0].level) !== P.target ? ` · não há demônio Nv ${P.target}: o mais próximo é Nv ${P.pool[0].level}` : ''}`, bitElem: 'Elemental + Bit → <b class="ye">outro Bit</b>, o de nível mais próximo' }[P.kind] || '';
 }
 ACT['fu-add'] = el => {
   const z = fuseState(); const c = activeChar(); const [src, id] = el.dataset.arg.split('|');
   if (src === 'comp' && !isMaster()) return;
   if (src === 'reg') { const b = S.compendium.find(d => d.id === id); if (!hasCompendiumApp(c) || !regOf(c, id)) return; if (b && !fuseCompOk(b) && !isMaster()) { toast(`${b.name} ainda não tem preço na Catedral: o mestre define.`, 'info'); return; } }
   if (z.ings.some(x => x.src === src && x.id === id)) return;
-  if (z.ings.length >= 4) { toast('No máximo 4 ingredientes (3 ou mais só em receita).', 'info'); return; }
+  if (z.ings.length >= 5) { toast('No máximo 5 ingredientes (4 ou 5 só em receita).', 'info'); return; }
   const it = { src, id }; if (src === 'other' || src === 'comp') { const lv = num(z.olv); if (lv > 0) it.lv = clamp(lv, 1, 99); }
   z.ings.push(it); refresh();
 };
@@ -349,7 +364,7 @@ function gmFuse() {
       ${custom ? `<span class="tag ye">EDITADO</span> <button class="btn ghost" data-act="gf-cell-reset" data-arg="${esc(k)}" title="Volta para ${esc(fuseDefault(a, b, FUSE_SUBS))}">padrão</button>` : ''}</td><td class="tiny ${n ? 'dim' : 'or'}">${cur ? (n ? n + ' no compêndio' : 'nenhum no compêndio') : ''}</td></tr>`; }).join('');
   const shifts = ELEMENTALS.map(e => `<label class="tiny">${esc(e.n)} <select data-act-change="gf-shift" data-arg="${esc(e.k)}|${esc(a)}">${[[1, '+1 (sobe)'], [-1, '−1 (desce)']].map(([v, t]) => opt(v, elemShift(e.k, a), t)).join('')}</select></label>`).join(' ');
   const names = S.compendium.slice().sort((x, y) => x.name.localeCompare(y.name)).map(d => d.name);
-  const g = UI.gfr || (UI.gfr = { ingr: ['', '', '', ''], result: '' });
+  const g = UI.gfr || (UI.gfr = { ingr: ['', '', '', '', ''], result: '' });
   const recipes = (f.recipes || []).map((r, i) => `<li class="row small">${(r.ingr || []).map(esc).join(' + ')} → <b class="pk">${esc(r.result)}</b><button class="btn ghost ico" data-act="gf-rec-del" data-arg="${i}" aria-label="Apagar receita">×</button></li>`).join('');
   const tests = S.compendium.filter(d => d.test).length;
   return `<div class="grid g2"><div class="win rivet"><h2>TABELA DE FUSÃO</h2><p class="small dim">Sub-raça + sub-raça → sub-raça do resultado. O padrão é original (a média das tendências luz/trevas, lei/caos e do degrau de poder); mude o que quiser. Mesma sub-raça vira Elemental.</p>
@@ -358,15 +373,28 @@ function gmFuse() {
       <p class="small">Elemental + ${esc(a)}: ${shifts}</p>
       <div class="tscroll" style="max-height:520px"><table class="t"><tbody>${rows}</tbody></table></div>
       <div class="row" style="margin-top:6px"><button class="btn ghost" data-act="gf-reset">VOLTAR A TABELA TODA AO PADRÃO</button></div></div>
-    <div><div class="win rivet"><h2>RECEITAS ESPECIAIS</h2><p class="small dim">Ingredientes fixos → resultado fixo. Três ou mais demônios só fundem por receita.</p>
+    <div><div class="win rivet"><h2>RECEITAS ESPECIAIS</h2><p class="small dim">Ingredientes fixos → resultado fixo. Valem antes de qualquer tabela. Quatro ou cinco demônios só fundem por receita.</p>
       ${recipes ? `<ul class="plain">${recipes}</ul>` : '<p class="mut small">Nenhuma receita.</p>'}
-      <div class="row">${[0, 1, 2, 3].map(i => `<select data-act-change="gf-rec-in" data-arg="${i}" aria-label="Ingrediente ${i + 1}"><option value="">${i < 2 ? '— ingrediente —' : '— (opcional) —'}</option>${names.map(n => opt(n, g.ingr[i])).join('')}</select>`).join('')}</div>
+      <div class="row">${[0, 1, 2, 3, 4].map(i => `<select data-act-change="gf-rec-in" data-arg="${i}" aria-label="Ingrediente ${i + 1}"><option value="">${i < 2 ? '— ingrediente —' : '— (opcional) —'}</option>${names.map(n => opt(n, g.ingr[i])).join('')}</select>`).join('')}</div>
       <div class="row" style="margin-top:4px"><span class="small">→</span><select data-act-change="gf-rec-res" aria-label="Resultado"><option value="">— resultado —</option>${names.map(n => opt(n, g.result)).join('')}</select><button class="btn grn" data-act="gf-rec-add">+ RECEITA</button></div></div>
+    ${gmTriple()}
     <div class="win rivet"><h2>DEMÔNIOS DE TESTE</h2><p class="small dim">${FUSE_TEST.length} demônios de mitologia (um ou dois por sub-raça e os 4 Elementais), com atributos, HP, afinidades e habilidades gerados pelas regras do sistema e preço na Catedral de 100 × nível. Servem para testar a fusão; apague quando tiver os seus.</p>
       <p class="small">No compêndio agora: <b class="ye">${tests}</b></p>
       <div class="row"><button class="btn grn" data-act="gf-test-add">ADICIONAR DEMÔNIOS DE TESTE</button>${tests ? '<button class="btn red" data-act="gf-test-del">APAGAR OS DE TESTE</button>' : ''}</div></div>
     <div class="win"><p class="small dim">O preço de cada demônio na Catedral e as habilidades únicas (que não passam por herança) ficam na ficha do registro, em GRIMÓRIO → COMPÊNDIO.</p></div></div></div>`;
 }
+// tabela da fusão tripla (3 × 3 de tendências)
+function gmTriple() {
+  const cell = (ld, lc) => `<td><select data-act-change="gf-tri" data-arg="${ld}|${lc}" aria-label="Tripla ${ld} ${lc}">
+    <option value="">— não funde —</option>${FUSE_SUBS.map(s => opt(s, fuseTripleOf(ld, lc))).join('')}</select></td>`;
+  const rows = TRIPLE_LD.slice().reverse().map(ld => `<tr><th>${ld}</th>${TRIPLE_LC.slice().reverse().map(lc => cell(ld, lc)).join('')}</tr>`).join('');
+  return `<div class="win rivet"><h2>FUSÃO TRIPLA</h2><p class="small dim">Some a tendência dos três (Light/Law +1, Dark/Chaos −1; 2 ou mais
+    vira o lado, senão Neutro). O cruzamento dá a sub-raça; o resultado é o primeiro dela com nível ≥ média.</p>
+    <div class="tscroll"><table class="t"><thead><tr><th></th><th>Law</th><th>Neutro</th><th>Chaos</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <button class="btn ghost" data-act="gf-tri-reset">TRIPLA AO PADRÃO</button></div>`;
+}
+ACT['gf-tri'] = el => { if (!gfGuard()) return; fuseEditable().triple[el.dataset.arg] = el.value; saveState(); refresh(); };
+ACT['gf-tri-reset'] = () => { if (!gfGuard()) return; fuseEditable().triple = {}; saveState(); refresh(); };
 const gfGuard = () => { if (!isMaster()) { toast('Só o mestre edita a fusão.', 'bad'); return false; } return true; };
 ACT['gf-a'] = el => { UI.gmFuseA = el.value; refresh(); };
 ACT['gf-cell'] = el => { if (!gfGuard()) return; fuseEditable().chart[el.dataset.arg] = el.value; saveState(); refresh(); };
@@ -374,8 +402,8 @@ ACT['gf-cell-reset'] = el => { if (!gfGuard()) return; delete fuseEditable().cha
 ACT['gf-reset'] = () => { if (!gfGuard()) return; askConfirm('Voltar a tabela de fusão inteira ao padrão? As células editadas se perdem.', 'VOLTAR', () => { fuseEditable().chart = {}; saveState(); refresh(); }); };
 ACT['gf-elem'] = el => { if (!gfGuard()) return; fuseEditable().elem[el.dataset.arg] = el.value; saveState(); refresh(); };
 ACT['gf-shift'] = el => { if (!gfGuard()) return; fuseEditable().shift[el.dataset.arg] = num(el.value); saveState(); refresh(); };
-ACT['gf-rec-in'] = el => { (UI.gfr ||= { ingr: ['', '', '', ''], result: '' }).ingr[+el.dataset.arg] = el.value; };
-ACT['gf-rec-res'] = el => { (UI.gfr ||= { ingr: ['', '', '', ''], result: '' }).result = el.value; };
+ACT['gf-rec-in'] = el => { (UI.gfr ||= { ingr: ['', '', '', '', ''], result: '' }).ingr[+el.dataset.arg] = el.value; };
+ACT['gf-rec-res'] = el => { (UI.gfr ||= { ingr: ['', '', '', '', ''], result: '' }).result = el.value; };
 ACT['gf-rec-add'] = () => {
   if (!gfGuard()) return; const g = UI.gfr || {}; const ingr = (g.ingr || []).filter(Boolean);
   if (ingr.length < 2 || !g.result) { toast('Escolha pelo menos dois ingredientes e o resultado.', 'info'); return; }

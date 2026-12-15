@@ -186,7 +186,7 @@ ACT['dm-export'] = el => { const d = findDemon(el.dataset.arg); if (!d) return; 
 function importChars(list) {
   const ok = list.filter(x => x && typeof x === 'object' && !Array.isArray(x));
   if (!ok.length) { toast('Nenhuma ficha no arquivo.', 'bad'); return; }
-  ok.forEach(raw => { const c = normalizeChar(deep(raw)); if (S.chars.some(x => x.id === c.id)) c.id = uid(); if (c.comp && (S.chars.some(x => x.comp?.id === c.comp.id) || S.looseComps.some(p => p.id === c.comp.id))) c.comp.id = uid(); c.demons.forEach(d => { normalizeDemon(d); if (findDemon(d.id)) d.id = uid(); }); S.chars.push(c); S.activeId = c.id; });
+  ok.forEach(raw => { const c = normalizeChar(deep(raw)); if (!c.id || S.chars.some(x => x.id === c.id)) c.id = uid(); if (c.comp && (S.chars.some(x => x.comp?.id === c.comp.id) || S.looseComps.some(p => p.id === c.comp.id))) c.comp.id = uid(); c.demons.forEach(d => { normalizeDemon(d); if (findDemon(d.id)) d.id = uid(); }); S.chars.push(c); S.activeId = c.id; });
   saveState(true); toast(ok.length === 1 ? `${S.chars[S.chars.length - 1].name} importado.` : `${ok.length} fichas importadas.`, 'ok'); renderAll();
 }
 // jogador carregando um backup completo (ex.: trocou de celular): só as fichas e os COMPs soltos entram; livro, compêndio e senha

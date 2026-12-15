@@ -152,7 +152,8 @@ function genItems(c, role) {
   const byRole = weapons.filter(it => role.prof.includes(genItemProf(it)));
   equip(genPick(byRole.length ? byRole : weapons.length ? weapons : [null]));
   if (role.prof.includes('Escudo')) equip(genPick(L.filter(it => it.t === 'Escudos').concat([null])));
-  if (role.armor || rnd(10) <= 4) equip(genPick(L.filter(it => it.t === 'Armaduras').concat([null])));
+  const armors = L.filter(it => it.t === 'Armaduras'); // o tanque sempre sai de armadura (se o banco tiver)
+  if (role.armor) equip(genPick(armors)); else if (rnd(10) <= 4) equip(genPick(armors.concat([null])));
   if (rnd(10) <= 3) equip(genPick(L.filter(it => it.t === 'Acessórios').concat([null])));
   const rest = L.filter(it => it.t === 'Restauração');
   for (let i = 0; i < (role.heal || rnd(3)); i++) { const it = genPick(rest); if (it) invAdd(c, { n: it.n, d: it.d || '', qty: 1, size: it.size || 1 }); }

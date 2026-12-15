@@ -114,7 +114,7 @@ check('valor ajustado não volta ao padrão', await ev(`(() => { const d = activ
 // ═══ 9 e 10 · ícones ═══
 check('ícones trocados de volta (Suporte, Cura, Almighty, Especial)', await ev(`(() => { const I = MT_ASSETS.icons; return I.Suporte.startsWith('data:image/webp;base64,UklGRjo') && I.Cura.startsWith('data:image/webp;base64,UklGRqo') && I.Almighty.startsWith('data:image/webp;base64,UklGRtY') && I.Especial.startsWith('data:image/webp;base64,UklGRq4'); })()`));
 check('nome "Almighty" mantido; Todo Poderoso só no livro', await ev(`affName('Almighty') === 'Almighty' && canonAff('Todo Poderoso') === 'Almighty' && /Almighty \\(Todo Poderoso\\)/.test(MT_BOOK.text)`));
-check('imagens novas: Impacto, Perfurante, Passiva e Automática', await ev(`['Impacto', 'Perfurante', 'Passiva', 'Automática'].every(k => MT_ASSETS.icons[k].startsWith('data:image/png'))`));
+check('imagens novas: Impacto, Perfurante, Passiva e Automática', await ev(`['Impacto', 'Perfurante', 'Passiva', 'Automática'].every(k => ['data:image/png', 'data:image/webp'].some(p => MT_ASSETS.icons[k].startsWith(p)))`));
 check('ícone da skill: passiva, automática e efeito pelo grupo', await ev(`(() => { const sk = n => dbSkills().find(s => s.name === n); const p = dbSkills().find(s => s.category === 'Passiva'), a = dbSkills().find(s => s.category === 'Automática');
   return skillIconKey(p) === 'Passiva' && skillIconKey(a) === 'Automática' && skillIconKey(sk('Hapilma')) === 'Mente' && skillIconKey(sk('Shibaboo')) === 'Nervos' && skillIconKey(sk('Makajam')) === 'Maldição'; })()`));
 

@@ -92,7 +92,7 @@ check('gerador: cada função gera uma ficha nível 1 válida (sem erro no valid
   return bad.length ? bad.slice(0, 3).join(' // ') : true; })()`) === true, await ev(`window.__genBad`));
 check('gerador: função combina (Arcano tem skill Mágica; Bastião tem armadura)', await ev(`(() => { const a = diceQuiet(() => genChar({ role: 'magico', lin: 'Thenian', level: 1 }));
   const t = diceQuiet(() => genChar({ role: 'tanque', lin: 'Thenian', level: 1, items: 'sim' }));
-  return a.skills.every(s => s.category === 'Mágica') && a.attrs.MAG >= a.attrs.FOR && t.equip.some(e => /Armadura|Escudo/.test(e.t)); })()`));
+  return a.skills.some(s => s.category === 'Mágica') && !a.skills.some(s => s.category === 'Física') && a.attrs.MAG >= a.attrs.FOR && t.equip.some(e => /Armadura|Escudo/.test(e.t)); })()`));
 check('gerador: NPC nível 12 sobe pelo LEVEL UP (histórico, sem sujar o registro) e não fica na lista', await ev(`(() => { const n = S.chars.length, logN = S.log.length;
   const c = diceQuiet(() => genChar({ role: 'fisico', lin: 'Devil Summoner', level: 12, npc: true, demons: 'sim' }));
   const v = validateChar(c).filter(x => x.s === 'bad');

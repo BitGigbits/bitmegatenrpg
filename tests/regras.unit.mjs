@@ -80,10 +80,10 @@ check('Elemental + Bit: outro Bit, o de nível mais próximo (empate: o mais bai
 })());
 check('Bit + Bit e Elemental + Elemental não fundem', !plan([ing('Bit Um'), ing('Bit Seis')]).ok && /Bits/.test(plan([ing('Bit Um'), ing('Bit Seis')]).err)
   && /Elementais/.test(plan([ing('Elemental Ígneo'), ing('Elemental Ígneo')]).err));
-check('três ingredientes: só por receita (nome sem acento e sem caixa)', (() => {
+check('receita vale antes da tripla (nome sem acento e sem caixa)', (() => {
   const L = [ing('Pixie'), ing('Fera Dois'), ing('Yoma Três')];
   const no = plan(L); const yes = plan(L, { recipes: [{ ingr: ['pixie', 'FERA DOIS', 'yoma tres'], result: 'Fada Nove' }] });
-  return !no.ok && /receita/.test(no.err) && yes.ok && yes.kind === 'recipe' && yes.result.name === 'Fada Nove';
+  return no.kind === 'triple' && yes.ok && yes.kind === 'recipe' && yes.result.name === 'Fada Nove';
 })());
 check('nível do personagem: acima não funde; o mestre libera', (() => {
   const L = [ing('Pixie'), ing('Fera Dois')];
@@ -106,6 +106,28 @@ check('vagas de herança: 1 a cada 3 habilidades (sem as únicas), entre 1 e 4',
 check('tabela padrão: o mesmo par dá sempre a mesma raça, nunca uma das duas', (() => {
   const subs = Object.keys(R.FUSE_TRAITS); const a = R.fuseDefault('Beast', 'Fairy', subs), b = R.fuseDefault('Fairy', 'Beast', subs);
   return a === b && !!R.FUSE_TRAITS[a] && a !== 'Beast' && a !== 'Fairy' && R.fuseDefault('Beast', 'Nada', subs) === '';
+})());
+
+check('Elemental + Elemental → a Mitama do par; dois iguais não fundem; sem a Mitama no compêndio explica', (() => {
+  const C2 = COMP.concat([D('Elemental Glacial', 'Element', 6, { elemKey: 'Gelo' }), D('Saki Mitama', 'Mitama', 7)]);
+  const ig = by('Elemental Ígneo'); const gl = C2[C2.length - 2]; const P = (l, c = C2) => R.fusePlanRule(l.map(d => ({ src: 'party', d })), ctx({ compendium: c }));
+  const ok = P([ig, gl]); const same2 = P([ig, Object.assign({}, ig, { name: 'Outro Ígneo' })]); const miss = P([ig, gl], COMP);
+  return ok.kind === 'mitama' && ok.result.name === 'Saki Mitama' && !same2.ok && /iguais/.test(same2.err) && !miss.ok && /Saki/.test(miss.err)
+    && R.mitamaOf('Vento', 'Trovão') === 'Nigi' && R.mitamaOf('Fogo', 'Vento') === 'Ara';
+})());
+check('tripla: soma das tendências escolhe a sub-raça; resultado com nível ≥ média; Elemental/Bit não entram', (() => {
+  const C3 = COMP.concat([D('Deus Baixo', 'Deity', 3), D('Deus Alto', 'Deity', 12), D('Tirano', 'Tyrant', 20)]);
+  const x = (n, lv, ld, lc) => ({ src: 'party', d: D(n, 'Fairy', lv, { alignLD: ld, alignLC: lc }) });
+  const neu = R.fusePlanRule([x('A', 4, 'Neutro', 'Neutro'), x('B', 5, 'Light', 'Chaos'), x('C', 6, 'Dark', 'Law')], ctx({ compendium: C3 }));
+  const dk = R.fusePlanRule([x('A', 4, 'Dark', 'Chaos'), x('B', 5, 'Dark', 'Chaos'), x('C', 6, 'Neutro', 'Neutro')], ctx({ compendium: C3 }));
+  const gm = R.fusePlanRule([x('A', 4, 'Dark', 'Chaos'), x('B', 5, 'Dark', 'Chaos'), x('C', 6, 'Neutro', 'Neutro')], ctx({ compendium: C3, triple: () => 'Deity' }));
+  const el = R.fusePlanRule([ing('Elemental Ígneo'), x('B', 5, 'Light', 'Law'), x('C', 6, 'Light', 'Law')], ctx({ compendium: C3 }));
+  return neu.kind === 'triple' && same(neu.align, ['Neutro', 'Neutro']) && neu.result.name === 'Deus Alto' && dk.raceRes === 'Tyrant'
+    && dk.result.name === 'Tirano' && gm.raceRes === 'Deity' && !el.ok && /tripla/.test(el.err);
+})());
+check('quatro ou cinco só por receita; seis nunca', (() => {
+  const L = n => COMP.slice(0, n).map(d => ({ src: 'party', d })); const rec = { ingr: COMP.slice(0, 5).map(d => d.name), result: 'Yoma Dez' };
+  return /receita/.test(plan(L(4)).err) && /receita/.test(plan(L(5)).err) && plan(L(5), { recipes: [rec] }).result.name === 'Yoma Dez' && /máximo 5/.test(plan(L(6)).err);
 })());
 
 process.exitCode = done() ? 1 : 0;

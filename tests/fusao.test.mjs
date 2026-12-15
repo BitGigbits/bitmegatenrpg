@@ -43,8 +43,9 @@ check('mesma sub-raça vira o Elemental da tabela', await ev(`(() => { const c =
 check('Elemental + demônio: mesma sub-raça um degrau acima ou abaixo', await ev(`(() => { const c = activeChar(); const L = compBySub('Fairy'); const e = own(ELEMENTALS[0].n); const x = own(L[0].name);
   const step = elemShift(ELEMENTALS[0].k, 'Fairy'); const P = fusePlan([{ src: 'party', d: e }, { src: 'party', d: x }], c);
   return P.kind === 'shift' && (step > 0 ? P.result === L[1] : !!P.err); })()`));
-check('dois Elementais não fundem; três sem receita não fundem', await ev(`(() => { const c = activeChar(); const e1 = own(ELEMENTALS[1].n), e2 = own(ELEMENTALS[2].n); const a = fusePlan([{ src: 'party', d: e1 }, { src: 'party', d: e2 }], c);
-  const t = fusePlan(c.demons.slice(0, 3).map(d => ({ src: 'party', d })), c); return !!a.err && /receita especial/.test(t.err); })()`));
+check('dois Elementais diferentes → Mitama; quatro sem receita não fundem', await ev(`(() => { const c = activeChar(); const e1 = own(ELEMENTALS[1].n), e2 = own(ELEMENTALS[2].n); const a = fusePlan([{ src: 'party', d: e1 }, { src: 'party', d: e2 }], c);
+  const q = S.compendium.filter(d => !FUSE_NO.includes(d.sub)).slice(0, 4).map(d => ({ src: 'comp', d })); const t = fusePlan(q, c);
+  return a.kind === 'mitama' && /receita especial/.test(t.err) && fusePlan(q.slice(0, 3), c).kind === 'triple'; })()`));
 
 // ═══ receita especial (3 ingredientes) ═══
 await master(true);
@@ -89,9 +90,9 @@ check('Grimório tem a aba CATEDRAL DAS SOMBRAS com seus demônios, busca no com
   const party = s.querySelectorAll('[data-act=fu-add][data-arg^="party|"]').length === 3; const q = document.getElementById('fu-q'); q.value = 'ladon'; q.dispatchEvent(new Event('input', { bubbles: true }));
   const found = document.querySelectorAll('#fu-comp [data-act=fu-reg-add]').length + document.querySelectorAll('#fu-comp .sel-item.on').length === 1; const recs = s.querySelectorAll('[data-act=fu-pick]').length >= 1;
   return tab && party && found && recs; })()`));
-check('escolher uma fusão possível e FUNDIR pela tela (com confirmação)', await ev(`(() => { const c = activeChar(); document.querySelector('#screen [data-act=fu-pick]').click(); const n = c.demons.length;
+check('escolher uma fusão possível e FUNDIR pela tela (com confirmação)', await ev(`(() => { const c = activeChar(); document.querySelector('#screen [data-act=fu-pick]').click(); const n = c.demons.length; const k = fuseState().ings.filter(x => x.src === 'party').length;
   const btn = document.querySelector('#screen [data-act=fu-go]'); if (!btn || btn.disabled) return 'sem botão'; __q.push(80); btn.click(); const conf = document.querySelector('#modal-root [data-act=confirm-yes]') || [...document.querySelectorAll('#modal-root button')].find(b => /FUNDIR/.test(b.textContent));
-  conf.click(); hideDice(); return c.demons.length === n - 1 && c.demons.some(d => d.fusion) && /Fusão/.test(S.log.at(-1).h); })()`));
+  conf.click(); hideDice(); return c.demons.length === n - k + 1 && c.demons.some(d => d.fusion) && /Fusão/.test(S.log.at(-1).h); })()`));
 check('"Quero" filtra as fusões possíveis pelo resultado', await ev(`(() => { const c = activeChar(); c.demons = []; own('Puck'); own('Nekomata'); own('Troll'); own('Tengu'); const z = fuseState(); z.want = '';
   const all = fuseRecs(c, z); const target = all[0].P.result.id; z.want = target; const f = fuseRecs(c, z); z.want = ''; return all.length > 1 && f.length >= 1 && f.every(x => x.P.result.id === target); })()`));
 

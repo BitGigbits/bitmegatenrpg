@@ -30,10 +30,12 @@ function saveInnerScroll(root) {
 function restoreInnerScroll(root, saved) {
   saved.forEach(s => { const n = nodeAt(root, s.path); if (n && n.className === s.cls) { n.scrollTop = s.top; n.scrollLeft = s.left; } });
 }
+// imagens fora da tela só carregam quando chegam perto (e decodificam sem travar a página)
+const lazyImgs = h => String(h).replace(/<img (?![^>]*\bloading=)/g, '<img loading="lazy" decoding="async" ');
 function renderScreen() {
   const el = document.getElementById('screen'); const sc = SCREENS[UI.screen] || SCREENS.home;
   const same = UI.lastScreen === UI.screen; UI.lastScreen = UI.screen; const kept = same ? saveInnerScroll(el) : [];
-  try { el.innerHTML = sc.render(); sc.after?.(); restoreInnerScroll(el, kept); }
+  try { el.innerHTML = lazyImgs(sc.render()); sc.after?.(); restoreInnerScroll(el, kept); }
   catch (e) { console.error(e); el.innerHTML = `<div class="win"><h2 class="rd">ERRO NO PROGRAMA</h2><p>${esc(e.message)}</p><p class="dim">Seus dados continuam salvos. Tente outra tela ou recarregue a página.</p></div>`; }
 }
 // redesenha só a tela atual mantendo a rolagem
@@ -106,7 +108,8 @@ function drawMoon(cv, p) {
 }
 function renderTop() {
   const c = activeChar(); const p = moonPhase(); const [a, b] = moonLabel(p);
-  const opts = S.chars.map(ch => `<option value="${esc(ch.id)}" ${ch.id === S.activeId ? 'selected' : ''}>${esc(ch.name)} · Nv ${ch.level}</option>`).join('');
+  const opts = S.chars.filter(ch => !isNpc(ch) || ch.id === S.activeId)
+    .map(ch => `<option value="${esc(ch.id)}" ${ch.id === S.activeId ? 'selected' : ''}>${esc(ch.name)} · Nv ${ch.level}</option>`).join('');
   let res = '';
   if (c) {
     const d = derived(c), L = lineageOf(c);
@@ -120,9 +123,9 @@ function renderTop() {
     <div class="grow"></div>
     ${S.chars.length ? `<select class="charsel" data-act-change="pick-char" aria-label="Personagem ativo">${opts}</select>` : ''}
     <div class="chips">${res}</div>
-    <button class="chip lockchip ${isMaster() ? 'on' : ''}" data-act="${isMaster() ? 'master-logout' : 'master-ask'}" title="${isMaster() ? 'Modo mestre ligado (clique para sair)' : 'Entrar como mestre'}">${isMaster() ? '🔓 MESTRE' : '🔒'}</button>
+    ${radioChip()}<button class="chip lockchip ${isMaster() ? 'on' : ''}" data-act="${isMaster() ? 'master-logout' : 'master-ask'}" title="${isMaster() ? 'Modo mestre ligado (clique para sair)' : 'Entrar como mestre'}">${isMaster() ? '🔓 MESTRE' : '🔒'}</button>
     <div class="moon" title="Fase real da lua hoje"><canvas id="mooncv"></canvas><div>${a}<br>${b}</div></div>`;
-  drawMoon(document.getElementById('mooncv'), p);
+  drawMoon(document.getElementById('mooncv'), p); radioSync();
 }
 function renderNav() {
   document.getElementById('cmdbar').innerHTML = NAV.map(([k, n]) => `<button class="cmd ${UI.screen === k ? 'on' : ''}" data-act="go" data-arg="${k}">${n}${k === 'gm' && !isMaster() ? ' 🔒' : ''}</button>`).join('');
@@ -162,7 +165,7 @@ function renderParty() {
       ${statusTagsHTML(o)}
       ${down ? `<span class="down">${down}</span>` : ''}</div>`;
   }
-  el.innerHTML = h;
+  el.innerHTML = h; renderFoot();
 }
 
 // ── registro ──

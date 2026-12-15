@@ -3,7 +3,9 @@
 // a tela e o sorteio (Bit, acidente) ficam em fusion.js.
 // · resultado = primeiro demônio da sub-raça-resultado com nível ≥ média dos ingredientes; acima do nível do personagem não funde
 //   (o mestre pode liberar);
-// · mesma sub-raça → Elemental; Elemental + demônio = mesma sub-raça um degrau acima ou abaixo; 3 ou mais só por receita especial;
+// · mesma sub-raça → Elemental; Elemental + demônio = mesma sub-raça um degrau acima ou abaixo; Elemental + Elemental = Mitama;
+// · tripla (livre): a soma das tendências dos três (Light/Dark × Law/Chaos) escolhe a sub-raça na tabela tripla;
+//   4 ou 5 demônios só por receita especial;
 // · Bit: Bit + demônio = raça aleatória, nível = média arredondada para baixo (ou o mais próximo; empate: o mais baixo);
 //   Elemental + Bit = outro Bit de nível mais próximo; Bit + Bit não funde;
 // · herança: 1 vaga a cada 3 habilidades dos ingredientes (todas; mín. 1, máx. 4); só passam as aprendidas no nível do ingrediente;
@@ -22,6 +24,18 @@ const ELEMENTALS = [
   { k: 'Fogo', n: 'Elemental Ígneo' }, { k: 'Gelo', n: 'Elemental Glacial' },
   { k: 'Trovão', n: 'Elemental Fulgurante' }, { k: 'Vento', n: 'Elemental Eólico' }
 ];
+// Elemental + Elemental = Mitama (o par decide qual)
+const MITAMA_PAIRS = { 'Trovão|Vento': 'Nigi', 'Gelo|Trovão': 'Ara', 'Fogo|Trovão': 'Kusi', 'Gelo|Vento': 'Kusi', 'Fogo|Vento': 'Ara', 'Fogo|Gelo': 'Saki' };
+const mitamaOf = (ka, kb) => (ka === kb ? '' : MITAMA_PAIRS[[ka, kb].sort().join('|')] || '');
+// fusão tripla: tendência somada dos três (+1 Light/Law, −1 Dark/Chaos; ±2 ou mais vira o lado) → sub-raça
+const TRIPLE_LD = ['Dark', 'Neutro', 'Light'], TRIPLE_LC = ['Chaos', 'Neutro', 'Law'];
+const FUSE_TRIPLE_DEFAULT = {
+  'Light|Law': 'Amatsu', 'Light|Neutro': 'Megami', 'Light|Chaos': 'Avatar', 'Neutro|Law': 'Kishin', 'Neutro|Neutro': 'Deity',
+  'Neutro|Chaos': 'Fury', 'Dark|Law': 'Vile', 'Dark|Neutro': 'Fiend', 'Dark|Chaos': 'Tyrant'
+};
+const ALIGN_V = { Light: 1, Law: 1, Dark: -1, Chaos: -1 };
+const alignSide = (list, k) => { const s = list.reduce((a, x) => a + (ALIGN_V[x.d[k]] || 0), 0); return s >= 2 ? 2 : s <= -2 ? 0 : 1; };
+const tripleAlign = list => [TRIPLE_LD[alignSide(list, 'alignLD')], TRIPLE_LC[alignSide(list, 'alignLC')]];
 const FUSE_ACC = ['', 'outra sub-raça', 'outra sub-raça', 'outra sub-raça', 'mutação', 'mutação', 'sem herança', 'demônio aleatório', 'demônio aleatório'];
 const fuseKey = (a, b) => [a, b].sort().join('|');
 const strHash = s => { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); };
@@ -54,7 +68,9 @@ function fusePlanRule(list, ctx) {
   const rec = (ctx.recipes || []).find(r => (r.ingr || []).map(rFold).sort().join('|') === names);
   let err;
   if (rec) err = fuseRecipe(P, rec, ctx);
-  else if (list.length > 2) err = 'Três ou mais demônios só fundem por receita especial (o mestre cadastra).';
+  else if (list.length > 5) err = 'No máximo 5 demônios numa fusão.';
+  else if (list.length > 3) err = 'Quatro ou cinco demônios só fundem por receita especial (o mestre cadastra).';
+  else if (list.length === 3) err = fuseTriple(P, list, ctx);
   else err = fusePair(P, list, ctx);
   if (err) { P.err = err; return P; }
   if (ctx.charLevel != null && rNum(P.result.level) > ctx.charLevel && !ctx.gmOk) {
@@ -70,13 +86,30 @@ function fuseRecipe(P, rec, ctx) {
 function fusePair(P, list, ctx) {
   const [a, b] = list.map(x => x.d);
   const ea = a.sub === 'Element', eb = b.sub === 'Element', ba = a.sub === 'Bit', bb = b.sub === 'Bit';
-  if (ea && eb) return 'Dois Elementais não fundem entre si.';
+  if (ea && eb) return fuseMitama(P, a, b, ctx);
   if (ba && bb) return 'Dois Bits não se fundem.';
   if ((ea || eb) && (ba || bb)) return fuseBitElem(P, ba ? a : b, ctx);
   if (ba || bb) return fuseBit(P, list, ctx);
   if (ea || eb) return fuseShift(P, ea ? a : b, ea ? b : a, ctx);
   if (a.sub === b.sub) return fuseElemental(P, a.sub, ctx);
   return fuseNormal(P, a, b, list, ctx);
+}
+// Elemental + Elemental: a Mitama do par (dois iguais não fundem)
+function fuseMitama(P, a, b, ctx) {
+  const ka = elemKeyOf(a), kb = elemKeyOf(b); const m = mitamaOf(ka, kb); P.kind = 'mitama'; P.raceRes = 'Mitama';
+  if (!m) return 'Dois Elementais iguais não fundem.';
+  P.result = ctx.compendium.find(d => d.sub === 'Mitama' && rFold(d.name).includes(rFold(m)));
+  return P.result ? '' : `${a.name} + ${b.name} dá ${m} Mitama, que ainda não está no compêndio.`;
+}
+// tripla: a sub-raça sai da tabela tripla pela tendência somada; o resultado como na dupla (primeiro com nível ≥ média)
+function fuseTriple(P, list, ctx) {
+  if (list.some(x => FUSE_NO.includes(x.d.sub))) return 'Elementais, Mitamas e Bits não entram na fusão tripla.';
+  const [ld, lc] = tripleAlign(list); const rs = ctx.triple ? ctx.triple(ld, lc) : FUSE_TRIPLE_DEFAULT[ld + '|' + lc];
+  P.kind = 'triple'; P.raceRes = rs; P.align = [ld, lc];
+  if (!rs) return `Tendência ${ld}/${lc} não funde na tripla (tabela do mestre).`;
+  const L = fuseBySub(ctx.compendium, rs).filter(d => !list.some(x => rFold(x.d.name) === rFold(d.name)));
+  if (!L.length) return `A tripla ${ld}/${lc} dá ${rs}, mas não há demônio ${rs} no compêndio.`;
+  P.result = L.find(d => rNum(d.level) >= P.avg) || L[L.length - 1]; return '';
 }
 // Elemental + Bit: sempre outro Bit, o de nível mais próximo do Bit fundido (empate: o mais baixo)
 function fuseBitElem(P, bit, ctx) {

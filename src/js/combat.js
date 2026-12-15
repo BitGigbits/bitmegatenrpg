@@ -25,7 +25,8 @@ function cmbStats(x) {
     init: isChar ? d.init : attrMod(o.attrs?.AGI ?? 10), level: num(o.level, 1), skills: o.skills || []
   };
 }
-function cmbAdd(entry) { const st = cmbState(); st.list.push(Object.assign({ id: uid(), init: null, effects: [], buffs: { taru: 0, maka: 0, raku: 0, suku: 0 }, guard: false, side: 'ally' }, entry)); saveState(); }
+// seq: ordem de entrada no combate (os painéis da party seguem ela; a iniciativa só muda os turnos)
+function cmbAdd(entry) { const st = cmbState(); st.seq = num(st.seq) + 1; st.list.push(Object.assign({ id: uid(), seq: st.seq, init: null, effects: [], buffs: { taru: 0, maka: 0, raku: 0, suku: 0 }, guard: false, side: 'ally' }, entry)); saveState(); }
 
 SCREENS.combat = {
   render() {

@@ -60,5 +60,14 @@ check('faixa de iniciativa: um token por combatente, a vez marcada', await ev(`(
   ACT['cmb-next'](); const on2 = document.querySelector('.bt-init li.on'); return a && [...document.querySelectorAll('.bt-init li')].indexOf(on2) === cmbState().turn; })()`));
 check('a faixa tem altura limitada e rola sozinha', await ev(`(() => { const b = document.querySelector('.bt-init'); const sc = document.querySelector('.bt-scene');
   return b.getBoundingClientRect().height < sc.getBoundingClientRect().height && getComputedStyle(b).overflowY === 'auto'; })()`));
+check('a iniciativa não muda a ordem dos painéis da party', await ev(`(() => { const st = cmbState(); const al = () => btAllies(st).map(x => x.id).join();
+  const before = st.list.filter(x => x.side === 'ally').sort((p, q) => p.seq - q.seq).map(x => x.id).join();
+  st.list.filter(x => x.side === 'ally').forEach((x, i) => { x.init = i * 5; }); st.list.sort((p, q) => num(q.init) - num(p.init)); refresh();
+  const shown = [...document.querySelectorAll('.bt-pan:not(.empty) .bt-nm, .bt-pan:not(.empty) b')].length;
+  return al() === before && shown > 0; })()`));
+check('token só na faixa; a imagem no resto (sem token, a imagem)', await ev(`(() => { const st = cmbState(); const x = st.list.find(y => y.kind !== 'char');
+  const o = cmbStats(x).o; const oi = o.img, ot = o.token; o.img = 'data:image/png;base64,IMG'; o.token = 'data:image/png;base64,TOK';
+  const r1 = btImg(x).endsWith('IMG') && btTok(x).endsWith('TOK'); o.token = '';
+  const r2 = btTok(x).endsWith('IMG'); o.img = oi; o.token = ot; return r1 && r2; })()`));
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

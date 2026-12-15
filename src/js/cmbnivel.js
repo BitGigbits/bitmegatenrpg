@@ -79,7 +79,7 @@ function cmbCharSnap(c, lv, side) {
 function btInitStrip(st) {
   if (!st.list.length) return '';
   const cur = st.list[st.turn];
-  return `<ol class="bt-init" aria-label="Ordem de iniciativa">${st.list.map(x => { const img = btImg(x); const nm = cmbName(x, st);
+  return `<ol class="bt-init" aria-label="Ordem de iniciativa">${st.list.map(x => { const img = btTok(x); const nm = cmbName(x, st);
     return `<li class="${x === cur ? 'on' : ''} ${x.side === 'foe' ? 'foe' : 'ally'} ${btAlive(x) ? '' : 'dead'}" title="${esc(nm)}">
       ${img ? `<img src="${img}" alt="">` : `<span class="ini">${esc(nm.slice(0, 1))}</span>`}
       <b>${x.init == null ? '–' : Math.floor(x.init)}</b></li>`; }).join('')}</ol>`;

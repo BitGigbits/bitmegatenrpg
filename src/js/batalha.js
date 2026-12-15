@@ -20,7 +20,9 @@ function btGroups(st) {
 }
 function btTarget(st) { return st.list.find(x => x.id === UI.btT) || st.list.find(x => x.side === 'foe' && btAlive(x)) || null; }
 const btCur = () => { const st = cmbState(); return st.list[st.turn] || null; };
-const btImg = x => { const o = cmbStats(x).o; return x.kind === 'char' ? charTok(o) : o.token || demonImg(o); };
+// imagem da criatura/personagem na cena e nos painéis; o token só na faixa de iniciativa (sem token, a imagem)
+const btImg = x => { const o = cmbStats(x).o; return x.kind === 'char' ? charPic(o) : demonImg(o) || o.token || ''; };
+const btTok = x => { const o = cmbStats(x).o; return x.kind === 'char' ? charTok(o) : o.token || demonImg(o); };
 
 function btCount(g, tgt) {
   const p = btPerson();
@@ -55,9 +57,12 @@ function btMessage(st, cur) {
   const who = cur ? `<div class="bt-turn">▶ Vez de <b>${esc(cmbStats(cur).name)}</b>${cur.side === 'foe' ? ' (inimigo: o mestre age)' : ''}</div>` : '';
   return `<div class="bt-msg" aria-live="polite">${who}${last || '<div class="mut">Nenhum inimigo à vista. Adicione no painel abaixo.</div>'}</div>`;
 }
+// aliados na ordem em que entraram no combate, não na da iniciativa
+const btAllies = st => st.list.filter(x => x.side === 'ally').map((x, i) => [x, x.seq ?? 1e9 + i])
+  .sort((p, q) => p[1] - q[1]).map(p => p[0]);
 function battleView(st) {
   const cur = st.list[st.turn]; const tgt = btTarget(st); const G = btGroups(st); const env = btEnv(st);
-  const [a, b] = moonLabel(moonPhase()); const allies = st.list.filter(x => x.side === 'ally');
+  const [a, b] = moonLabel(moonPhase()); const allies = btAllies(st);
   const pans = Array.from({ length: Math.max(6, Math.ceil(allies.length / 3) * 3) }, (_, i) => btPanel(allies[i], cur, tgt)).join('');
   const cmd = [['bt-fight', 'FIGHT', 'Atacar ou usar habilidade'], ['bt-talk', 'TALK', 'Negociar (CAR contra CAR)'],
     ['bt-escape', 'ESCAPE', 'Tentar fugir (AGI)'], ['bt-auto', 'AUTO', 'Aliados atacam o alvo até a vez de um inimigo']];

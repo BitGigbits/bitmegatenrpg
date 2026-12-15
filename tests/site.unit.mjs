@@ -5,7 +5,7 @@ import os from 'os';
 import path from 'path';
 import vm from 'vm';
 import { makeChecker } from './lib/app.mjs';
-import { injectPack, readSitePack } from '../tools/site.mjs';
+import { injectPack, readSitePack, readPackFile } from '../tools/site.mjs';
 
 const { check, done } = makeChecker('COMP · site (Node)');
 const SRC = '<html><script id="mt-pack">const MT_PACK = null;</script><p>resto</p></html>';
@@ -28,6 +28,12 @@ check('dados do site: fichas e COMPs soltos são tirados mesmo se vierem no arqu
 fs.writeFileSync(f, JSON.stringify({ app: 'megaten-comp', v: 2, data: { chars: [] } }));
 threw = false; try { readSitePack(f); } catch { threw = true; }
 check('backup completo no lugar dos dados do site: recusa (traria as fichas)', threw);
+fs.writeFileSync(f, JSON.stringify({ ...pack, chars: [{ name: 'Ana' }] }));
+const bare = readPackFile(f);
+check('publicar/pacote.json já pronto (como o publicar.mjs grava) também é aceito, sem fichas', bare.id === 'p1' && !('chars' in bare));
+fs.writeFileSync(f, JSON.stringify({ app: 'megaten-comp', v: 2, data: { chars: [] } }));
+threw = false; try { readPackFile(f); } catch { threw = true; }
+check('pacote pronto: backup completo também é recusado', threw);
 fs.rmSync(tmp, { recursive: true, force: true });
 
 process.exitCode = done() ? 1 : 0;

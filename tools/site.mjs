@@ -27,11 +27,20 @@ export function readSitePack(file) {
   return pack;
 }
 
+// publicar/pacote.json: o pacote já pronto (como o publicar.mjs grava) ou o arquivo baixado inteiro { app, site, pack }
+export function readPackFile(file) {
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (j && j.site && j.pack) return readSitePack(file);
+  if (!j || typeof j !== 'object' || !j.id || !Array.isArray(j.compendium)) throw new Error(`${file} não é um pacote de dados do site.`);
+  const pack = { ...j }; delete pack.chars; delete pack.looseComps;
+  return pack;
+}
+
 function main() {
   if (!fs.existsSync(HTML)) { console.error('Rode "node build.mjs" antes.'); process.exit(1); }
   let html = fs.readFileSync(HTML, 'utf8'); let note = 'sem dados do mestre (publicar/pacote.json não existe)';
   if (fs.existsSync(PACK)) {
-    const pack = readSitePack(PACK); html = injectPack(html, pack);
+    const pack = readPackFile(PACK); html = injectPack(html, pack);
     note = `com os dados do mestre de ${new Date(pack.t).toLocaleString('pt-BR')} (${(pack.compendium || []).length} no compêndio)`;
   }
   fs.mkdirSync(OUT, { recursive: true });

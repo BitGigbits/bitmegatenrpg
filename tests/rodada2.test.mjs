@@ -116,6 +116,16 @@ check('usuários: um clique só seleciona (APAGAR fica à mão); dois cliques r�
   const stay = UI.screen === 'home' && S.activeId === a.id && !!document.querySelector('#screen [data-act=char-del]') && pick().classList.contains('on');
   pick().click(); const open = UI.screen === 'status'; S.chars = S.chars.filter(x => x !== a); S.activeId = S.chars[0].id; saveState(); return stay && open; })()`));
 
+// ═══ jogador (sem modo mestre) carrega backup completo: só as fichas, o livro fica ═══
+check('jogador: backup completo traz as fichas (restaura a de mesmo id) sem trocar o compêndio', await ev(`(() => { sessionStorage.removeItem('mt-master');
+  const a = activeChar(); const nComp = S.compendium.length; const n = S.chars.length; const bk = deep(S); const old = bk.chars.find(x => x.id === a.id); old.name = 'Do Backup';
+  const extra = newChar(); extra.name = 'Nova'; bk.chars.push(extra); bk.compendium = [];
+  importPlayerBackup(bk); const asked = /ficha\\(s\\) deste backup/.test(document.getElementById('modal-root').textContent); document.querySelector('[data-act=confirm-yes]').click();
+  const restored = S.chars.find(x => x.id === a.id).name === 'Do Backup';
+  const res = asked && S.chars.length === n + 1 && restored && S.compendium.length === nComp && !isMaster();
+  S.chars = S.chars.filter(x => x.id !== extra.id); S.chars.find(x => x.id === a.id).name = a.name; S.activeId = a.id; saveState(); return res; })()`));
+await asMaster(true);
+
 // ═══ Di e Dia ═══
 check('Di é tier 1 e Dia tier 2', await ev(`findSkill('Di').tier === 1 && findSkill('Dia').tier === 2`));
 

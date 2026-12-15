@@ -54,7 +54,7 @@ function backupHTML() {
         <p class="small">Tudo fica salvo neste navegador, preso a este arquivo. Para trocar de computador ou de navegador, baixe um backup e carregue do outro lado.</p>
         <div class="row"><button class="btn big grn" data-act="sys-export">BAIXAR BACKUP (.json)</button>
           <label class="btn big" style="display:inline-block">CARREGAR BACKUP<input type="file" accept=".json,application/json" data-act-change="sys-import" hidden></label></div>
-        <p class="tiny dim">Backup completo (substitui tudo, inclusive o banco do mestre): só no modo mestre. Fichas, demônios e livro avulsos: qualquer um carrega.</p></div>`;
+        <p class="tiny dim">Qualquer um baixa e carrega. No modo mestre, carregar substitui tudo; sem ele, entram só as fichas do backup (o livro e o compêndio continuam os do mestre).</p></div>`;
 }
 // ── HTML para os jogadores: cópia deste arquivo com os dados do mestre dentro (livro editado, compêndio, fusão, senha e, se quiser, as fichas) ──
 // O arquivo é guardado como estava ao abrir (antes de qualquer tela), e os dados entram no script de id mt-pack (index.html).
@@ -148,7 +148,7 @@ ACT['sys-import'] = el => {
     if (Array.isArray(j.demons)) { importDemons(j.demons); return; }
     if (j.book && typeof j.book === 'object') { importBook(j.book); return; }
     if (!j.data || !Array.isArray(j.data.chars)) { toast('Backup sem personagens.', 'bad'); return; }
-    if (!isMaster()) { toast('Backup completo substitui o banco do mestre: entre no modo mestre primeiro.', 'bad'); return; }
+    if (!isMaster()) { importPlayerBackup(j.data); return; }
     askConfirm(`Substituir tudo o que está neste COMP pelo backup (${j.data.chars.length} personagem(ns))?`, 'SUBSTITUIR', () => {
       const keepHash = S.settings.masterHash, keepKdf = S.settings.masterKdf || null;
       S = Object.assign(freshState(), j.data);
@@ -176,6 +176,24 @@ function importChars(list) {
   if (!ok.length) { toast('Nenhuma ficha no arquivo.', 'bad'); return; }
   ok.forEach(raw => { const c = normalizeChar(deep(raw)); if (S.chars.some(x => x.id === c.id)) c.id = uid(); if (c.comp && (S.chars.some(x => x.comp?.id === c.comp.id) || S.looseComps.some(p => p.id === c.comp.id))) c.comp.id = uid(); c.demons.forEach(d => { normalizeDemon(d); if (findDemon(d.id)) d.id = uid(); }); S.chars.push(c); S.activeId = c.id; });
   saveState(true); toast(ok.length === 1 ? `${S.chars[S.chars.length - 1].name} importado.` : `${ok.length} fichas importadas.`, 'ok'); renderAll();
+}
+// jogador carregando um backup completo (ex.: trocou de celular): só as fichas e os COMPs soltos entram; livro, compêndio e senha
+// continuam os do mestre. Ficha com o mesmo id é trocada pela do backup (é uma restauração, não uma cópia).
+function importPlayerBackup(data) {
+  const list = (data.chars || []).filter(x => x && typeof x === 'object' && !Array.isArray(x));
+  if (!list.length) { toast('Backup sem personagens.', 'bad'); return; }
+  const same = list.filter(x => S.chars.some(c => c.id === x.id)).length;
+  const msg = `Carregar ${list.length} ficha(s) deste backup?${same ? ` ${same} que já existe(m) aqui volta(m) a ser como no backup.` : ''}`
+    + ' O livro e o compêndio continuam os do mestre.';
+  askConfirm(msg, 'CARREGAR', () => {
+    list.forEach(raw => {
+      const c = normalizeChar(deep(raw)); c.demons.forEach(normalizeDemon);
+      const i = S.chars.findIndex(x => x.id === c.id); if (i >= 0) S.chars[i] = c; else S.chars.push(c);
+    });
+    const known = id => S.looseComps.some(y => y.id === id) || S.chars.some(c => c.comp?.id === id);
+    (data.looseComps || []).forEach(x => { if (x && !known(x.id)) S.looseComps.push(normalizeCompDev(deep(x))); });
+    S.activeId = list[0].id; saveState(true); toast(`${list.length} ficha(s) carregada(s) do backup.`, 'ok'); renderAll();
+  }, false);
 }
 function importDemons(list) {
   const c = activeChar(); if (!c) { toast('Escolha um personagem para receber os demônios.', 'bad'); return; }

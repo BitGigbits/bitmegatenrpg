@@ -66,6 +66,8 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
     return r.result.result.value;
   };
   await send('Runtime.enable');
+  // downloads dos testes (backup, pacote, ficha) vão para a pasta temporária do perfil, não para Downloads do usuário
+  await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(prof, 'downloads') });
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Page.navigate', { url: pathToFileURL(file).href });

@@ -222,24 +222,48 @@ function lvSuggestAff(c) {
   ok.sort((a, b) => (use[b] || 0) - (use[a] || 0) || num(c.aff[b].v) - num(c.aff[a].v));
   return ok[0] || '';
 }
-ACT['lv-auto'] = () => {
-  const c = activeChar(), z = UI.lv; const G = levelGains(c.level + 1);
+const lvBlank = c => ({ chosen: [], random: [], hp: null, mp: null, growth: num(c.growth), per: ['', '', ''], aff: '', vant: '', arch: '', muts: [] });
+// sugestões do AUTOMÁTICO para a próxima subida; noAsk: só vantagens que não pedem escolha (subida sem janela)
+function lvAutoFill(c, z, noAsk = false) {
+  const G = levelGains(c.level + 1);
   z.chosen = lvSuggestAttrs(c);
   diceGroup('Atributos aleatórios (2d8)'); z.random = rollDice(2, 8).map(i => ATTR_KEYS[i - 1]);
   lvRollHp(c, z);
   if (G.per) z.per = lvSuggestPer(c);
   if (G.aff) z.aff = lvSuggestAff(c);
-  if (G.vant && !z.vant) { const A = archetypeOf(c); z.vant = (A.vantagens.find(v => !c.vantagens.includes(v.name)) || {}).name || ''; }
+  if (G.vant && !z.vant) {
+    const A = archetypeOf(c); const ok = v => !c.vantagens.includes(v.name) && !(noAsk && vantNeedsChoice(v.name));
+    z.vant = (A.vantagens.find(ok) || {}).name || '';
+  }
   if (lvBlessDue(c, c.level + 1) && !z.muts.length) z.muts = [mutRoll(c, { noSix: true })];
   z.muts.forEach(m => mutAutoChoose(c, m));
-  renderLevelModal();
-};
+}
+ACT['lv-auto'] = () => { lvAutoFill(activeChar(), UI.lv); renderLevelModal(); };
+// sobe a ficha até o nível pedido sem janelas, com as escolhas do AUTOMÁTICO (a EXP não muda)
+function charAutoLevel(c, target) {
+  const to = clamp(num(target), 1, LEVEL_CAP); let n = 0;
+  diceQuiet(() => { while (c.level < to) { const z = lvBlank(c); lvAutoFill(c, z, true); lvCommit(c, z, true); n++; } });
+  return n;
+}
 ACT['lv-ok'] = () => {
-  const c = activeChar(), z = UI.lv; const need = expToNext(c.level); const G = levelGains(c.level + 1);
+  const c = activeChar(), z = UI.lv; const G = levelGains(c.level + 1);
   if (G.per && lvPerCheck(c, z.per).errs.length) return;
+  const { per, blessTxt, linNotes, oldArch, vantAsk } = lvCommit(c, z);
+  closeModal(); saveState();
+  const extra = [per.length && `perícias +${per.join(', +')}`, G.aff && z.aff && `afinidade ${z.aff} +1`, G.vant && z.vant && `vantagem ${z.vant}`, G.arch && z.arch && `arquétipo ${oldArch} → ${z.arch}`, G.pct && '+10% HP/MP', ...blessTxt, ...linNotes].filter(Boolean);
+  logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(c.name)} chegou ao nível ${L_n(c.level)}: +1 ${[...z.chosen, ...z.random].join(', +1 ')}; HP +${z.hp.total}, MP +${z.mp.total}${extra.length ? '; ' + esc(extra.join('; ')) : ''}.`);
+  refresh();
+  if (vantAsk) { vantChooseApply(c, vantAsk); return; }
+  // EXP para mais um nível: abre o próximo em seguida
+  if (c.exp >= expToNext(c.level) && c.level < LEVEL_CAP) { toast(`${c.name} subiu para o nível ${c.level} e já tem EXP para o ${c.level + 1}.`, 'ok'); ACT.levelup(); }
+  else toast(`${c.name} subiu para o nível ${c.level}!`, 'ok');
+};
+// aplica uma subida já escolhida (z) na ficha; auto: sem gastar EXP
+function lvCommit(c, z, auto = false) {
+  const need = expToNext(c.level); const G = levelGains(c.level + 1);
   const linBefore = lineageBeforeLevel(c);
   [...z.chosen, ...z.random].forEach(k => { c.attrs[k] = Math.min(ATTR_MAX, num(c.attrs[k]) + 1); });
-  c.level += 1; c.exp = Math.max(0, c.exp - need);
+  c.level += 1; if (!auto) c.exp = Math.max(0, c.exp - need);
   c.hp.max += z.hp.total; c.hp.cur += z.hp.total; c.mp.max += z.mp.total; c.mp.cur += z.mp.total;
   if (G.pct) { const hb = Math.round(c.hp.max * 0.1), mb = Math.round(c.mp.max * 0.1); c.hp.max += hb; c.hp.cur += hb; c.mp.max += mb; c.mp.cur += mb; }
   // Bênção de Elysium feita dentro da subida ("at" = nível em que o HP/MP dela entrou, para o validador)
@@ -254,16 +278,9 @@ ACT['lv-ok'] = () => {
   // o crescimento de HP/MP é o da criação; só muda junto com o arquétipo
   const oldArch = c.archetype; if (G.arch && z.arch) { c.archetype = z.arch; c.growth = num(z.growth); c.bonusChoice = null; }
   const linNotes = lineageOnLevel(c, linBefore);
-  c.history.push({ t: Date.now(), level: c.level, chosen: z.chosen, random: z.random, hp: z.hp.total, mp: z.mp.total, per, aff: G.aff ? z.aff : undefined, vant: G.vant ? z.vant : undefined, arch: G.arch && z.arch ? z.arch : undefined });
-  closeModal(); saveState();
-  const extra = [per.length && `perícias +${per.join(', +')}`, G.aff && z.aff && `afinidade ${z.aff} +1`, G.vant && z.vant && `vantagem ${z.vant}`, G.arch && z.arch && `arquétipo ${oldArch} → ${z.arch}`, G.pct && '+10% HP/MP', ...blessTxt, ...linNotes].filter(Boolean);
-  logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(c.name)} chegou ao nível ${L_n(c.level)}: +1 ${[...z.chosen, ...z.random].join(', +1 ')}; HP +${z.hp.total}, MP +${z.mp.total}${extra.length ? '; ' + esc(extra.join('; ')) : ''}.`);
-  refresh();
-  if (vantAsk) { vantChooseApply(c, vantAsk); return; }
-  // EXP para mais um nível: abre o próximo em seguida
-  if (c.exp >= expToNext(c.level) && c.level < LEVEL_CAP) { toast(`${c.name} subiu para o nível ${c.level} e já tem EXP para o ${c.level + 1}.`, 'ok'); ACT.levelup(); }
-  else toast(`${c.name} subiu para o nível ${c.level}!`, 'ok');
-};
+  c.history.push({ t: Date.now(), level: c.level, chosen: z.chosen, random: z.random, hp: z.hp.total, mp: z.mp.total, per, aff: G.aff ? z.aff : undefined, vant: G.vant ? z.vant : undefined, arch: G.arch && z.arch ? z.arch : undefined, auto: auto || undefined });
+  return { G, per, blessTxt, linNotes, oldArch, vantAsk };
+}
 
 // ═══ Validador de ficha: confere a ficha com as regras, caso a caso por linhagem e arquétipo ═══
 // Só roda quando o jogador clica. Compara os atributos com o que foi tirado na criação (c.creation) somado às subidas de nível (c.history).

@@ -23,10 +23,9 @@ const btCur = () => { const st = cmbState(); return st.list[st.turn] || null; };
 const btImg = x => { const o = cmbStats(x).o; return x.kind === 'char' ? charTok(o) : o.token || demonImg(o); };
 
 function btCount(g, tgt) {
-  if (g.list.length < 2) return '';
   const p = btPerson();
   return `<div class="bt-count">${g.list.map(y => `<button class="bt-p ${btAlive(y) ? '' : 'dead'} ${y === tgt ? 'on' : ''}" data-act="bt-target"
-    data-arg="${esc(y.id)}" title="${esc(cmbStats(y).name)}" aria-label="Alvo: ${esc(cmbStats(y).name)}">${p ? `<img src="${p}" alt="">` : '☗'}
+    data-arg="${esc(y.id)}" title="${esc(cmbName(y))}" aria-label="Alvo: ${esc(cmbName(y))}">${p ? `<img src="${p}" alt="">` : '☗'}
       </button>`).join('')}</div>`;
 }
 function btFoe(g, i, n, tgt) {
@@ -47,7 +46,8 @@ function btPanel(x, cur, tgt) {
   if (!x) return '<div class="bt-pan empty">VAZIO</div>';
   const s = cmbStats(x); const hp = num(s.hp.cur); const p = btPerson(); const img = btImg(x);
   return `<button class="bt-pan ${x === cur ? 'cur' : ''} ${x === tgt ? 'tgt' : ''} ${hp <= 0 ? 'down' : ''}" data-act="bt-target" data-arg="${esc(x.id)}">
-    <span class="bt-pnm">${esc(s.name)}</span><span class="bt-pic">${img ? `<img src="${img}" alt="">` : p ? `<img src="${p}" alt="">` : ''}</span>
+    <span class="bt-pnm">${esc(s.name)}</span><span class="bt-pic">
+    ${img ? `<img src="${img}" alt="">` : p ? `<img class="bt-pp" src="${p}" alt="">` : ''}</span>
     <span class="bt-bars">${btBar('hp', hp, num(s.hp.max))}${num(s.mp.max) ? btBar('mp', num(s.mp.cur), num(s.mp.max)) : ''}</span></button>`;
 }
 function btMessage(st, cur) {
@@ -65,7 +65,7 @@ function battleView(st) {
     <div class="bt-scene ${bgSceneStyle(env) ? 'env-custom' : 'env-' + env}"
       style="--n:${Math.max(1, G.length)};${esc(bgSceneStyle(env))}"><div class="bt-far"></div><div class="bt-wall l"></div>
       <div class="bt-wall r"></div><div class="bt-floor"></div>
-      <div class="bt-moon" title="Fase real da lua hoje"><span>${a}<br>${b}</span><canvas id="bt-moon"></canvas></div>
+      ${btInitStrip(st)}<div class="bt-moon" title="Fase real da lua hoje"><span>${a}<br>${b}</span><canvas id="bt-moon"></canvas></div>
       <label class="bt-env"><span class="sr">Ambiente</span>
         <select data-act-change="bt-env" aria-label="Ambiente">${BT_ENVS.map(([k, n]) => opt(k, env, n)).join('')}
           ${bgOptions(env)}</select></label>
@@ -74,10 +74,10 @@ function battleView(st) {
         ${cur ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>
     ${btMessage(st, cur)}
     <div class="bt-party">${pans}</div>
-    ${tgt ? `<p class="tiny dim bt-tgt">Alvo: <b class="ye">${esc(cmbStats(tgt).name)}
+    ${tgt ? `<p class="tiny dim bt-tgt">Alvo: <b class="ye">${esc(cmbName(tgt))}
       </b> · toque num inimigo, numa pessoinha ou num painel para trocar.</p>` : ''}</div>`;
 }
-SCREENS.combat.after = () => { const cv = document.getElementById('bt-moon'); if (cv) drawMoon(cv, moonPhase()); };
+SCREENS.combat.after = () => { const cv = document.getElementById('bt-moon'); if (cv) drawMoon(cv, moonPhase()); btInitScroll(); cmbFilter(); };
 
 ACT['bt-target'] = el => { UI.btT = el.dataset.arg; refresh(); };
 ACT['bt-env'] = el => { cmbState().env = el.value; saveState(); refresh(); };

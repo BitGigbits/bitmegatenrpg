@@ -32,13 +32,15 @@ function elemOfSub(s) {
 function elemShift(k, s) { const v = fuseDb().shift?.[k + '|' + s]; return v ? num(v) : (strHash(k + s) % 2 ? 1 : -1); }
 // fusão tripla: tendência somada (Light/Dark × Law/Chaos) → sub-raça; '' = não funde
 function fuseTripleOf(ld, lc) { const v = fuseDb().triple?.[ld + '|' + lc]; return v !== undefined ? v : FUSE_TRIPLE_DEFAULT[ld + '|' + lc]; }
-const compBySub = s => fuseBySub(S.compendium, s);
+// cópias de nível do mestre (copyOf) não entram em fusão
+const fuseComp = () => S.compendium.filter(d => !d.copyOf);
+const compBySub = s => fuseBySub(fuseComp(), s);
 const fuseCompOk = d => num(d.fusePrice) > 0;
 
 // plano de uma fusão com os dados deste COMP (regra em rules/fusion.js)
 function fusePlan(list, c, { gmOk = false, free = isMaster() } = {}) {
   return fusePlanRule(list, {
-    compendium: S.compendium, recipes: fuseDb().recipes || [], chart: fuseChart, elemOf: elemOfSub, shift: elemShift, triple: fuseTripleOf,
+    compendium: fuseComp(), recipes: fuseDb().recipes || [], chart: fuseChart, elemOf: elemOfSub, shift: elemShift, triple: fuseTripleOf,
     charLevel: c ? c.level : null, gmOk, free
   });
 }
@@ -195,7 +197,7 @@ function fuseView() {
   const recRows = recs.filter(x => !z.rq || fold((x.P.pool || [x.P.result]).map(d => d.name + ' ' + d.sub).join(' ')).includes(fold(z.rq))).slice(0, 40).map(x => `<tr class="${x.P.ok ? '' : 'mut'}">
       <td>${x.list.map(i => `${esc(i.d.name)}${i.src === 'reg' ? ' <span class="tiny ye">COMP</span>' : i.src === 'comp' ? ' <span class="tiny pk">M</span>' : ''}`).join(' + ')}</td><td>→ <b class="${x.P.ok ? 'lg' : ''}">${x.P.kind === 'bit' ? 'raça aleatória' : esc(x.P.result.name)}</b> <span class="tiny dim">${x.P.kind === 'bit' ? '' : esc(x.P.result.sub) + ' '}Nv ${x.P.result.level}</span>${x.P.kind === 'bit' ? ' <span class="tag ye">BIT</span>' : ''}${x.P.kind === 'recipe' ? ' <span class="tag pk">RECEITA</span>' : ''}${x.P.price ? ` <span class="tiny ye">${fmt(x.P.price)} ћ</span>` : ''}</td>
       <td class="nowrap">${x.P.ok ? `<button class="btn ghost" data-act="fu-pick" data-arg="${esc(x.list.map(i => i.src + '|' + i.d.id).join(','))}">ESCOLHER</button>` : '<span class="tiny rd">acima do nível</span>'}</td></tr>`).join('');
-  const wantSel = `<select data-act-change="fu-want" aria-label="Demônio desejado"><option value="">— qualquer —</option>${S.compendium.slice().sort((a, b) => a.name.localeCompare(b.name)).map(d => opt(d.id, z.want, `${d.name} (${d.sub} Nv ${d.level})`)).join('')}</select>`;
+  const wantSel = `<select data-act-change="fu-want" aria-label="Demônio desejado"><option value="">— qualquer —</option>${fuseComp().sort((a, b) => a.name.localeCompare(b.name)).map(d => opt(d.id, z.want, `${d.name} (${d.sub} Nv ${d.level})`)).join('')}</select>`;
   const recipes = (fuseDb().recipes || []).map(r => `<li class="small">${(r.ingr || []).map(esc).join(' + ')} → <b class="pk">${esc(r.result)}</b></li>`).join('');
   const mido = fuseAsset('mido');
   const say = !list.length ? 'Bem-vindo à Catedral das Sombras. Traga-me dois demônios e eu os unirei num novo ser.'
@@ -232,7 +234,7 @@ function fuseCompList(q) {
 function fuseRecs(c, z) {
   const M = isMaster(); const app = hasCompendiumApp(c);
   const reg = z.withReg && app ? c.comp.reg.map(r => { const b = S.compendium.find(d => d.id === r.id); return b && (M || fuseCompOk(b)) ? { src: 'reg', d: fuseAt(b, r.lv), base: b } : null; }).filter(Boolean) : [];
-  const all = M && z.withComp ? S.compendium.filter(d => !reg.some(x => x.d.id === d.id)).map(d => ({ src: 'comp', d })) : [];
+  const all = M && z.withComp ? fuseComp().filter(d => !reg.some(x => x.d.id === d.id)).map(d => ({ src: 'comp', d })) : [];
   const src = c.demons.map(d => ({ src: 'party', d })).concat(reg, all);
   const out = [];
   for (let i = 0; i < src.length; i++) for (let j = i + 1; j < src.length; j++) {
@@ -318,7 +320,7 @@ function fuseDo(c) {
   const g = diceGroup('Catedral das Sombras · acidente (1d100: 5 ou menos)'); const r = die(100); g.note = r <= 5 ? 'ACIDENTE!' : 'fusão normal';
   if (r <= 5) {
     const g2 = diceGroup('Acidente de fusão (1d8)'); acc = die(8); g2.note = FUSE_ACC[acc];
-    const near = (span, okLv) => S.compendium.filter(d => d.id !== P.result.id && d.sub !== 'Bit' && Math.abs(num(d.level) - num(P.result.level)) <= span && okLv(d));
+    const near = (span, okLv) => fuseComp().filter(d => d.id !== P.result.id && d.sub !== 'Bit' && Math.abs(num(d.level) - num(P.result.level)) <= span && okLv(d));
     if (acc <= 3) { const pool = near(3, d => d.sub !== P.result.sub && !FUSE_NO.includes(d.sub) && (num(d.level) <= c.level || gmOk)); if (pool.length) reg = pool[rnd(pool.length) - 1]; }
     else if (acc <= 5) mutate = true;
     else if (acc === 6) inherit = false;

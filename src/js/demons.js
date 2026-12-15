@@ -226,8 +226,14 @@ ACT['dm-skill-browse'] = el => { if (!scopeDemon(el.dataset.arg)) return; UI.add
 ACT['dm-skill-custom'] = el => { if (!scopeDemon(el.dataset.arg)) return; openSkillEditor(el.dataset.arg); };
 // retrato: arquivo (reduzido para caber no armazenamento) ou link
 // square: corta o centro num quadrado (tokens)
+// GIF fica como veio (redesenhar tiraria a animação); acima do limite, melhor usar um link
+const GIF_MAX = 2 * 1024 * 1024;
 function resizeImage(file, maxH, cb, square = false) {
   const rd = new FileReader();
+  if (file.type === 'image/gif') {
+    if (file.size > GIF_MAX) { toast(`GIF grande demais (${(file.size / 1048576).toFixed(1)} MB; máximo 2 MB). Use um link do GIF.`, 'bad'); return; }
+    rd.onload = () => cb(rd.result); rd.readAsDataURL(file); return;
+  }
   rd.onload = () => {
     const im = new Image();
     im.onload = () => {
@@ -412,17 +418,35 @@ ACT['dlv-hpmp'] = () => {
 };
 ACT['dlv-ok'] = () => {
   const z = UI.dlv, d = findDemon(z.id); const hp = num(document.getElementById('dlv-hp').value), mp = num(document.getElementById('dlv-mp').value);
+  const { mutTxt, learned, evolving } = dlvApply(d, z, hp, mp);
+  closeModal(); lineageDemonLevel(d); saveState();
+  logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(d.name)} → Nv ${L_n(d.level)}: +1 ${[...z.random, z.pick].join(', +1 ')}.${mutTxt.length ? ' Mutação ' + esc(mutTxt.join(' / ')) + '.' : ''}${learned.length ? ' Aprende: ' + L_c(learned.join(', ')) + '.' : ''}${d.level === num(d.lvMax) ? ' Aprendeu a última habilidade (continua subindo até o Nv ' + LEVEL_CAP + ').' : ''}${evolving ? ' ' + L_ok('EVOLUÇÃO!') + ' O mestre define em qual demônio ele evolui.' : ''}`);
+  if (evolving) toast(`${d.name} evolui agora (mutação 6): o mestre define em qual demônio.`, 'ok');
+  refresh();
+};
+// aplica uma subida já escolhida (z: 3 aleatórios + 1 escolhido + mutações) com o HP/MP dado
+function dlvApply(d, z, hp, mp) {
   [...z.random, z.pick].forEach(k => { d.attrs[k] = Math.min(ATTR_MAX, num(d.attrs[k]) + 1); });
   d.level = Math.min(LEVEL_CAP, num(d.level, 1) + 1); d.hp.max += hp; d.hp.cur += hp; d.mp.max += mp; d.mp.cur += mp;
   const evolving = num(d.evolveAt) === d.level; // mutação 6 de 2 níveis atrás
   const mutTxt = z.muts.map(m => `${m.r} (${mutApply(d, m)})`);
   d.history.push({ t: Date.now(), level: d.level, attrs: [...z.random, z.pick], hp, mp, mut: z.muts.map(m => m.r), mutData: z.muts.map(m => ({ r: m.r, hp: m.hp, mp: m.mp, attrs: m.r === 2 ? m.attrs : undefined, aff: m.aff, skill: m.skillBase, from: m.fromName, to: m.toName })) });
   const learned = d.skills.filter(s => num(s.learn) === d.level).map(s => s.name);
-  closeModal(); lineageDemonLevel(d); saveState();
-  logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(d.name)} → Nv ${L_n(d.level)}: +1 ${[...z.random, z.pick].join(', +1 ')}.${mutTxt.length ? ' Mutação ' + esc(mutTxt.join(' / ')) + '.' : ''}${learned.length ? ' Aprende: ' + L_c(learned.join(', ')) + '.' : ''}${d.level === num(d.lvMax) ? ' Aprendeu a última habilidade (continua subindo até o Nv ' + LEVEL_CAP + ').' : ''}${evolving ? ' ' + L_ok('EVOLUÇÃO!') + ' O mestre define em qual demônio ele evolui.' : ''}`);
-  if (evolving) toast(`${d.name} evolui agora (mutação 6): o mestre define em qual demônio.`, 'ok');
-  refresh();
-};
+  return { mutTxt, learned, evolving };
+}
+// sobe o demônio até o nível pedido sem janelas: 3d8 aleatórios, o maior atributo como escolha, HP/MP pela raça,
+// mutações com as escolhas do AUTOMÁTICO (sem a 6, que é evolução e fica para o mestre). Devolve quantos níveis subiu.
+function demonAutoLevel(d, target) {
+  const to = clamp(num(target), 1, LEVEL_CAP); let n = 0; const ri = raceInfo(d.sub);
+  const grow = f => Math.max(1, rollDamage(d, f, 'Crescimento', { heal: true, quiet: true }).total);
+  diceQuiet(() => { while (num(d.level, 1) < to) {
+    const z = { random: rollDice(3, 8).map(i => ATTR_KEYS[i - 1]), muts: [] };
+    z.pick = ATTR_KEYS.filter(k => num(d.attrs[k]) < ATTR_MAX).sort((a, b) => num(d.attrs[b]) - num(d.attrs[a]))[0] || 'VIT';
+    for (let i = 0; i < dlvMutN(z); i++) { const m = mutRoll(d, { noSix: true }); mutAutoChoose(d, m); z.muts.push(m); }
+    dlvApply(d, z, grow(ri?.hp || '1d10 + VIT'), grow(ri?.mp || '1d10 + MAG')); n++;
+  } });
+  return n;
+}
 
 // ═══ Validar demônio: parte do registro do compêndio, refaz as subidas guardadas no histórico e compara ═══
 const skBase = s => fold(String(s.baseName || s.name || s).replace(/\s*\+\d+$/, ''));

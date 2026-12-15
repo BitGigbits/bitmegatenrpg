@@ -10,7 +10,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'MegaTen_System.html');
 
-const jsOrder = ['rules/costs.js', 'rules/effects.js', 'rules/fusion.js', 'data.js', 'core.js', 'ui.js', 'store.js', 'dicefx.js', 'sheet.js', 'print.js', 'levelup.js', 'vantagens.js', 'lineage.js', 'wizard.js', 'demons.js', 'skills.js', 'dice.js', 'combat.js', 'batbg.js', 'batalha.js', 'gm.js', 'fusion.js', 'fuseanim.js', 'fusechart.js', 'mantras.js', 'gerador.js', 'troca.js', 'npcs.js', 'mobile.js', 'radio.js', 'book.js', 'inicio.js', 'system.js', 'app.js'];
+const jsOrder = ['rules/costs.js', 'rules/effects.js', 'rules/fusion.js', 'data.js', 'core.js', 'ui.js', 'store.js', 'dicefx.js', 'sheet.js', 'print.js', 'levelup.js', 'vantagens.js', 'lineage.js', 'wizard.js', 'demons.js', 'skills.js', 'dice.js', 'combat.js', 'batbg.js', 'batalha.js', 'cmbnivel.js', 'gm.js', 'fusion.js', 'fuseanim.js', 'fusechart.js', 'mantras.js', 'gerador.js', 'troca.js', 'npcs.js', 'mobile.js', 'radio.js', 'book.js', 'inicio.js', 'system.js', 'app.js'];
 
 const read = p => fs.readFileSync(path.join(SRC, p), 'utf8');
 const font = (name, file) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(SRC, 'fonts', file)).toString('base64')}) format('woff2');font-display:block;}`;

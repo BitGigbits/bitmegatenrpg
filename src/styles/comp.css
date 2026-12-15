@@ -1006,3 +1006,48 @@ tr.stored td { opacity: .6; }
 .bt-nm { font-size: 13px; background: rgba(0,0,0,.45); padding: 0 4px; }
 .bt-p { width: 28px; height: 27px; }
 @media (max-width: 760px) { .bt-party { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ===== animação da fusão ===== */
+.fanim { position: fixed; inset: 0; z-index: 9000; background: rgba(0, 0, 0, .9); display: flex; align-items: center; justify-content: center;
+  padding: 12px; animation: fa-in .3s ease-out; }
+.fanim .fa-box { width: min(560px, 94vw); }
+.fanim .fa-stage { position: relative; }
+.fanim .cat-res { display: none; }
+.fanim.glow .cat-tube img, .fanim.glow .cat-fig img { animation: fa-glow .7s ease-in-out infinite alternate; }
+.fanim.pull .cat-tube img, .fanim.pull .cat-fig img { animation: fa-pull .9s ease-in forwards; }
+.fanim.pull .cat-tube .nm, .fanim.pull .cat-fig .nm { transition: opacity .4s; opacity: 0; }
+.fanim.pull .cat-holo { animation: fa-core .9s ease-in forwards; }
+.fanim .fa-stage::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at 50% 62%, #fff 0, #bfe8ff 30%, rgba(120,200,255,0) 75%); }
+.fanim.acc .fa-stage::after { background: radial-gradient(circle at 50% 62%, #fff 0, #ff8a8a 30%, rgba(255,40,40,0) 75%); }
+.fanim.flash .fa-stage::after { animation: fa-flash .9s ease-out forwards; }
+.fanim.acc.flash .fa-stage { animation: fa-shake .45s linear 2; }
+.fanim .fa-res { position: absolute; left: 50%; top: 66%; width: 34%; height: 52%; transform: translate(-50%, -80%); display: flex;
+  align-items: flex-end; justify-content: center; pointer-events: none; opacity: 0; }
+.fanim .fa-res img { max-width: 100%; max-height: 100%; object-fit: contain; filter: drop-shadow(0 0 10px rgba(140,220,255,.95)); }
+.fanim.acc .fa-res img { filter: drop-shadow(0 0 10px rgba(255,90,90,.95)); }
+.fanim .fa-res span { font-family: var(--px); font-size: 48px; color: #dff6ff; text-shadow: 0 0 10px #6cf; }
+.fanim.born .fa-res { animation: fa-born 1s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.fanim.born .cat-holo { opacity: 0; }
+.fanim .fa-cap { text-align: center; margin-top: 10px; opacity: 0; }
+.fanim.born .fa-cap { animation: fa-in .5s ease-out .5s forwards; }
+.fanim .fa-t { font-family: var(--px); font-size: 14px; color: #9fe2ff; text-shadow: 0 0 8px rgba(80,190,255,.9); letter-spacing: 2px; }
+.fanim.acc .fa-t { color: #ff6b6b; text-shadow: 0 0 8px rgba(255,60,60,.9); }
+.fanim .fa-nm { font-family: var(--px); font-size: 11px; color: #ffe27a; margin-top: 6px; }
+@keyframes fa-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fa-glow { from { filter: brightness(1) drop-shadow(0 0 4px #8cf); } to { filter: brightness(1.9) drop-shadow(0 0 14px #cff); } }
+@keyframes fa-pull { 0% { transform: none; filter: brightness(2) drop-shadow(0 0 14px #cff); opacity: 1; }
+  100% { transform: translate(var(--dx, 0), var(--dy, 0)) scale(.15); filter: brightness(4) blur(2px); opacity: 0; } }
+@keyframes fa-core { to { transform: translate(-50%, -88%) scale(1.5); filter: brightness(2.5); } }
+@keyframes fa-flash { 0% { opacity: 0; } 25% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes fa-shake { 0%, 100% { transform: none; } 25% { transform: translate(-6px, 3px); } 50% { transform: translate(5px, -4px); } 75% { transform: translate(-3px, -2px); } }
+@keyframes fa-born { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.3); filter: brightness(4); }
+  100% { opacity: 1; transform: translate(-50%, -80%) scale(1); filter: none; } }
+
+/* ===== fundos de luta do mestre ===== */
+.env-custom { --wall: transparent; --floor: transparent; image-rendering: auto; }
+.env-custom .bt-far, .env-custom .bt-wall, .env-custom .bt-floor { display: none; }
+.bgm { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+.bgm-it { display: flex; flex-direction: column; gap: 4px; }
+.bgm-it .btn { align-self: flex-end; }
+.bgm-pv { aspect-ratio: 16 / 9; background: var(--sky, #000); border: 2px solid #1a2428; border-radius: 3px; }

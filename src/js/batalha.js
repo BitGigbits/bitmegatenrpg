@@ -5,7 +5,7 @@
 
 const BT_ENVS = [['cidade', 'Cidade'], ['corredor', 'Masmorra'], ['catedral', 'Catedral'], ['floresta', 'Floresta'], ['metro', 'Metrô'],
   ['ruinas', 'Ruínas'], ['caverna', 'Caverna'], ['vazio', 'Vazio']];
-const btEnv = st => (BT_ENVS.some(e => e[0] === st.env) ? st.env : 'cidade');
+const btEnv = st => (BT_ENVS.some(e => e[0] === st.env) || bgSceneStyle(st.env || '') ? st.env : 'cidade');
 const btPerson = () => (typeof MT_ASSETS !== 'undefined' && MT_ASSETS?.ui?.person) || '';
 const btAlive = x => num(cmbStats(x).hp.cur) > 0;
 const btBase = n => String(n || '').replace(/\s+[A-Z]$/, '');
@@ -62,11 +62,13 @@ function battleView(st) {
   const cmd = [['bt-fight', 'FIGHT', 'Atacar ou usar habilidade'], ['bt-talk', 'TALK', 'Negociar (CAR contra CAR)'],
     ['bt-escape', 'ESCAPE', 'Tentar fugir (AGI)'], ['bt-auto', 'AUTO', 'Aliados atacam o alvo até a vez de um inimigo']];
   return `<div class="bt">
-    <div class="bt-scene env-${env}" style="--n:${Math.max(1, G.length)}"><div class="bt-far"></div><div class="bt-wall l"></div>
+    <div class="bt-scene ${bgSceneStyle(env) ? 'env-custom' : 'env-' + env}"
+      style="--n:${Math.max(1, G.length)};${esc(bgSceneStyle(env))}"><div class="bt-far"></div><div class="bt-wall l"></div>
       <div class="bt-wall r"></div><div class="bt-floor"></div>
       <div class="bt-moon" title="Fase real da lua hoje"><span>${a}<br>${b}</span><canvas id="bt-moon"></canvas></div>
       <label class="bt-env"><span class="sr">Ambiente</span>
-        <select data-act-change="bt-env" aria-label="Ambiente">${BT_ENVS.map(([k, n]) => opt(k, env, n)).join('')}</select></label>
+        <select data-act-change="bt-env" aria-label="Ambiente">${BT_ENVS.map(([k, n]) => opt(k, env, n)).join('')}
+          ${bgOptions(env)}</select></label>
       ${G.map((g, i) => btFoe(g, i, G.length, tgt)).join('')}
       <div class="bt-cmd">${cmd.map(([k, n, t]) => `<button class="bt-c" data-act="${k}" title="${t}"
         ${cur ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>

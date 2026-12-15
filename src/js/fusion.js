@@ -299,7 +299,7 @@ ACT['fu-go'] = () => {
   const c = activeChar(); const list = fuseIngs(c); const P = fusePlan(list, c, { gmOk: isMaster() && fuseState().gmOk });
   if (P.err || !P.ok) { toast(P.err || P.blocked, 'bad'); return; }
   const lost = list.filter(x => x.src === 'party').map(x => x.d.name);
-  askConfirm(`Fundir ${list.map(x => x.d.name).join(' + ')}?${lost.length ? ` ${lost.join(' e ')} ${lost.length > 1 ? 'deixam' : 'deixa'} de existir.` : ''}${P.price ? ` Custa ${fmt(P.price)} Macca.` : ''}`, 'FUNDIR', () => fuseDo(c));
+  askConfirm(`Fundir ${list.map(x => x.d.name).join(' + ')}?${lost.length ? ` ${lost.join(' e ')} ${lost.length > 1 ? 'deixam' : 'deixa'} de existir.` : ''}${P.price ? ` Custa ${fmt(P.price)} Macca.` : ''}`, 'FUNDIR', () => fuseAnim(list, fuseDo(c)));
 };
 function fuseDo(c) {
   const z = fuseState(); const list = fuseIngs(c); const gmOk = isMaster() && z.gmOk; const P = fusePlan(list, c, { gmOk });

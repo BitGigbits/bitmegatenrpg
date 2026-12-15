@@ -4,13 +4,13 @@
 const TIER_BY_LEVEL = [[1, 1], [3, 2], [8, 3], [14, 4], [21, 5]];
 function maxTierFor(L) { let t = 1; TIER_BY_LEVEL.forEach(([lv, tr]) => { if (L >= lv) t = tr; }); return t; }
 
-const GM_TABS = [['tools', 'FERRAMENTAS'], ['npc', 'NPCs'], ['items', 'ITENS'], ['effects', 'EFEITOS DE STATUS'], ['tdc', 'TdC'], ['limits', 'LIMITES POR NÍVEL'], ['icons', 'ÍCONES DOS ELEMENTOS'], ['races', 'RAÇAS'], ['fuse', 'FUSÃO'], ['radio', 'RÁDIO'], ['pass', 'SENHA E DADOS']];
+const GM_TABS = [['tools', 'FERRAMENTAS'], ['npc', 'NPCs'], ['items', 'ITENS'], ['effects', 'EFEITOS DE STATUS'], ['tdc', 'TdC'], ['limits', 'LIMITES POR NÍVEL'], ['icons', 'ÍCONES DOS ELEMENTOS'], ['races', 'RAÇAS'], ['fuse', 'FUSÃO'], ['radio', 'RÁDIO'], ['bg', 'FUNDOS DE LUTA'], ['pass', 'SENHA E DADOS']];
 SCREENS.gm = {
   render() {
     if (!isMaster()) return masterGate('A área do mestre (gerador, EXP, edição do banco de dados)');
     const tab = UI.sub.gm || 'tools';
     const tabs = `<div class="tabs">${GM_TABS.map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="gm-tab" data-arg="${k}">${n}</button>`).join('')}<span class="grow"></span><button class="tab" data-act="master-logout">SAIR DO MODO MESTRE</button></div>`;
-    return tabs + ({ tools: gmTools, npc: gmNpcs, items: gmItems, effects: gmEffects, tdc: gmTdc, limits: gmLimits, icons: gmIcons, races: gmRaces, fuse: gmFuse, radio: gmRadio, pass: gmPass }[tab] || gmTools)();
+    return tabs + ({ tools: gmTools, npc: gmNpcs, items: gmItems, effects: gmEffects, tdc: gmTdc, limits: gmLimits, icons: gmIcons, races: gmRaces, fuse: gmFuse, radio: gmRadio, bg: gmBattleBg, pass: gmPass }[tab] || gmTools)();
   }
 };
 ACT['gm-tab'] = el => { UI.sub.gm = el.dataset.arg; refresh(); };

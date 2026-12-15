@@ -235,7 +235,8 @@ function sheetDemons(c) {
       ${whisper.length ? `<div class="row" style="margin-top:6px">${whisper.map(d => `<button class="btn ylw" data-act="whisper" data-arg="${esc(d.id)}">${L.n === LIN_STAR ? 'DEMON WHISPER' : 'SUSSURRO'}: ${esc(d.name)}</button>`).join('')}</div>` : ''}
       <p class="tiny dim" style="margin:6px 0 0">${esc(DM_RULES[L.n] || '')}</p></div>
     ${summ.length ? `<h3>INVOCADOS</h3><div class="grid g2">${summ.map(card).join('')}</div>` : '<p class="mut small">Nenhum demônio invocado.</p>'}
-    ${rest.length ? `<h3>${L.n === LIN_STAR ? 'NO ESPECTRO' : 'NO CORPO / COMP'}</h3><div class="grid g2">${rest.map(card).join('')}</div>` : ''}`;
+    ${rest.length ? `<h3>${L.n === LIN_STAR ? 'NO ESPECTRO' : 'NO CORPO / COMP'}</h3><div class="grid g2">${rest.map(card).join('')}</div>` : ''}
+    <div class="win rivet"><h2>HISTÓRICO DE FUSÕES</h2>${fuseLogHTML(c)}</div>`;
 }
 // demônio acima do nível do personagem no momento do contrato (fichas antigas: nível atual menos as subidas registradas)
 function demonOverLevel(c, d) {
@@ -467,12 +468,19 @@ function atmaGainAP(c, n, why) {
 }
 ACT['atma-ap-alloc'] = () => { const c = activeChar(); const n = num(c.res.AP); if (!n) return; c.res.AP = 0; atmaGainAP(c, n, 'estoque'); saveState(); refresh(); };
 ACT['mantra-add'] = () => {
-  openModal(`<h2>NOVO MANTRA</h2><label class="f"><span>NOME</span><input type="text" id="mt-n" class="full"></label>
+  const c = activeChar(); const list = dbMantras().filter(m => !charHasMantra(c, m));
+  openModal(`<h2>NOVO MANTRA</h2><label class="f"><span>DA LISTA DE MANTRAS (GRIMÓRIO)</span><select id="mt-src" aria-label="Mantra da lista">
+      <option value="">— digitar à mão —</option>
+      ${list.map(m => `<option value="${esc(m.id)}">T${num(m.tier, 1)} · ${esc(m.name)}</option>`).join('')}</select></label>
+    <p class="tiny dim">Escolha um mantra da lista ou preencha à mão abaixo.</p>
+    <label class="f"><span>NOME</span><input type="text" id="mt-n" class="full"></label>
     <label class="f"><span>HABILIDADES NA ORDEM (uma por linha: Nome (AP))</span><textarea id="mt-s" rows="6" placeholder="Agi (1)&#10;Rakukaja (2)&#10;Agilao (3)"></textarea></label>
     <div class="row"><button class="btn grn" data-act="mantra-add-ok">ADICIONAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
 };
 ACT['mantra-add-ok'] = () => {
-  const c = activeChar(); const name = document.getElementById('mt-n').value.trim() || 'Mantra';
+  const c = activeChar(); const src = mantraById(document.getElementById('mt-src')?.value || '');
+  if (src) { closeModal(); ACT['mantra-take']({ dataset: { arg: src.id } }); return; }
+  const name = document.getElementById('mt-n').value.trim() || 'Mantra';
   const skills = document.getElementById('mt-s').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.+?)\s*\((\d+)\s*(AP)?\)/i); return { name: (m ? m[1] : l).trim(), ap: m ? +m[2] : 1, paid: 0 }; });
   const m = { id: uid(), name, skills }; c.mantras.push(m); if (!c.lin.mantraOn) c.lin.mantraOn = m.id; closeModal(); logLine(`${L_nm(c.name)} obteve o mantra ${L_c(name)} (${skills.length} habilidades).`); saveState(); refresh();
 };

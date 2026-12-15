@@ -79,7 +79,7 @@ check('acidente 7–8: demônio aleatório de até 5 níveis, com herança, igno
   if (!P.ok) { c.level = 30; return 'plano: ' + (P.err || P.blocked); }
   z.inh = fusePool(list, P.result).filter(p => !p.locked && !p.dup).slice(0, 1).map(p => p.k); __q.push(1, 8); const d = fuseDo(c); hideDice(); c.level = 30;
   return d && Math.abs(d.level - P.result.level) <= 5 && d.fusion.acc === 8 && (d.level <= 12 || d.gmOk === true) && (z.inh.length ? d.skills.some(s => s.inherited) : true); })()`));
-check('acidente 4–5: mutação com escolhas; aplicar registra e o validador fecha', await ev(`(() => { const c = activeChar(); c.demons = []; const a = own('Harpia'), b = own('Andras'); pick(a, b); __q.push(2, 4, 1); const d = fuseDo(c); hideDice();
+check('acidente 4–5: mutação com escolhas; aplicar registra e o validador fecha', await ev(`(() => { const c = activeChar(); c.demons = []; const a = own('Harpia'), b = own('Andras'); [a, b].forEach(x => AFFS.forEach(k => { x.aff[k].v = Math.min(0, x.aff[k].v); })); pick(a, b); __q.push(2, 4, 1); const d = fuseDo(c); hideDice();
   const modal = /ACIDENTE DE FUSÃO/.test(document.getElementById('modal-root').textContent) && d.fusion.mutPending; const h0 = d.hp.max;
   ACT['fm-ok'](); return modal && !d.fusion.mutPending && d.hp.max > h0 && d.history.at(-1).fusion && !validateDemon(d).some(x => x.s === 'bad'); })()`), await ev(`validateDemon(activeChar().demons[0])`));
 
@@ -135,7 +135,7 @@ check('largar o COMP leva apps e registro junto; outro personagem pega e fica co
   ACT['comp-drop'](); document.querySelector('#modal-root [data-act=confirm-yes]')?.click(); const lost = c.comp === null && S.looseComps.some(p => p.id === id) && !hasCompendiumApp(c) && slotCount(c);
   const o = newChar(); o.name = 'Achador'; o.comp = null; S.chars.push(o); S.activeId = o.id; UI.sub.status = 'equip'; go('status'); const win = /APARELHO COMP/.test(document.getElementById('screen').textContent) && /sem COMP/.test(document.getElementById('screen').textContent);
   document.getElementById('comp-take') && (document.getElementById('comp-take').value = id); ACT['comp-take'](); const got = o.comp && o.comp.id === id && o.comp.reg.length === nReg && !S.looseComps.length;
-  ACT['comp-new'](); const same = o.comp.id === id; S.activeId = c.id; c.comp = newCompDev(c.name); S.chars = S.chars.filter(x => x !== o); refresh(); return !!lost && win && got && same; })()`));
+  ACT['compdev-new'](); const same = o.comp.id === id; S.activeId = c.id; c.comp = newCompDev(c.name); S.chars = S.chars.filter(x => x !== o); refresh(); return !!lost && win && got && same; })()`));
 check('Catedral: tema azul, câmara com os dois ingredientes nos tubos e Mido no canto', await ev(`(() => { const c = activeChar(); c.demons = []; const a = own('Puck'), b = own('Nekomata'); pick(a, b); go('demons', 'fuse');
   const s = document.getElementById('screen'); const cat = s.querySelector('.cathedral'); const ch = s.querySelector('.cat-chamber');
   return !!cat && /url\\(/.test(cat.getAttribute('style')) && /url\\(/.test(ch.getAttribute('style')) && s.querySelectorAll('.cat-tube .nm').length === 2 && /Puck/.test(s.querySelector('.cat-tube.l').textContent) && !!s.querySelector('.cat-mido img'); })()`));

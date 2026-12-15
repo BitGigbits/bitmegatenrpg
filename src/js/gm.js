@@ -224,7 +224,7 @@ ACT['gen-go'] = () => {
 };
 ACT['gen-save'] = el => {
   const d = UI.genOut; if (!d) return; const k = el.dataset.arg;
-  if (k === 'comp') { S.compendium.push(normalizeDemon(deep(d))); toast('Registrado no Compêndio.', 'ok'); }
+  if (k === 'comp') { S.compendium.push(compLevelSync(normalizeDemon(deep(d)))); toast('Registrado no Compêndio.', 'ok'); }
   if (k === 'char') { const c = activeChar(); const x = normalizeDemon(deep(d)); x.id = uid(); c.demons.push(x); toast(`${d.name} entrou no COMP de ${c.name}.`, 'ok'); }
   if (k === 'combat') { cmbAdd({ kind: 'npc', ...normalizeDemon(deep(d)), id: uid(), side: 'foe' }); toast('Adicionado ao combate.', 'ok'); }
   saveState(); refresh();

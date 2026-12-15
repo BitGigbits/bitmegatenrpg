@@ -38,7 +38,7 @@ function loadState() {
   S.settings = Object.assign(fresh.settings, S.settings && typeof S.settings === 'object' ? S.settings : {});
   S.db = S.db && typeof S.db === 'object' ? S.db : {};
   S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); });
-  S.compendium.forEach(normalizeDemon);
+  S.compendium.forEach(d => compLevelSync(normalizeDemon(d)));
   seedCompendium(); syncBuiltinData();
   if (typeof applyPack === 'function') applyPack(); // HTML de jogadores: dados do mestre embutidos
 }
@@ -310,6 +310,7 @@ function normalizeChar(c) {
   c.keys.forEach(k => { k.id = k.id || uid(); k.traits = k.traits || []; k.skills = (k.skills || []).map(s => ({ name: s.name, magn: num(s.magn), learned: !!s.learned })); k.dupes = num(k.dupes); k.lv = num(k.lv, 1); });
   c.mantras = (c.mantras || []).filter(m => m && typeof m === 'object'); c.mantras.forEach(m => { m.id = m.id || uid(); m.skills = (m.skills || []).map(s => ({ name: s.name, ap: num(s.ap), paid: num(s.paid) })); });
   c.history = c.history || []; // registro de subidas de nível
+  c.fusionLog = Array.isArray(c.fusionLog) ? c.fusionLog.filter(h => h && Array.isArray(h.from)) : []; // fusões na Catedral
   c.growth = c.growth ?? 0; c.start = c.start ?? 0; c.bonusChoice = c.bonusChoice ?? null;
   c.level = Math.max(1, num(c.level, 1)); c.exp = Math.max(0, num(c.exp));
   return c;
@@ -425,6 +426,7 @@ function critBonus(c) {
 
 // ── registro do COMP (log) ──
 function logLine(html, kind = '') {
+  if (UI.batch) return; // gerador: dezenas de subidas de nível sem encher o registro
   S.log.push({ t: Date.now(), h: html, k: kind });
   if (S.log.length > 300) S.log.splice(0, S.log.length - 300);
   saveState(); renderLog();

@@ -117,7 +117,7 @@ function applyPack() {
   const p = typeof MT_PACK !== 'undefined' && MT_PACK; if (!p || !p.id || S.packId === p.id) return;
   const copy = storeStringify({ t: Date.now(), db: S.db, compendium: S.compendium });
   try { localStorage.setItem(STORE_KEY + '.antes-do-pacote', copy); } catch (e) { /* sem espaço: segue */ }
-  S.db = deep(p.db || {}); S.compendium = (p.compendium || []).map(d => normalizeDemon(deep(d)));
+  S.db = deep(p.db || {}); S.compendium = (p.compendium || []).map(d => compLevelSync(normalizeDemon(deep(d))));
   if (p.masterHash) { S.settings.masterHash = p.masterHash; S.settings.masterKdf = p.masterKdf || null; }
   let n = 0;
   (p.chars || []).forEach(raw => { if (S.chars.some(c => c.id === raw.id)) return; const c = normalizeChar(deep(raw)); c.demons.forEach(normalizeDemon); S.chars.push(c); n++; });
@@ -166,7 +166,7 @@ ACT['sys-import'] = el => {
       S = Object.assign(freshState(), j.data);
       S.settings = Object.assign(freshState().settings, j.data.settings || {}, { masterHash: keepHash, masterKdf: keepKdf });
       S.db = S.db || {}; S.compendium = S.compendium || []; S.looseComps = (Array.isArray(S.looseComps) ? S.looseComps : []).map(normalizeCompDev);
-      S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); }); S.compendium.forEach(normalizeDemon);
+      S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); }); S.compendium.forEach(d => compLevelSync(normalizeDemon(d)));
       seedCompendium(); WIZ = null; BOOK_CHAPS = null;
       saveState(true); toast('Backup carregado.', 'ok'); renderAll();
     });
@@ -221,7 +221,7 @@ function importBook(b) {
     if (db) { S.db = deep(db); BOOK_CHAPS = null; }
     if (comp) {
       const mine = S.compendium.filter(d => !d.seedName && !comp.some(x => x.id === d.id));
-      S.compendium = [...comp.map(d => normalizeDemon(deep(d))), ...mine];
+      S.compendium = [...comp.map(d => normalizeDemon(deep(d))), ...mine]; S.compendium.forEach(compLevelSync);
     }
     saveState(true); toast('Dados do livro carregados.', 'ok'); renderAll();
   }, false);

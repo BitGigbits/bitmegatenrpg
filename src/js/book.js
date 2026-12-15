@@ -4,13 +4,13 @@
 const BOOK_TITLES = ['Megami Tensei RPG: O Sistema', 'Atributos:', 'Modificadores:', 'Raças de Demônios', 'Níveis de Dados:', 'Tempo de Canalização (TdC)', 'Sistema de Combate:',
   'Negociação com Demônios:', 'Perícias:', 'Proficiências', 'Experiência:', 'Valores Bases por nível:', 'Aumentando de nível', 'Criação de Personagem', 'Arquétipo de Personagem',
   'Polímata', 'Batedor', 'Feiticeiro', 'Trapaceiro', 'Guardião', 'Linhagem de Personagem', '🔒Persona User', 'Star Summoner', 'Devil Summoner', 'Demon Gazer', 'Elysium Travelers',
-  'Atma Avatar', 'Demi-Fiend', 'Thenian', 'Elementos e Magias:', 'Habilidades:', 'Mantras', 'Itens', 'Equipamentos', 'Armaduras', 'Acessórios', 'Materiais', 'Aplicativos do COMP:', 'Alinhamento:', 'Sobre o Mundo:'];
+  'Atma Avatar', 'Demi-Fiend', 'Thenian', 'Elementos e Magias:', 'Habilidades:', 'Itens', 'Equipamentos', 'Armaduras', 'Acessórios', 'Materiais', 'Aplicativos do COMP:', 'Alinhamento:', 'Sobre o Mundo:'];
 // capítulos que ficam dentro de outro no índice
 const BOOK_PARENT = {
   'Polímata': 'Arquétipo de Personagem', 'Batedor': 'Arquétipo de Personagem', 'Feiticeiro': 'Arquétipo de Personagem', 'Trapaceiro': 'Arquétipo de Personagem', 'Guardião': 'Arquétipo de Personagem',
   '🔒Persona User': 'Linhagem de Personagem', 'Star Summoner': 'Linhagem de Personagem', 'Devil Summoner': 'Linhagem de Personagem', 'Demon Gazer': 'Linhagem de Personagem', 'Elysium Travelers': 'Linhagem de Personagem',
   'Atma Avatar': 'Linhagem de Personagem', 'Demi-Fiend': 'Linhagem de Personagem', 'Thenian': 'Linhagem de Personagem',
-  'Mantras': 'Habilidades:', 'Equipamentos': 'Itens', 'Armaduras': 'Itens', 'Acessórios': 'Itens', 'Materiais': 'Itens', 'Modificadores:': 'Atributos:'
+  'Equipamentos': 'Itens', 'Armaduras': 'Itens', 'Acessórios': 'Itens', 'Materiais': 'Itens', 'Modificadores:': 'Atributos:'
 };
 const chapTitle = t => t.replace(/:$/, '').replace(/^🔒/, '');
 let BOOK_CHAPS = null;
@@ -240,7 +240,7 @@ SCREENS.book = {
     const fmtT = s => (re ? markText(s, re) : hl(s));
     const body = blocksHTML(ch.blocks, fmtT, bookImgs(ch.title), ch.title);
     // índice agrupado
-    const toc = chs.map(c => `<a href="#" class="${c.i === ci ? 'on' : ''} ${c.parent ? 'sub' : ''}" data-act="book-ch" data-arg="${c.i}">${esc(c.name)}${c.edited ? ' <span class="tag ye">EDITADO</span>' : ''}${c.custom ? ' <span class="tag gr">NOVO</span>' : ''}</a>`).join('');
+    const toc = chs.map(c => `<a href="#" class="${c.i === ci ? 'on' : ''} ${c.parent ? 'sub' : ''}" data-act="book-ch" data-arg="${c.i}">${esc(c.name)}${c.custom ? ' <span class="tag gr">NOVO</span>' : ''}</a>`).join('');
     let results = '';
     if (q) {
       const rq = accentRe(q, 'i'); const hits = [];

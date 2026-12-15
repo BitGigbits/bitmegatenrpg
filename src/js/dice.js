@@ -25,6 +25,7 @@ function rollDamage(o, formula, label = 'Dano', { crit = false, mult = 1, quiet 
   g.total = r.total; g.note = `${heal ? 'cura' : 'dano'}${crit ? ' · crítico ×1,5' : ''}${mult !== 1 ? ' · ×' + fmt(mult) : ''}`;
   if (!quiet) logLine(`${esc(label)} ${heal ? L_ok('cura') : L_no('dano')} ${L_n(r.total)} <span class="mut">(${esc(r.text)}${crit ? ' ×1,5 crítico' : ''}${mult !== 1 ? ' ×' + fmt(mult) : ''})</span>${r.unknown.length ? ' <span class="or">termos ignorados: ' + esc(r.unknown.join(', ')) + '</span>' : ''}`);
   UI.lastRoll = `/r ${formula}`;
+  if (!heal && o) (UI.lastDmg ||= {})[(o.id || '') + '|' + label] = r.total; // a queimadura puxa daqui
   return r;
 }
 // atributo de acerto de uma habilidade

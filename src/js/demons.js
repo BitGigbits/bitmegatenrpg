@@ -59,9 +59,10 @@ function demonExpValue(d) { const base = EXP_BASE[clamp(num(d.lvInit, 1), 1, EXP
 SCREENS.demons = {
   render() {
     const c = activeChar(); const tab = UI.sub.demons || 'stock';
-    const tabs = `<div class="tabs"><button class="tab ${tab === 'stock' ? 'on' : ''}" data-act="dm-tab" data-arg="stock">DEMÔNIOS DO USUÁRIO</button><button class="tab ${tab === 'comp' ? 'on' : ''}" data-act="dm-tab" data-arg="comp">COMPÊNDIO (${compVisible().length})</button><button class="tab ${tab === 'fuse' ? 'on' : ''}" data-act="dm-tab" data-arg="fuse">CATEDRAL DAS SOMBRAS</button></div>`;
+    const tabs = `<div class="tabs"><button class="tab ${tab === 'stock' ? 'on' : ''}" data-act="dm-tab" data-arg="stock">DEMÔNIOS DO USUÁRIO</button><button class="tab ${tab === 'comp' ? 'on' : ''}" data-act="dm-tab" data-arg="comp">COMPÊNDIO (${compVisible().length})</button><button class="tab ${tab === 'mantra' ? 'on' : ''}" data-act="dm-tab" data-arg="mantra">MANTRAS (${dbMantras().length})</button><button class="tab ${tab === 'fuse' ? 'on' : ''}" data-act="dm-tab" data-arg="fuse">CATEDRAL DAS SOMBRAS</button></div>`;
     if (tab === 'comp') return tabs + compendiumView();
     if (tab === 'fuse') return tabs + fuseView();
+    if (tab === 'mantra') return tabs + mantraView();
     if (!c) return tabs + noChar();
     const lim = demonLimits(c); const sumN = c.demons.filter(d => d.summoned).length;
     const sel = c.demons.find(d => d.id === UI.demonSel) || c.demons[0];
@@ -86,6 +87,8 @@ ACT['dm-from-comp'] = () => {
     <div class="dd"><input type="search" id="dmc-q" class="full" placeholder="Digite o nome ou a raça do demônio…" data-act-input="dmc-q" autocomplete="off" aria-label="Buscar demônio no compêndio" aria-controls="dmc-list">
       <input type="hidden" id="dmc" value=""><ul id="dmc-list" class="menu-list dd-list" role="listbox" aria-label="Demônios encontrados"></ul></div>
     <p id="dmc-pick" class="small dim">Nenhum demônio escolhido.</p>
+    <label class="row tiny" title="Vazio = o nível inicial do compêndio. Maior só se ele foi encontrado mais forte por aí.">Contratado no nível
+      <input type="number" id="dmc-lv" class="w40" min="1" max="${LEVEL_CAP}" placeholder="inicial" aria-label="Nível no contrato"></label>
     ${isMaster() && [LIN_DEVIL, LIN_DEMI].includes(c.lineage) ? '<label class="row tiny" style="margin-top:6px"><input type="checkbox" id="dmc-gm"> Mestre deixou (nível acima do personagem por meio especial da história)</label>' : ''}
     <div class="row" style="margin-top:8px"><button class="btn grn" data-act="dm-from-comp-ok">CONTRATAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
   dmcList(''); document.getElementById('dmc-q')?.focus();
@@ -114,10 +117,13 @@ ACT['dm-from-comp-ok'] = () => {
   const c = activeChar(); const src = S.compendium.find(x => x.id === document.getElementById('dmc').value); if (!src) { toast('Escolha um demônio na lista.', 'info'); return; }
   const L = lineageOf(c); const lim = demonLimits(c);
   const gmOk = isMaster() && !!document.getElementById('dmc-gm')?.checked;
-  if ([LIN_DEVIL, LIN_DEMI].includes(L.n) && num(src.level) > c.level && !gmOk) { toast(`${L.n} não contrata demônio de nível maior que o seu (${src.name} é Nv ${src.level}). O mestre pode liberar.`, 'bad'); return; }
+  const lv = clamp(num(document.getElementById('dmc-lv')?.value, num(src.lvInit, 1)), num(src.lvInit, 1), LEVEL_CAP); // nunca abaixo do inicial
+  if ([LIN_DEVIL, LIN_DEMI].includes(L.n) && lv > c.level && !gmOk) {
+    toast(`${L.n} não contrata demônio de nível maior que o seu (${src.name} Nv ${lv}). O mestre pode liberar.`, 'bad'); return; }
   if (lim && c.demons.length >= lim.stock) { toast(`Estoque cheio (${c.demons.length}/${lim.stock}): desfaça um contrato antes.`, 'bad'); return; }
-  const d = normalizeDemon(deep(src)); d.id = uid(); d.summoned = false; d.fromComp = src.id; d.contractAt = c.level; d.lvAtContract = num(d.level); d.whispered = false; if (gmOk && num(d.level) > c.level) d.gmOk = true; c.demons.push(d); UI.demonSel = d.id; closeModal(); saveState();
-  logLine(`${L_ok('Contrato')}: ${L_nm(d.name)} entrou no COMP de ${L_nm(c.name)}.`); UI.sub.demons = 'stock'; refresh();
+  const d = normalizeDemon(deep(src)); d.level = lv; d.id = uid(); d.summoned = false; d.fromComp = src.id; d.contractAt = c.level; d.lvAtContract = num(d.level); d.whispered = false; if (gmOk && num(d.level) > c.level) d.gmOk = true; c.demons.push(d); UI.demonSel = d.id; closeModal(); saveState();
+  logLine(`${L_ok('Contrato')}: ${L_nm(d.name)} (Nv ${lv}) entrou no COMP de ${L_nm(c.name)}.${lv > num(src.lvInit, 1) ? ' Encontrado acima do nível inicial: o mestre ajusta HP, MP e atributos.' : ''}`);
+  UI.sub.demons = 'stock'; refresh();
 };
 
 // ficha de um demônio. opts.owned: é de um personagem (invocar); opts.edit: pode editar (dono ou mestre no compêndio)
@@ -140,8 +146,8 @@ function demonSheet(d, scope, opts = {}) {
         <label class="f"><span>RAÇA</span><select data-bind="race">${DEMON_RACES.map(r => opt(r.g, d.race)).join('')}</select></label>
         <label class="f"><span>SUB-RAÇA</span><select data-bind="sub">${[...new Set([...subs, d.sub])].map(s => opt(s, d.sub)).join('')}</select></label>
         <label class="f"><span>ARCANA</span><input type="text" data-bind="arcana" value="${esc(d.arcana)}"></label>
-        <label class="f"><span>NÍVEL ATUAL</span><input type="number" min="1" max="${LEVEL_CAP}" data-bind="level" value="${d.level}" title="Vai até o nível ${LEVEL_CAP}, como qualquer personagem"></label>
-        <label class="f" title="Nível inicial do registro e nível em que aprende a última habilidade. Não é o limite: o demônio sobe até o nível ${LEVEL_CAP}."><span>NV INICIAL / ÚLTIMA SKILL</span><span class="row nowrap"><input type="number" class="w40" min="1" max="${LEVEL_CAP}" data-bind="lvInit" value="${d.lvInit}" aria-label="Nível inicial"><input type="number" class="w40" min="1" max="${LEVEL_CAP}" data-bind="lvMax" value="${d.lvMax}" aria-label="Nível da última habilidade"></span></label>
+        ${opts.owned ? `<label class="f"><span>NÍVEL ATUAL</span><input type="number" min="1" max="${LEVEL_CAP}" data-bind="level" value="${d.level}" title="Vai até o nível ${LEVEL_CAP}"></label>` : ''}
+        <label class="f" title="Nível inicial do registro e nível em que aprende a última habilidade. Não é o limite: o demônio sobe até o nível ${LEVEL_CAP}."><span>NV INICIAL / ÚLTIMA SKILL</span><span class="row nowrap"><input type="number" class="w40" min="1" max="${LEVEL_CAP}" data-bind="lvInit" value="${d.lvInit}" aria-label="Nível inicial"${opts.owned ? '' : ' data-after="comp-lvinit"'}><input type="number" class="w40" min="1" max="${LEVEL_CAP}" data-bind="lvMax" value="${d.lvMax}" aria-label="Nível da última habilidade"></span></label>
         <label class="f"><span>LIGHT—DARK</span><select data-bind="alignLD">${ALIGN_LD.map(a => opt(a, d.alignLD)).join('')}</select></label>
         <label class="f"><span>LAW—CHAOS</span><select data-bind="alignLC">${ALIGN_LC.map(a => opt(a, d.alignLC)).join('')}</select></label>
         <label class="f"><span>CUSTO MAGn / MACCA</span><span class="row nowrap"><input type="number" class="w40" min="0" data-bind="magnCost" data-nullable value="${d.magnCost ?? ''}" placeholder="?"><input type="number" class="w40" min="0" data-bind="maccaCost" data-nullable value="${d.maccaCost ?? ''}" placeholder="?"></span></label>
@@ -201,6 +207,9 @@ ACT['comp-hide'] = el => {
 // o que os jogadores veem do compêndio (o mestre vê tudo)
 const compVisible = () => (isMaster() ? S.compendium : S.compendium.filter(d => !d.hidden));
 function traitLock(d) { if (d && d.fromComp && !isMaster()) { toast('As características inatas são fixas do demônio: só o mestre muda.', 'bad'); return true; } return false; }
+// no compêndio o demônio é só consulta: o "nível" dele é o inicial (o nível atual nasce no contrato)
+function compLevelSync(d) { if (d) { d.lvInit = Math.max(1, num(d.lvInit, num(d.level, 1))); d.level = d.lvInit; } return d; }
+ACT['comp-lvinit'] = el => { const d = scopeObj(el); if (d && S.compendium.includes(d)) compLevelSync(d); };
 function scopeDemon(scope) { if (/^comp:/.test(scope) && !isMaster()) { toast('Só o mestre edita o compêndio.', 'bad'); return null; } return findDemon(scope.split(':')[1]); }
 ACT['dm-trait-add'] = el => { const d = scopeDemon(el.dataset.arg); if (!d || traitLock(d)) return; d.traits.push({ n: 'Nova característica', d: '' }); saveState(); refresh(); };
 ACT['dm-trait-del'] = el => { const [sc, i] = el.dataset.arg.split('|'); const d = scopeDemon(sc); if (!d || traitLock(d)) return; d.traits.splice(+i, 1); saveState(); refresh(); };
@@ -349,7 +358,7 @@ ACT['dm-summon'] = el => {
 ACT['dm-to-comp'] = el => {
   if (!isMaster()) { toast('Só o mestre registra no compêndio.', 'bad'); return; }
   const d = findDemon(el.dataset.arg); const ex = S.compendium.find(x => x.name === d.name && x.level === d.level);
-  const copy = normalizeDemon(deep(d)); copy.id = ex ? ex.id : uid(); copy.summoned = false;
+  const copy = normalizeDemon(deep(d)); copy.id = ex ? ex.id : uid(); copy.summoned = false; copy.lvInit = num(copy.level, 1); compLevelSync(copy);
   if (ex) Object.assign(ex, copy); else S.compendium.push(copy);
   saveState(); toast(`${d.name} ${ex ? 'atualizado' : 'registrado'} no Compêndio.`, 'ok');
 };
@@ -422,6 +431,9 @@ function demonExpected(d) {
   const e = normalizeDemon(deep(reg)); let blind = false;
   const hist = (d.history || []).slice((reg.history || []).length);
   e.skillSet = new Set(e.skills.map(skBase));
+  // herança de afinidade da fusão; contrato num nível acima do inicial (achado mais forte por aí)
+  (d.fusion?.affInh || []).forEach(x => { if (e.aff[x.el]) e.aff[x.el].v = Math.min(AFF_MAX, num(e.aff[x.el].v) + 1); });
+  if (num(d.lvAtContract) > num(e.level)) e.level = num(d.lvAtContract);
   hist.forEach(h => {
     // h.fusion: mutação do acidente de fusão (não é subida de nível)
     if (!h.fusion) { (h.attrs || []).forEach(k => { e.attrs[k] = Math.min(ATTR_MAX, num(e.attrs[k]) + 1); }); e.level = Math.min(LEVEL_CAP, num(e.level) + 1); }

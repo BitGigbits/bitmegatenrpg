@@ -63,7 +63,67 @@ const fuseAsset = k => (typeof MT_ASSETS !== 'undefined' && MT_ASSETS?.fusion?.[
 function fuseChamber(list, P) {
   const tube = (x, side) => `<div class="cat-tube ${side}">${x ? `${demonImg(x.d) ? `<img src="${demonImg(x.d)}" alt="">` : '<span class="empty">?</span>'}<span class="nm">${esc(x.d.name)} · Nv ${x.d.level}</span>` : '<span class="empty">＋</span>'}</div>`;
   return `<div class="cat-chamber" style="background-image:url('${fuseAsset('chamber')}')" role="img" aria-label="Câmara de fusão${list.length ? ': ' + esc(list.map(x => x.d.name).join(' e ')) : ''}">
-    ${tube(list[0], 'l')}${tube(list[1], 'r')}${P?.result && !P.err ? `<div class="cat-res">→ ${P.kind === 'bit' ? '???' : esc(P.result.name)}</div>` : ''}</div>`;
+    ${tube(list[0], 'l')}${tube(list[1], 'r')}${fuseHolo(P)}${P?.result && !P.err ? `<div class="cat-res">→ ${P.kind === 'bit' ? '???' : esc(P.result.name)}</div>` : ''}</div>`;
+}
+// palco da fusão: 2 tubos, 3 tubos, o círculo (4+) ou, sem imagem, o quadro de receita especial
+function fuseStage(list, P) {
+  if (list.length <= 2) return fuseChamber(list, P);
+  if (list.length === 3 && fuseAsset('chamber3')) return fuseChamber3(list, P);
+  if (fuseAsset('circle')) return fuseCircle(list, P);
+  return `<div class="win"><h2>RECEITA ESPECIAL</h2><p class="small">${esc(list.map(x => x.d.name).join(' + '))}</p></div>`;
+}
+// fusão tripla: câmara de três tubos (imagem própria); sem a imagem, o quadro de receita especial
+function fuseChamber3(list, P) {
+  const tube = (x, k) => `<div class="cat-tube ${k}">${demonImg(x.d) ? `<img src="${demonImg(x.d)}" alt="">` : '<span class="empty">?</span>'}
+    <span class="nm">${esc(x.d.name)} · Nv ${x.d.level}</span></div>`;
+  return `<div class="cat-chamber tri" style="background-image:url('${fuseAsset('chamber3')}')" role="img"
+    aria-label="Câmara de fusão tripla: ${esc(list.map(x => x.d.name).join(', '))}">
+    ${tube(list[0], 't1')}${tube(list[1], 't2')}${tube(list[2], 't3')}${fuseHolo(P)}
+    ${P?.result && !P.err ? `<div class="cat-res">→ ${esc(P.result.name)}</div>` : ''}</div>`;
+}
+// 4 ou mais: os demônios em pé no chão, ao redor do círculo, e o resultado no centro
+function fuseCircle(list, P) {
+  const n = list.length; const pos = i => { const a = Math.PI * (0.95 - 1.9 * i / Math.max(1, n - 1)) - Math.PI / 2; // de um lado ao outro, pela frente
+    return { x: 50 + 40 * Math.cos(a + Math.PI), y: 79 - 13 * Math.sin(a + Math.PI) }; };
+  const fig = (x, i) => { const p = pos(i); return `<div class="cat-fig" style="left:${p.x.toFixed(1)}%;top:${p.y.toFixed(1)}%">
+    ${demonImg(x.d) ? `<img src="${demonImg(x.d)}" alt="">` : '<span class="empty">?</span>'}<span class="nm">${esc(x.d.name)}</span></div>`; };
+  return `<div class="cat-chamber circ" style="background-image:url('${fuseAsset('circle')}')" role="img"
+    aria-label="Círculo de fusão: ${esc(list.map(x => x.d.name).join(', '))}">${fuseHolo(P)}${list.map(fig).join('')}
+    ${P?.result && !P.err ? `<div class="cat-res">→ ${esc(P.result.name)}</div>` : ''}</div>`;
+}
+// o resultado em holograma sobre a estrela do chão; "?" se for mistério (Bit) ou se ainda não há resultado
+function fuseHolo(P) {
+  const r = P?.result && !P.err && P.kind !== 'bit' ? P.result : null; const img = r && demonImg(r);
+  return `<div class="cat-holo ${img ? '' : 'q'}" aria-hidden="true">${img ? `<img src="${img}" alt="">` : '<span>?</span>'}</div>`;
+}
+// positivos de cada ingrediente: candidatos da herança de afinidade
+const fuseAffPos = d => AFFS.filter(a => num(d?.aff?.[a]?.v) > 0);
+// herança de afinidade: 1 afinidade positiva sorteada de cada ingrediente dá +1 no resultado
+function fuseAffInherit(list, d) {
+  return list.map(x => { const pos = fuseAffPos(x.d); if (!pos.length || !d.aff) return null;
+    const g = diceGroup(`Herança de afinidade · ${x.d.name} (1d${pos.length})`); const el = pos[die(pos.length) - 1]; g.note = affName(el);
+    const a = d.aff[el] || (d.aff[el] = { v: 0, rel: '' }); a.v = Math.min(AFF_MAX, num(a.v) + 1); return { from: x.d.name, el };
+  }).filter(Boolean);
+}
+// consulta das afinidades do resultado (antes de fundir)
+ACT['fu-aff'] = () => {
+  const c = activeChar(); const list = fuseIngs(c); const P = list.length >= 2 ? fusePlan(list, c, { gmOk: isMaster() && fuseState().gmOk }) : null;
+  if (!P?.result || P.err || P.kind === 'bit') return; const r = normalizeDemon(deep(P.result));
+  const cand = list.map(x => `<li class="small"><b>${esc(x.d.name)}</b>: ${fuseAffPos(x.d).map(a => `${affIcon(a)} ${esc(affName(a))}`).join(' · ')
+    || '<span class="mut">sem afinidade positiva</span>'}</li>`).join('');
+  openModal(`<h2>AFINIDADES · ${esc(r.name)}</h2><p class="small dim">${esc(r.sub)} Nv ${r.level}. Os valores base do compêndio, antes da herança.</p>
+    ${affGridHTML(r, '', { readonly: true })}<h3 style="margin-top:8px">HERANÇA DE AFINIDADE</h3>
+    <p class="tiny dim">Na fusão, 1 afinidade positiva de cada ingrediente é sorteada e ganha +1 no resultado. Candidatas:</p><ul class="plain">${cand}</ul>
+    <div class="row"><button class="btn ghost" data-act="modal-close">FECHAR</button></div>`);
+};
+// histórico de fusões da ficha
+const fuseLogWin = c => `<div class="win rivet"><h2>HISTÓRICO DE FUSÕES · ${esc(c.name)}</h2>${fuseLogHTML(c, 10)}</div>`;
+function fuseLogHTML(c, max = 0) {
+  const L = (c.fusionLog || []).slice().reverse(); const rows = (max ? L.slice(0, max) : L).map(h => `<li class="small"><span class="tiny dim">${new Date(h.t).toLocaleDateString('pt-BR')}</span>
+    ${esc(h.from.join(' + '))} → <b class="ye">${esc(h.result)}</b> <span class="tiny dim">${esc(h.sub || '')} Nv ${num(h.level)}</span>${h.acc ? ` <span class="tag rd">ACIDENTE ${h.acc}</span>` : ''}
+    ${h.inherited?.length ? `<span class="tiny">· herdou ${esc(h.inherited.join(', '))}</span>` : ''}${h.affInh?.length ? `<span class="tiny gr"> · +1 ${esc(h.affInh.map(a => affName(a.el)).join(', '))}</span>` : ''}
+    ${h.price ? `<span class="tiny ye"> · ${fmt(h.price)} ћ</span>` : ''}</li>`).join('');
+  return rows ? `<ul class="plain fu-log">${rows}</ul>${max && L.length > max ? `<p class="tiny dim">Mais ${L.length - max} na ficha (aba DEMÔNIOS).</p>` : ''}` : '<p class="mut small">Nenhuma fusão ainda.</p>';
 }
 // sem personagem (ex.: o arquivo aberto pela 1ª vez num celular, que tem armazenamento próprio): explica em vez de parecer que nada abriu
 function fuseNoChar() {
@@ -118,7 +178,7 @@ function fuseView() {
     const can = P.ok && !P.err && num(c.macca) >= P.price;
     res = `<p class="small">${kind}${P.avg ? ` · média dos níveis <b>${fmt(P.avg)}</b>` : ''}</p>
       ${P.kind === 'bit' && !P.err ? `<div class="fu-res"><div><b class="px dnm">???</b> <span class="dim small">raça aleatória · Nv ${r.level}</span><div class="tiny dim">Sorteio na hora de fundir: primeiro a raça, depois o demônio. Candidatos: ${P.pool.map(d => `${esc(d.name)} (${esc(d.sub)})`).join(' · ')}</div></div></div>` : r ? `<div class="fu-res">${fuseThumb(r)}<div><b class="px dnm">${esc(r.name)}</b> <span class="dim small">${esc(r.race)} · ${esc(r.sub)} · Nv ${r.level}</span>
-        <div class="tiny dim">${r.skills.map(s => esc(s.name)).join(' · ') || 'sem habilidades'}</div></div></div>` : ''}
+        <div class="tiny dim">${r.skills.map(s => esc(s.name)).join(' · ') || 'sem habilidades'}</div><button class="btn ghost" data-act="fu-aff" style="margin-top:4px">VER AFINIDADES</button></div></div>` : ''}
       ${P.err ? `<p class="small rd">✖ ${esc(P.err)}</p>` : ''}${P.blocked ? `<p class="small rd">✖ ${esc(P.blocked)}${M ? '' : ' O mestre pode liberar.'}</p>` : ''}
       ${M && r && num(r.level) > c.level ? `<label class="row tiny"><input type="checkbox" data-act-change="fu-gm" ${z.gmOk ? 'checked' : ''}> Mestre deixou (resultado acima do nível do personagem)</label>` : ''}
       ${P.price ? `<p class="small">Re-invocação dos registrados no COMP: <b class="${num(c.macca) >= P.price ? 'ye' : 'rd'}">${fmt(P.price)} ћ</b> <span class="tiny dim">(você tem ${fmt(num(c.macca))})</span></p>` : ''}
@@ -139,7 +199,7 @@ function fuseView() {
     : list.length < 2 ? 'Escolha o segundo demônio.' : (P?.err ? esc(P.err) : '');
   return `<div class="cathedral" style="--cat-bg:url('${fuseAsset('bg')}')">
     ${pend.length ? `<div class="win"><p class="small or">Mutação de acidente esperando escolha: ${pend.map(d => `<button class="btn ylw" data-act="fu-mut" data-arg="${esc(d.id)}">${esc(d.name)}</button>`).join(' ')}</p></div>` : ''}
-    <div class="cat-hero">${list.length <= 2 ? fuseChamber(list, P) : `<div class="win"><h2>RECEITA ESPECIAL</h2><p class="small">${esc(list.map(x => x.d.name).join(' + '))}</p></div>`}
+    <div class="cat-hero">${fuseStage(list, P)}
       <div class="cat-mido"><div class="cat-say"><span class="who">MIDO</span>${say}</div>${mido ? `<img src="${mido}" alt="Mido, o mestre da Catedral das Sombras">` : ''}</div></div>
     <div class="grid g2"><div>
       <div class="win rivet"><h2>CATEDRAL DAS SOMBRAS</h2><p class="small dim">Escolha dois demônios (três ou mais só em receita especial). Os seus somem na fusão; os registrados no COMP são re-invocados pagando o preço que o mestre definiu.</p>
@@ -152,7 +212,7 @@ function fuseView() {
         ${M ? `<label class="row tiny"><input type="checkbox" data-act-change="fu-with-comp" ${z.withComp ? 'checked' : ''}> incluir o compêndio inteiro (mestre)</label>` : ''}
         <span class="tiny">Quero:</span>${wantSel}<input type="search" class="w160" placeholder="filtrar resultado…" value="${esc(z.rq)}" data-act-change="fu-rq" aria-label="Filtrar resultado"></span></div>
       ${recRows ? `<div class="tscroll"><table class="t"><tbody>${recRows}</tbody></table></div>${recs.length > 40 ? `<p class="tiny dim">Mostrando 40 de ${recs.length}: filtre pelo resultado.</p>` : ''}` : '<p class="mut small">Nenhuma fusão possível com o que você tem.</p>'}
-      ${recipes ? `<h3 style="margin-top:10px">RECEITAS ESPECIAIS</h3><ul class="plain">${recipes}</ul>` : ''}</div></div>`;
+      ${recipes ? `<h3 style="margin-top:10px">RECEITAS ESPECIAIS</h3><ul class="plain">${recipes}</ul>` : ''}</div>${fuseLogWin(c)}</div>`;
 }
 function fuseCompList(q) {
   const f = fold(String(q || '').trim()); const z = fuseState(); const c = activeChar();
@@ -253,10 +313,13 @@ function fuseDo(c) {
   delete d.fusePrice; delete d.test;
   if ((acc >= 7 || gmOk) && num(d.level) > c.level) d.gmOk = true; // acidente 7–8 ignora o limite de nível do contrato
   pick.forEach(p => { const s = { ...deep(p.s), slot: slotOfSkill(p.s), inherited: true, from: 'herança de ' + p.from }; delete s.learn; delete s.unique; d.skills.push(s); });
-  d.fusion = { t: Date.now(), from: list.map(x => x.d.name), slots, acc, price: P.price, kind: P.kind, inherited: pick.map(p => p.s.name) };
+  const affInh = inherit ? fuseAffInherit(list, d) : [];
+  d.fusion = { t: Date.now(), from: list.map(x => x.d.name), slots, acc, price: P.price, kind: P.kind, inherited: pick.map(p => p.s.name), affInh };
+  (c.fusionLog ||= []).push({ t: d.fusion.t, from: d.fusion.from, result: d.name, sub: d.sub, level: num(d.level), acc, price: P.price, kind: P.kind,
+    inherited: d.fusion.inherited, affInh, demonId: d.id });
   const gone = list.filter(x => x.src === 'party').map(x => x.d.id); c.demons = c.demons.filter(x => !gone.includes(x.id)); c.demons.push(d);
   UI.demonSel = d.id; z.ings = []; z.inh = []; z.gmOk = false;
-  logLine(`${L_ok('Fusão')} na Catedral das Sombras: ${list.map(x => L_nm(x.d.name)).join(' + ')} → ${L_nm(d.name)} (${esc(d.sub)} Nv ${d.level})${pick.length ? `, herdou ${L_c(pick.map(p => p.s.name).join(', '))}` : ''}${P.price ? `, pagou ${fmt(P.price)} Macca` : ''}.${acc ? ` <span class="crit">ACIDENTE</span> (1d8 = ${acc}: ${FUSE_ACC[acc]}).` : ''}`);
+  logLine(`${L_ok('Fusão')} na Catedral das Sombras: ${list.map(x => L_nm(x.d.name)).join(' + ')} → ${L_nm(d.name)} (${esc(d.sub)} Nv ${d.level})${pick.length ? `, herdou ${L_c(pick.map(p => p.s.name).join(', '))}` : ''}${affInh.length ? `, afinidade +1 em ${L_c(affInh.map(a => affName(a.el)).join(', '))}` : ''}${P.price ? `, pagou ${fmt(P.price)} Macca` : ''}.${acc ? ` <span class="crit">ACIDENTE</span> (1d8 = ${acc}: ${FUSE_ACC[acc]}).` : ''}`);
   if (mutate) { d.fusion.mutPending = true; UI.fm = { id: d.id, muts: [mutRoll(d)] }; saveState(); refresh(); renderFuseMut(); return d; }
   toast(`${d.name} nasceu na Catedral${acc ? ' (acidente!)' : ''}.`, acc ? 'info' : 'ok'); saveState(); refresh(); return d;
 }

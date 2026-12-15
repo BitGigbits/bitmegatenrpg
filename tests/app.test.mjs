@@ -231,7 +231,7 @@ await shot('12-compendium-master');
 await click('[data-act=master-logout]');
 await click('[data-act=go][data-arg=demons]'); await click('[data-act=dm-tab][data-arg=comp]'); await click(`[data-act=comp-sel][data-arg="${cuId}"]`);
 check('jogador vê o compêndio, mas sem editar', await ev(`document.querySelector('.dsheet fieldset.plain').disabled && document.querySelector('.dsheet').textContent.includes('Cu Sith') && !document.querySelector('[data-act=comp-new]')`));
-check('editar o compêndio por fora do mestre não tem efeito', await ev(`(() => { const d = MT.S.compendium.find(x => x.name === 'Cu Sith'); const lv = d.level; const i = document.querySelector('.dsheet input[data-bind=level]'); i.disabled = false; i.value = 77; i.dispatchEvent(new Event('change', { bubbles: true })); return d.level === lv; })()`));
+check('editar o compêndio por fora do mestre não tem efeito', await ev(`(() => { const d = MT.S.compendium.find(x => x.name === 'Cu Sith'); const lv = d.level; const i = document.querySelector('.dsheet input[data-bind=lvInit]'); i.disabled = false; i.value = 17; i.dispatchEvent(new Event('change', { bubbles: true })); return d.level === lv && d.lvInit === lv; })()`));
 await shot('13-compendium-player');
 await click('[data-act=go][data-arg=gm]');
 check('saiu do modo mestre: área trancada de novo', await ev(`!!document.querySelector('.lockbox')`));

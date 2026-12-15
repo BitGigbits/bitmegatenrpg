@@ -36,7 +36,8 @@ SCREENS.create = {
     const body = [wizBasic, wizAttr, wizArch, wizPer, wizAff, wizSkills, wizReview][z.step]();
     const probs = z.step < WIZ_STEPS.length - 1 ? wizProblems(z.step) : [];
     const last = z.step === WIZ_STEPS.length - 1;
-    return `<div class="steps">${steps}<span class="grow"></span><button class="step" data-act="wiz-reset">RECOMEÇAR</button></div>
+    return `<div class="steps">${steps}<span class="grow"></span>
+      <button class="step" data-act="go" data-arg="gerador">🎲 GERADOR RÁPIDO</button><button class="step" data-act="wiz-reset">RECOMEÇAR</button></div>
       <div data-scope="wiz">${body}</div>
       ${probs.length ? wizBlockBox(z.step, probs) : ''}
       <div class="row sb wiznav"><button class="btn big ghost" data-act="wiz-prev" ${z.step === 0 ? 'disabled' : ''}>◀ VOLTAR</button>
@@ -266,9 +267,10 @@ function wizAff() {
     <div class="win"><h2>RESULTADO <span class="tiny dim">(pode ajustar à mão)</span></h2>${affGridHTML(c, '', { prefix: 'c.aff.' })}</div>
     ${wizVantAffHTML(c)}`;
 }
-function wizApplyAff() {
-  // recalcula as afinidades do rascunho a partir de tudo o que foi rolado/escolhido
-  const z = WIZ, a = z.aff, c = z.c; c.aff = blankAff();
+function wizApplyAff() { affFromRolls(WIZ.aff, WIZ.c); }
+// recalcula as afinidades a partir de tudo o que foi rolado/escolhido (criação e gerador)
+function affFromRolls(a, c) {
+  c.aff = blankAff();
   a.res.forEach(r => { const x = c.aff[r.el]; x.rel = REL_UP[x.rel === 'Fraq' ? '' : x.rel]; x.v += 1; });
   a.weak.forEach(r => { const x = c.aff[r.el]; if (x.rel !== 'Fraq') { x.rel = 'Fraq'; } x.v -= 1; });
   a.posPick.forEach(n => { c.aff[n].v += 2; }); a.posRoll.forEach(r => { c.aff[r.el].v += 1; });

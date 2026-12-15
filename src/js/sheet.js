@@ -6,17 +6,17 @@ SCREENS.home = {
       const L = lineageOf(c);
       return `<li class="sel-item ${c.id === S.activeId ? 'on' : ''}" data-act="open-char" data-arg="${esc(c.id)}" role="button" tabindex="0">
         <span class="px" style="font-size:10px">${esc(c.name)}</span>
-        <span class="dim">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}</span>
+        <span class="dim">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}</span>${c.npc ? ' <span class="tag pk">NPC</span>' : ''}
         <span class="grow"></span><span class="mut tiny">${c.demons.length ? c.demons.length + ' demônio(s)' : ''}</span></li>`;
     }).join('');
     return `<div class="grid side">
       <div class="win rivet"><h2>PROGRAMAS</h2>
         <ul class="menu-list">
-          ${[['status', 'Ficha do usuário'], ['create', 'Criar personagem'], ['demons', 'Grimório (demônios e compêndio)'], ['skills', 'Banco de habilidades'], ['sim', 'Simulador (dados e combate)'], ['book', 'Sistema (livro de regras)'], ['gm', 'Área do mestre']]
+          ${[['status', 'Ficha do usuário'], ['create', 'Criar personagem'], ['gerador', 'Gerador de personagem (rápido / NPC)'], ['demons', 'Grimório (demônios e compêndio)'], ['skills', 'Banco de habilidades'], ['sim', 'Simulador (dados e combate)'], ['book', 'Sistema (livro de regras)'], ['gm', 'Área do mestre']]
             .map(([k, n]) => `<li class="sel-item" data-act="go" data-arg="${k}" role="button" tabindex="0">${n}</li>`).join('')}
         </ul></div>
       <div class="win rivet"><div class="row sb"><h2 style="margin:0">USUÁRIOS REGISTRADOS</h2>
-          <div class="row"><button class="btn grn" data-act="go" data-arg="create">+ CRIAR</button><button class="btn ghost" data-act="char-blank">+ FICHA EM BRANCO</button></div></div>
+          <div class="row"><button class="btn grn" data-act="go" data-arg="create">+ CRIAR</button><button class="btn" data-act="go" data-arg="gerador">🎲 GERAR</button><button class="btn ghost" data-act="char-blank">+ FICHA EM BRANCO</button></div></div>
         <hr class="sep">${list ? '<p class="tiny dim">Clique para selecionar · clique duplo para abrir a ficha.</p>' : ''}
         ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p>`}
         ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
@@ -340,9 +340,7 @@ ACT['fx-turn'] = el => {
     const dmg = Math.max(1, roundMT(c.hp.max * T.pct / 100)); fxHurt(w, dmg);
     logLine(`${L_nm(c.name)} sofre ${L_c(e.n)}: ${L_no('−' + fmt(dmg))} HP (${fmt(c.hp.cur)}/${fmt(c.hp.max)}).`);
   } else if (T.kind === 'burn') {
-    openModal(`<h2>QUEIMADURA · ${esc(c.name)}</h2><p class="small">Dano por turno: 20% do dano da skill que causou + MAG.</p>
-      <div class="row"><label class="f"><span>DANO DA SKILL</span><input type="number" id="burn-d" value="${num(e.src)}" min="0"></label><label class="f"><span>MOD. MAG</span><input type="number" id="burn-m" value="${num(e.srcMag)}"></label></div>
-      <div class="row"><button class="btn red" data-act="fx-burn-ok" data-arg="${i}" data-owner="${esc(w.owner)}">APLICAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
+    openModal(burnModalHTML(c, e, i, w));
     return;
   } else if (T.kind === 'die') {
     const g = diceGroup(`${c.name} · ${e.n}`); const r = rollDice(1, T.die)[0]; g.total = r; g.note = T.out[r - 1];
@@ -353,9 +351,38 @@ ACT['fx-turn'] = el => {
   }
   saveState(); refresh();
 };
+// queimadura: as habilidades (de fichas, demônios e inimigos do combate) que causam Queimadura
+function burnSources() {
+  const own = []; const add = o => { if (o && !own.includes(o)) own.push(o); };
+  S.chars.forEach(c => { add(c); (c.demons || []).forEach(add); }); (S.combat?.list || []).filter(x => x.kind === 'npc').forEach(add);
+  return own.flatMap(o => (o.skills || []).filter(s => s.formula && /queimadura/i.test(s.desc || '') && !/remove/i.test(s.desc || ''))
+    .map(s => ({ o, s, last: UI.lastDmg?.[(o.id || '') + '|' + s.name] })));
+}
+const burnMag = o => attrMod(S.chars.includes(o) ? effAttrs(o).MAG : o.attrs?.MAG ?? 10);
+function burnModalHTML(c, e, i, w) {
+  UI.burnSrc = burnSources();
+  const opts = UI.burnSrc.map((x, k) => `<option value="${k}" ${e.srcSkill === x.o.name + '|' + x.s.name ? 'selected' : ''}>${esc(x.s.name)} · ${esc(x.o.name)}`
+    + `${x.last !== undefined ? ` (último dano ${fmt(x.last)})` : ` (${esc(x.s.formula)})`}</option>`).join('');
+  return `<h2>QUEIMADURA · ${esc(c.name)}</h2><p class="small">Dano por turno: 20% do dano da skill que causou + MAG.</p>
+    <label class="f"><span>SKILL QUE CAUSOU</span><select id="burn-sk" data-act-change="fx-burn-sk" aria-label="Skill que causou a queimadura">
+      <option value="">— manual —</option>${opts}</select></label>
+    <p class="tiny dim" id="burn-note">Escolha a skill: o dano vem do último uso dela (ou é rolado agora) e o MAG de quem usou. Ou digite à mão.</p>
+    <div class="row"><label class="f"><span>DANO DA SKILL</span><input type="number" id="burn-d" value="${num(e.src)}" min="0"></label>
+      <label class="f"><span>MOD. MAG</span><input type="number" id="burn-m" value="${num(e.srcMag)}"></label></div>
+    <div class="row"><button class="btn red" data-act="fx-burn-ok" data-arg="${i}" data-owner="${esc(w.owner)}">APLICAR</button>
+      <button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`;
+}
+ACT['fx-burn-sk'] = el => {
+  const x = UI.burnSrc?.[+el.value]; const note = document.getElementById('burn-note'); if (!x || el.value === '') return;
+  let dmg = x.last, how = 'último dano';
+  if (dmg === undefined) { const r = evalFormula(x.s.formula, x.o); dmg = r.total; how = `rolado agora: ${r.text}`; }
+  document.getElementById('burn-d').value = Math.max(0, num(dmg)); document.getElementById('burn-m').value = burnMag(x.o);
+  if (note) note.textContent = `${x.s.name} de ${x.o.name}: ${fmt(dmg)} (${how}).`;
+};
 ACT['fx-burn-ok'] = el => {
   const w = fxWho(el); if (!w) return; const c = w.o; const e = c.effects[+el.dataset.arg]; if (!e) return;
   e.src = num(document.getElementById('burn-d').value); e.srcMag = num(document.getElementById('burn-m').value);
+  const sel = UI.burnSrc?.[+document.getElementById('burn-sk')?.value]; if (document.getElementById('burn-sk')?.value) e.srcSkill = sel ? sel.o.name + '|' + sel.s.name : e.srcSkill;
   const dmg = Math.max(1, roundMT(e.src * 0.2 + e.srcMag)); fxHurt(w, dmg); closeModal();
   logLine(`${L_nm(c.name)} queima: ${L_no('−' + fmt(dmg))} HP (20% de ${fmt(e.src)} ${sign(e.srcMag)} MAG).`); saveState(); refresh();
 };
@@ -703,7 +730,7 @@ function compDevWin(c) {
       <p class="tiny dim">Aplicativos, memória, bloco de notas e o registro do Compêndio de Demônios são do aparelho: se o personagem perde o COMP, perde tudo isso junto; quem pegar o aparelho fica com tudo.</p>`
     : `<p class="small or">${esc(c.name)} está sem COMP.</p>
       ${loose.length ? `<div class="row"><select id="comp-take" aria-label="COMP solto">${loose.map(p => opt(p.id, '', `${p.name} (${p.apps.length} apps, ${p.reg.length} registrados)`)).join('')}</select><button class="btn grn" data-act="comp-take">PEGAR ESTE COMP</button></div>` : ''}
-      <div class="row" style="margin-top:6px"><button class="btn" data-act="comp-new">+ COMP NOVO</button></div>`}
+      <div class="row" style="margin-top:6px"><button class="btn" data-act="compdev-new">+ COMP NOVO</button></div>`}
     ${loose.length && c.comp ? `<p class="tiny dim">COMPs soltos no mundo: ${loose.map(p => esc(p.name)).join(', ')}.</p>` : ''}</div>`;
 }
 ACT['go-fuse'] = () => { UI.sub.demons = 'fuse'; go('demons'); };
@@ -717,7 +744,7 @@ ACT['comp-take'] = () => {
   const c = activeChar(); const id = document.getElementById('comp-take')?.value; const i = S.looseComps.findIndex(p => p.id === id); if (!c || c.comp || i < 0) return;
   c.comp = S.looseComps.splice(i, 1)[0]; logLine(`${L_nm(c.name)} pegou o ${esc(compName(c))}.`); saveState(); refresh();
 };
-ACT['comp-new'] = () => { const c = activeChar(); if (!c || c.comp) return; c.comp = newCompDev(c.name); saveState(); refresh(); };
+ACT['compdev-new'] = () => { const c = activeChar(); if (!c || c.comp) return; c.comp = newCompDev(c.name); saveState(); refresh(); };
 ACT['comp-give'] = () => {
   const c = activeChar(); const o = S.chars.find(x => x.id === document.getElementById('comp-give-to')?.value); if (!c?.comp || !o) return;
   askConfirm(o.comp ? `Trocar de COMP com ${o.name}? Cada um fica com o aparelho do outro, com tudo dentro.` : `Passar o ${compName(c)} para ${o.name}, com tudo dentro?`, o.comp ? 'TROCAR' : 'PASSAR', () => {

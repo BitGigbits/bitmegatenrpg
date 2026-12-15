@@ -37,7 +37,7 @@ function renderScreen() {
   catch (e) { console.error(e); el.innerHTML = `<div class="win"><h2 class="rd">ERRO NO PROGRAMA</h2><p>${esc(e.message)}</p><p class="dim">Seus dados continuam salvos. Tente outra tela ou recarregue a página.</p></div>`; }
 }
 // redesenha só a tela atual mantendo a rolagem
-function refresh() { const y = window.scrollY; renderScreen(); renderParty(); renderTop(); renderNav(); window.scrollTo(0, y); }
+function refresh() { if (UI.batch) return; const y = window.scrollY; renderScreen(); renderParty(); renderTop(); renderNav(); window.scrollTo(0, y); }
 function applyPrefs() {
   const b = document.body.classList, st = S.settings;
   b.toggle('font-clean', st.font === 'clean'); b.toggle('size-big', st.size === 'big'); b.toggle('size-huge', st.size === 'huge');
@@ -235,6 +235,7 @@ function hl(text) {
 
 // ── avisos e janelas ──
 function toast(msg, kind = 'info', ms = 3200) {
+  if (UI.batch) return;
   const t = document.createElement('div'); t.className = 'toast ' + kind; t.textContent = msg;
   const box = document.getElementById('toasts'); box.appendChild(t); setTimeout(() => t.remove(), ms);
   while (box.children.length > 4) box.firstElementChild.remove(); // avisos não se acumulam por cima da tela

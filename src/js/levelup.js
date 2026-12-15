@@ -269,6 +269,9 @@ ACT['lv-ok'] = () => {
 // Só roda quando o jogador clica. Compara os atributos com o que foi tirado na criação (c.creation) somado às subidas de nível (c.history).
 // Cada resultado: { s: 'ok' | 'warn' | 'bad' | 'info', g: grupo, t: texto, fix? }
 // fix = { id, label, fn }: o que "Corrigir rapidamente" faz com a ficha (id estável para escolher item a item)
+// pontos de perícia que vêm de vantagem (Mestre das Perícias: +6)
+const vantPerPts = c => ((c.vantagens || []).includes('Mestre das Perícias') ? 6 : 0);
+const perExpected = c => PERICIA_START.reduce((a, b) => a + b, 0) + 3 * Math.floor(c.level / 4) + vantPerPts(c);
 function validateChar(c) {
   const out = []; const add = (s, g, t, fix) => out.push({ s, g, t, fix });
   const fx = (id, label, fn) => ({ id, label, fn });
@@ -342,7 +345,7 @@ function validateChar(c) {
   if (!A.growth[num(c.growth)]) add('warn', 'Arquétipo', 'Opção de crescimento de HP/MP inválida para este arquétipo.', fx('growth', 'Usar o 1º crescimento de HP/MP do arquétipo', () => { c.growth = 0; }));
   const { lim: LIM, src: limSrc } = archLimits(A);
   if (LIM) {
-    const bad = c.skills.filter(s => s.tier && LIM[s.category]).map(s => ({ s, need: LIM[s.category][num(s.tier) - 1] })).filter(x => x.need === null || x.need === undefined ? true : c.level < x.need);
+    const bad = c.skills.filter(s => s.tier && LIM[s.category] && !s.vant).map(s => ({ s, need: LIM[s.category][num(s.tier) - 1] })).filter(x => x.need === null || x.need === undefined ? true : c.level < x.need);
     const src = limSrc === 'mestre' ? ' (tabela do mestre)' : '';
     if (bad.length) add('bad', 'Habilidades', `Limitação do ${A.name}${src}: ${bad.map(x => `${x.s.name} (${x.s.category} T${x.s.tier}${x.need ? ', só no Nv ' + x.need : ', proibida'})`).join(' · ')}.`,
       fx('skill-tier', `Guardar no depósito: ${bad.map(x => x.s.name).join(', ')}`, () => { bad.forEach(x => { x.s.reserve = true; }); }));
@@ -397,7 +400,7 @@ function validateChar(c) {
 
   // ── perícias, pesquisa e proficiências ──
   const perLv = PERICIAS.map(p => perLvl(c, p.n)).concat((c.pesquisa || []).map(p => num(p.lv)));
-  const tot = perLv.reduce((a, b) => a + b, 0); const expPer = PERICIA_START.reduce((a, b) => a + b, 0) + 3 * Math.floor(c.level / 4);
+  const tot = perLv.reduce((a, b) => a + b, 0); const expPer = perExpected(c);
   if (perLv.some(v => v > PERICIA_MAX)) add('bad', 'Perícias', `Nível de perícia acima de ${PERICIA_MAX}.`, fx('per-max', `Perícias acima de ${PERICIA_MAX} voltam para ${PERICIA_MAX}`, () => { Object.keys(c.pericias).forEach(n => { c.pericias[n] = Math.min(PERICIA_MAX, num(c.pericias[n])); }); c.pesquisa.forEach(p => { p.lv = Math.min(PERICIA_MAX, num(p.lv)); }); }));
   if (tot > expPer) add('bad', 'Perícias', `${tot} pontos de perícia; no nível ${c.level} são ${expPer} (12 da criação + 3 a cada nível múltiplo de 4).`);
   else if (tot < expPer) add('warn', 'Perícias', `${tot} de ${expPer} pontos de perícia distribuídos: faltam ${expPer - tot}.`);

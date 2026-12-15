@@ -764,7 +764,28 @@ tr.stored td { opacity: .6; }
 .cat-tube .empty { font-family: var(--px); font-size: 22px; color: rgba(160,210,255,.45); margin-bottom: 30%; }
 .cat-res { position: absolute; left: 30%; right: 30%; bottom: 3%; text-align: center; font-family: var(--px); font-size: 9px; color: #ffe27a; text-shadow: 0 0 4px #000, 0 0 2px #000; }
 @keyframes catfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .cat-tube img { animation: none; } }
+/* câmara tripla (imagem 4:3): tubos à esquerda, no centro (alto) e à direita; estrela em ~50% × 66% */
+.cat-chamber.tri { aspect-ratio: 4 / 3; }
+.cat-chamber.tri .cat-tube { width: 22%; height: 40%; }
+.cat-chamber.tri .cat-tube.t1 { left: 5%; top: 44%; } .cat-chamber.tri .cat-tube.t3 { left: 73%; top: 44%; }
+.cat-chamber.tri .cat-tube.t2 { left: 39%; top: 12%; height: 42%; }
+.cat-chamber.tri .cat-tube.t2 img { animation-delay: -0.8s; } .cat-chamber.tri .cat-tube.t3 img { animation-delay: -1.6s; }
+.cat-chamber.tri .cat-holo { top: 66%; width: 18%; height: 30%; }
+/* círculo (4 ou mais): figuras com os pés no chão ao redor do selo; resultado no centro (~50% × 76%) */
+.cat-chamber.circ { aspect-ratio: 8 / 7; }
+.cat-chamber.circ .cat-holo { top: 78%; width: 20%; height: 34%; }
+.cat-fig { position: absolute; width: 17%; height: 26%; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+.cat-fig img { max-width: 100%; max-height: 82%; object-fit: contain; filter: drop-shadow(0 4px 3px rgba(0,0,0,.7)); }
+.cat-fig .nm { font-family: var(--px); font-size: 7px; color: #ffe9a8; background: rgba(40,0,0,.75); padding: 1px 3px; border-radius: 2px; }
+.cat-fig .empty { font-family: var(--px); font-size: 20px; color: rgba(255,220,150,.6); }
+/* resultado em holograma sobre a estrela do chão da câmara (centro em ~50% × 68% da imagem) */
+.cat-holo { position: absolute; left: 50%; top: 68%; width: 22%; height: 36%; transform: translate(-50%, -88%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.cat-holo::before { content: ''; position: absolute; left: 8%; right: 8%; bottom: -10%; height: 30%; background: radial-gradient(ellipse at 50% 100%, rgba(120,220,255,.55), transparent 70%); }
+.cat-holo::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(150,230,255,.16) 0 1px, transparent 1px 3px); mix-blend-mode: screen; }
+.cat-holo img { position: relative; max-width: 100%; max-height: 100%; object-fit: contain; opacity: .78; mix-blend-mode: screen; filter: sepia(1) hue-rotate(160deg) saturate(3) brightness(1.15) drop-shadow(0 0 6px rgba(90,210,255,.95)); animation: catholo 2.6s ease-in-out infinite; }
+.cat-holo.q span { position: relative; font-family: var(--px); font-size: 34px; color: rgba(150,230,255,.85); text-shadow: 0 0 8px rgba(90,210,255,.95); margin-bottom: 12%; animation: catholo 2.6s ease-in-out infinite; }
+@keyframes catholo { 0%, 100% { opacity: .8; transform: translateY(0); } 47% { opacity: .62; } 50% { opacity: .9; transform: translateY(-3%); } 53% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .cat-tube img, .cat-holo img, .cat-holo.q span { animation: none; } }
 .cat-mido { position: relative; display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; min-height: 300px; }
 .cat-mido img { height: 380px; width: auto; filter: drop-shadow(0 0 10px rgba(60,130,255,.5)); }
 .cat-say { align-self: center; max-width: 340px; background: rgba(4,14,44,.9); border: 2px solid #9cc4ff; border-radius: 6px; padding: 8px 10px; font-size: var(--fs-s); }
@@ -813,6 +834,7 @@ tr.stored td { opacity: .6; }
   .dinfo .f > span:first-child { font-size: 7px; }
   /* Catedral: mais leve (sem animação nem sombras pesadas) e o Mido ao lado da fala */
   .cat-tube img { animation: none; filter: none; }
+  .cat-holo img, .cat-holo.q span { animation: none; }
   .cat-chamber { box-shadow: none; }
   .cathedral { padding: 8px; box-shadow: none; }
   .cathedral::before { display: none; }

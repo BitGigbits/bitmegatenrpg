@@ -200,25 +200,42 @@ function healTarget(x, v) {
   s.hp.cur = Math.min(num(s.hp.max), Math.max(0, before) + v); // simulador: sem estabilização nem testes de morte
   logLine(`${L_nm(cmbName(x))} ${L_ok('recupera')} ${L_n(fmt(s.hp.cur - before))} HP (${fmt(s.hp.cur)}/${fmt(s.hp.max)}).`);
 }
-// dano com relação elemental, Raku e Guard. Retorna {final, oneMore, blocked (anulou/absorveu/refletiu), killed (caiu agora)}
+// redução fixa do alvo: RD (armadura, Resiliência, bônus; RD do demônio) + Aura de Batalha (rules/combat.js)
+function cmbFlat(x) {
+  const s = cmbStats(x); const o = s.o;
+  const rd = rdNum(x.kind === 'char' ? derived(o).rd : (x.rd ?? o.rd));
+  const aura = s.skills.some(k => k.name === 'Aura de Batalha') ? auraFlat(s.level) : 0;
+  return { rd, aura, total: rd + aura };
+}
+// dano na ordem do livro (damageSteps, rules/combat.js): bônus em % somados (opts.pct do atacante + fraqueza + Rakunda),
+// resistência, reduções em % (Rakukaja, Guard; máx. −75%), reduções fixas (máx. metade), mínimo 1.
+// opts.flatShare: parte da redução fixa que cabe a este pedaço (dano de dois elementos divide a RD).
+// Retorna {final, oneMore, blocked (anulou/absorveu/refletiu), killed (caiu agora)}
 function applyDamage(attacker, x, raw, element, opts = {}) {
-  const s = cmbStats(x); let dmg = raw; const notes = []; let oneMore = false;
+  const s = cmbStats(x); const notes = []; let oneMore = false; const guarded = opts.guard ?? !!x.guard;
   const rel = element ? (s.aff[element]?.rel || '') : '';
   btFxHit(x.id, ['Nul', 'Ref', 'Abs'].includes(rel) ? 'block' : DMG_PHYS.includes(element) ? 'phys' : 'mag', element); // animação (btanim.js)
-  if (opts.crit) btFxTag(x.id, 'crit'); btFxTag(x.id, { Fraq: x.guard ? 'guard' : 'weak', Nul: 'block', Abs: 'absorb', Ref: 'reflect' }[rel]);
-  if (rel === 'Fraq') { if (x.guard) notes.push('Guard: sem bônus de fraqueza'); else { dmg *= 1.5; oneMore = true; notes.push('FRAQUEZA ×1,5'); } }
-  else if (rel === 'Res') { dmg *= 0.5; notes.push('resiste ×0,5'); }
+  if (opts.crit) btFxTag(x.id, 'crit'); btFxTag(x.id, { Fraq: guarded ? 'guard' : 'weak', Nul: 'block', Abs: 'absorb', Ref: 'reflect' }[rel]);
+  const weak = rel === 'Fraq' && !guarded;
+  if (rel === 'Fraq') { if (guarded) notes.push('Guard: sem bônus de fraqueza'); else { oneMore = true; notes.push('FRAQUEZA +50%'); } }
+  else if (rel === 'Res') notes.push('resiste ×0,5');
   else if (rel === 'Nul') { logLine(`${L_nm(cmbName(x))} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0, blocked: true }; }
   else if (rel === 'Abs') { healTarget(x, roundMT(raw)); logLine(`${L_nm(cmbName(x))} ${L_c('absorve')} ${esc(element)}. As ações do atacante são canceladas.`); return { final: 0, blocked: true }; }
   else if (rel === 'Ref') {
     logLine(`${L_nm(cmbName(x))} ${L_c('reflete')} ${esc(element)} como Almighty!`);
     if (attacker) applyDamage(null, attacker, raw, 'Almighty'); return { final: 0, blocked: true };
   }
-  const raku = num(x.buffs?.raku) + (x.kind === 'char' ? num(s.o.buffs?.raku) : 0);
-  if (raku) { dmg *= Math.max(0, 1 - 0.25 * raku); notes.push(`Raku ${sign(raku)}`); }
-  if (opts.half) { dmg *= 0.5; notes.push('DEF no empate: 50%'); }
-  if (x.guard) { const red = dmg * 0.25 + attrMod(s.attrs.VIT); dmg = Math.max(1, dmg - red); x.guard = false; notes.push('Guard'); btFxTag(x.id, 'guard'); }
-  dmg = Math.max(1, roundMT(dmg)); // dano causado nunca é menor que 1 (mesmo com fórmula negativa, Raku ou Guard)
+  const raku = num(x.buffs?.raku) + (x.kind === 'char' ? num(s.o.buffs?.raku) : 0); const rk = rakuSplit(raku);
+  if (raku) notes.push(`Raku ${sign(raku)}`);
+  if (opts.half) notes.push('DEF no empate: 50%');
+  const fl = cmbFlat(x); const guardVit = guarded ? Math.max(0, attrMod(s.attrs.VIT)) : 0;
+  const flat = (fl.total + guardVit) * (opts.flatShare ?? 1);
+  if (guarded) { x.guard = false; notes.push('Guard −25%' + (guardVit ? ` e −${fmt(guardVit)} (VIT)` : '')); btFxTag(x.id, 'guard'); }
+  const red = rk.red + (guarded ? 0.25 : 0);
+  const st = damageSteps({ raw, pct: num(opts.pct) + rk.pct, weak, res: rel === 'Res', red, half: !!opts.half, flat });
+  if (st.bonus) notes.unshift(`bônus ${sign(Math.round(st.bonus * 100))}%`);
+  if (st.flat) notes.push(`redução fixa −${fmt(roundMT(st.flat))}${fl.aura ? ' (com Aura de Batalha)' : ''}`);
+  const dmg = Math.max(1, roundMT(st.dmg)); // dano causado nunca é menor que 1 (mesmo com fórmula negativa, Raku ou Guard)
   const before = num(s.hp.cur); s.hp.cur = Math.max(0, before - dmg); // no simulador o HP para em 0 (sem testes de morte)
   logLine(`${L_nm(cmbName(x))} recebe ${L_no(fmt(dmg))} de dano${element ? ' de ' + esc(element) : ''}${notes.length ? ' <span class="mut">(' + esc(notes.join(', ')) + ')</span>' : ''} → HP ${fmt(s.hp.cur)}.`);
   if (s.hp.cur <= 0 && before > 0) btFxTag(x.id, 'death');
@@ -233,8 +250,9 @@ function applyDamageEls(attacker, x, total, els, opts = {}) {
   if (num(total) < els.length) return applyDamage(attacker, x, total, els[0], opts); // pouco dano: não dá para dividir
   logLine(`Dano dividido: ${damageSplit(total, els).map(p => `${fmt(p.v)} de ${esc(p.el)}`).join(' + ')}.`);
   const out = { final: 0, oneMore: false, blocked: false, killed: false };
+  const part = { ...opts, guard: opts.guard ?? !!x.guard, flatShare: 1 / els.length }; // Guard e redução fixa valem para o golpe inteiro
   damageSplit(total, els).forEach(p => {
-    const r = applyDamage(attacker, x, p.v, p.el, opts); out.final += num(r.final); out.oneMore ||= !!r.oneMore; out.blocked ||= !!r.blocked; out.killed ||= !!r.killed;
+    const r = applyDamage(attacker, x, p.v, p.el, part); out.final += num(r.final); out.oneMore ||= !!r.oneMore; out.blocked ||= !!r.blocked; out.killed ||= !!r.killed;
   });
   return out;
 }
@@ -267,7 +285,7 @@ ACT['cmb-act-ok'] = () => {
   if (sk.category === 'Efeito') {
     // resistência do alvo: a digitada, ou o atributo de resistência do efeito na ficha do alvo; afinidade do alvo no elemento conta contra
     const o = s.o; const ef = effectDef(effectOfSkill(sk)?.n); const res = resT || (ef ? effectResistVal(ef, ts.attrs) : 0);
-    const out = useSkill(o, sk, { target: { resist: res, aff: effectAffOf(ef, ts.o) } });
+    const out = useSkill(o, sk, { target: { resist: res, aff: effectAffOf(ef, ts.o), less: cmbEffShield(t, ef?.n) } });
     btFxHit(t.id, out?.effect?.ok ? 'fx' : 'miss');
     if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o))));
       if (omEffectWeak(effectDef(name), t)) omGrant(st, x, t, sk, 0, 'alvo fraco ao efeito'); }
@@ -289,19 +307,41 @@ ACT['cmb-act-ok'] = () => {
   const mod = attrMod(s.attrs[at]) + bonus + 4 * (num(x.buffs.suku) + (x.kind === 'char' ? num(o.buffs?.suku) : 0));
   const noMiss = /nunca pode errar|não precisa (de )?acerto|não precisa ser acertada/i.test(sk.desc || '');
   const r = noMiss ? null : rollTest(o, { label: `${sk.name} (${at})`, mod });
-  const crit = !!r?.crit, fumble = !!r?.fumble;
+  const natCrit = !!r?.crit, fumble = !!r?.fumble;
   let hit = true, half = false;
-  if (r && !crit) {
+  if (r && !natCrit) {
     if (fumble) hit = false;
     else if (defMode === 'esq') hit = r.total >= ts.esq;
     else if (defMode === 'def' || defMode === 'body') { if (r.total > ts.def) hit = true; else if (r.total === ts.def) half = true; else { hit = defMode === 'body'; half = defMode === 'body'; } }
   }
   if (!hit) btFxHit(t.id, 'miss');
   if (!hit) { logLine(`${L_nm(cmbName(t))} ${defMode === 'esq' ? 'esquivou' : 'bloqueou'} (${fmt(r.total)} vs ${defMode === 'esq' ? 'ESQ ' + fmt(ts.esq) : 'DEF ' + fmt(ts.def)}).${fumble ? ' Falha automática: o mestre decide a punição.' : ''}`); saveState(); refresh(); return; }
+  if (!sk.formula && isInstakill(sk)) { cmbInstakill(x, t, sk); saveState(); refresh(); return; }
   if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(cmbName(t))}.`); saveState(); refresh(); return; }
+  const crit = natCrit || alwaysCrit(sk); // "sempre causa dano crítico": +50% e Mais Um!, mas sem devolver MP (maisum.js)
   const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
-  const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult });
-  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit });
+  const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult, defer: true }); // os bônus somam no alvo com a fraqueza
+  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit, pct: dmg.pct });
   omGrant(st, x, t, sk, mp, omWhy(x, res, crit)); // Mais Um!: crítico, fraqueza ou derrubada (maisum.js)
   saveState(); refresh();
 };
+
+// escudo do alvo contra efeitos (pontos no d100, somados, máx. 50): Guard 20, Máscara Infernal 20, Resistir <Efeito> 40
+function cmbEffShield(t, efName) {
+  const ts = cmbStats(t);
+  return effectShield([t.guard ? EFFECT_SHIELD_GUARD : 0, ...passiveShield(ts.skills.map(k => k.name), efName)]);
+}
+// morte instantânea (Hama, Mudo, Mamudo…): d100 + SOR + afinidade − SOR do alvo − afinidade do alvo ≥ 101 − chance (Guard −10)
+function cmbInstakill(x, t, sk) {
+  const s = cmbStats(x), ts = cmbStats(t); const el = canonAff(sk.element) || sk.element; const chance = instakillChance(sk);
+  const rel = ts.aff[el]?.rel || '';
+  if (['Nul', 'Ref', 'Abs'].includes(rel)) { btFxHit(t.id, 'block'); logLine(`${L_nm(cmbName(t))} ${L_c('anula')} ${esc(sk.name)}.`); return; }
+  const mod = instakillMod({ sor: s.attrs.SOR, aff: num(s.aff[el]?.v), tsor: ts.attrs.SOR, taff: num(ts.aff[el]?.v), guard: !!t.guard });
+  const need = instakillNeed(chance); const g = diceGroup(`${sk.name} · morte instantânea`); const r = die(100); const ok = r + mod >= need;
+  g.total = r + mod; g.note = `precisa ${need} · ${ok ? 'MORTE' : 'RESISTIU'}`;
+  const why = `precisa ${need}, chance ${chance}%${t.guard ? ', Guard −10' : ''}`;
+  logLine(`${L_c(sk.name)} em ${L_nm(cmbName(t))}: d100 ${L_n(r)} ${sign(mod)} = <b>${r + mod}</b> (${why}).`);
+  if (!ok) { btFxHit(t.id, 'miss'); logLine(`${L_nm(cmbName(t))} ${L_ok('resistiu')}.`); return; }
+  btFxHit(t.id, 'fx'); const hs = ts.hp; const before = num(hs.cur); hs.cur = Math.min(before, 0);
+  if (before > 0) { btFxTag(t.id, 'death'); logLine(`${L_nm(cmbName(t))} ${L_no('vai a 0 de HP')} (semimorte).`); }
+}

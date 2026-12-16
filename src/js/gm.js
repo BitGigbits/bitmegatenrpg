@@ -96,7 +96,7 @@ ACT['fxdb-reset'] = () => { if (!isMaster()) return; askConfirm('Descartar as ed
 function gmTdc() {
   return `<div class="grid g2"><div class="win rivet"><div class="row sb"><h2 style="margin:0">TEMPO DE CANALIZAÇÃO</h2><div class="row"><button class="btn grn" data-act="tdcdb-new">+ LINHA</button>${S.db.tdc ? '<button class="btn ghost" data-act="tdcdb-reset">VOLTAR AO LIVRO</button>' : ''}</div></div>
     <table class="t"><thead><tr><th>AÇÃO</th><th>TdC</th><th></th></tr></thead><tbody>${dbTdc().map((r, i) => `<tr data-scope="tdcdb:${i}"><td><input type="text" class="full" data-bind="0" value="${esc(r[0])}" data-norender></td><td><input type="text" class="w40" data-bind="1" value="${esc(r[1])}" data-norender></td><td><button class="btn ghost ico" data-act="tdcdb-del" data-arg="${i}" aria-label="Apagar">×</button></td></tr>`).join('')}</tbody></table></div>
-    <div class="win rivet"><h2>TdC DE CADA SKILL</h2><p class="small">O TdC de cada habilidade se edita no banco: <b>SKILLS → BANCO DE HABILIDADES → EDITAR</b>. Cada personagem ainda pode somar +TdC pelos marcos na aba SKILLS da ficha.</p>
+    <div class="win rivet"><h2>TdC DE CADA SKILL</h2><p class="small">O TdC de cada habilidade se edita no banco: <b>SKILLS → BANCO DE HABILIDADES → EDITAR</b>. Cada personagem ainda pode somar +TdC dado por Marcos do arquétipo ou vantagens (até +2 por habilidade) na aba SKILLS da ficha.</p>
       <button class="btn" data-act="go" data-arg="skills">ABRIR O BANCO DE HABILIDADES</button></div></div>`;
 }
 ACT['tdcdb-new'] = () => { if (!isMaster()) return; dbTdcEditable().push(['Nova ação', '0']); saveState(); refresh(); };

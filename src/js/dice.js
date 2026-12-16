@@ -19,14 +19,18 @@ function rollTest(o, { label = 'Teste', mod = 0, extra = 0, diff = null, quiet =
   }
   return res;
 }
-// dano a partir de uma fórmula do livro; crítico = +50%
-function rollDamage(o, formula, label = 'Dano', { crit = false, mult = 1, quiet = false, heal = false, free = false } = {}) {
+// dano a partir de uma fórmula do livro. Os bônus em % SOMAM: crítico +50%, cada Taru/Maka +25% (mult = 1 + buffs).
+// defer: só rola a fórmula; os bônus (r.pct) são aplicados no alvo junto com a fraqueza (applyDamage, rules/combat.js)
+function rollDamage(o, formula, label = 'Dano', { crit = false, mult = 1, quiet = false, heal = false, free = false, defer = false } = {}) {
   const g = diceGroup(`${label} · ${formula}`);
-  const r = evalFormula(formula, o, { mult: mult * (crit ? 1.5 : 1) });
+  const buffs = mult - 1; const pct = buffs + (crit ? DMG_CRIT : 0);
+  const r = evalFormula(formula, o, { mult: defer ? 1 : 1 + pct }); r.pct = pct;
   if (!free) formulaAttrs(formula).forEach(([k]) => attrUse(o, k, 0.5));
   if (!heal && !free && r.total < 1) { r.total = 1; r.text += ' (mínimo 1)'; } // dano causado nunca é menor que 1
-  g.total = r.total; g.note = `${heal ? 'cura' : 'dano'}${crit ? ' · crítico ×1,5' : ''}${mult !== 1 ? ' · ×' + fmt(mult) : ''}`;
-  if (!quiet) logLine(`${esc(label)} ${heal ? L_ok('cura') : L_no('dano')} ${L_n(r.total)} <span class="mut">(${esc(r.text)}${crit ? ' ×1,5 crítico' : ''}${mult !== 1 ? ' ×' + fmt(mult) : ''})</span>${r.unknown.length ? ' <span class="or">termos ignorados: ' + esc(r.unknown.join(', ')) + '</span>' : ''}`);
+  const why = [crit && 'crítico +50%', buffs && `buffs ${sign(Math.round(buffs * 100))}%`].filter(Boolean).join(', ');
+  const pctTxt = pct ? ` ${defer ? 'bônus somados no alvo' : '×' + fmt(1 + pct)}: ${why}` : '';
+  g.total = r.total; g.note = `${heal ? 'cura' : 'dano'}${pctTxt ? ' ·' + pctTxt : ''}`;
+  if (!quiet) logLine(`${esc(label)} ${heal ? L_ok('cura') : L_no('dano')} ${L_n(r.total)} <span class="mut">(${esc(r.text)}${esc(pctTxt)})</span>${r.unknown.length ? ' <span class="or">termos ignorados: ' + esc(r.unknown.join(', ')) + '</span>' : ''}`);
   UI.lastRoll = `/r ${formula}`;
   if (!heal && o) (UI.lastDmg ||= {})[(o.id || '') + '|' + label] = r.total; // a queimadura puxa daqui
   return r;
@@ -79,7 +83,8 @@ function useSkill(o, s, { target = null } = {}) {
       const extraHit = num(s.desc.match(/\+(\d+) de acerto/)?.[1]) - num(s.desc.match(/(?:sacrifica|possui) -?(\d+) de acerto/i)?.[1]);
       const mod = attrMod((isChar ? d.attrs : o.attrs)[at]) + (isChar ? d.hit : 4 * num(o.buffs?.suku)) + extraHit;
       out.hit = rollTest(o, { label: `Acerto (${at})`, mod, diff: target ? num(target.coef) : null });
-      if (out.hit.crit && mpCost && s.category === 'Mágica') { const back = Math.floor(mpCost * 0.25); o.mp.cur += back; logLine(`<span class="crit">Mais Um!</span> ${L_nm(subjectName(o))} recupera ${back} MP (25% do custo).`); }
+      const refund = out.hit.crit && mpCost && s.category === 'Mágica' && !alwaysCrit(s); // "sempre crítico" não devolve MP
+      if (refund) { const back = Math.floor(mpCost * 0.25); o.mp.cur += back; logLine(`<span class="crit">Mais Um!</span> ${L_nm(subjectName(o))} recupera ${back} MP (25% do custo).`); }
     }
     if (s.formula && (!out.hit || out.hit.ok !== false)) {
       const buffMult = s.category === 'Física' ? 1 + 0.25 * num(o.buffs?.taru) : s.category === 'Mágica' ? 1 + 0.25 * num(o.buffs?.maka) : 1;
@@ -110,15 +115,18 @@ function rollEffectFor(o, s, target) {
   const hitAt = ((s.effectRoll || '').match(/Acerto:\s*([A-Za-zÀ-ú]+)/)?.[1] || 'Sorte');
   const key = { Sorte: 'SOR', Magia: 'MAG', Força: 'FOR', Inteligência: 'INT', Vitalidade: 'VIT' }[hitAt] || 'SOR';
   const g = effectGroupOf(s); const chance = num(s.chance, 40);
-  return rollEffect(o, { attr: num((o.bonus ? derived(o).attrs : o.attrs)[key]), level: num(o.level, 1), aff: num(o.aff?.[g]?.v), resist: num(target?.resist), taff: num(target?.aff), chance, label: `${s.name} (${key} + ${g})` });
+  return rollEffect(o, { attr: num((o.bonus ? derived(o).attrs : o.attrs)[key]), level: num(o.level, 1), aff: num(o.aff?.[g]?.v), resist: num(target?.resist), taff: num(target?.aff),
+    less: num(target?.less), chance, label: `${s.name} (${key} + ${g})` });
 }
 // aplicar efeito: d100 + nível do lançador + atributo do efeito (total) + 2 × afinidade do lançador no elemento
 //   − resistência do alvo (total) − 2 × afinidade do alvo no elemento; afeta se chegar a 101 − chance
-function rollEffect(o, { attr = 0, level = 0, aff = 0, resist = 0, taff = 0, chance = 40, label = 'Efeito' }) {
+// less: escudo do alvo (Guard, Máscara Infernal, Resistir…), em pontos, já limitado a 50 (effectShield, rules/combat.js)
+function rollEffect(o, { attr = 0, level = 0, aff = 0, resist = 0, taff = 0, less = 0, chance = 40, label = 'Efeito' }) {
   const g = diceGroup(label); const r = die(100); const A = EFFECT_AFF_APPLY;
-  const mod = num(level) + num(attr) + A * num(aff) - num(resist) - A * num(taff); const tot = r + mod; const need = 101 - chance; const ok = tot >= need;
+  const mod = num(level) + num(attr) + A * num(aff) - num(resist) - A * num(taff) - num(less);
+  const tot = r + mod; const need = 101 - chance; const ok = tot >= need;
   g.total = tot; g.note = `precisa ${need} · ${ok ? 'AFETOU' : 'RESISTIDO'}`;
-  const parts = [`d100 ${L_n(r)}`, level ? `+ Nv ${level}` : '', `+ ${attr}`, aff ? `${aff > 0 ? '+' : '−'} ${A * Math.abs(aff)} (afin. ${sign(aff)})` : '', resist ? `− ${resist}` : '', taff ? `${taff > 0 ? '−' : '+'} ${A * Math.abs(taff)} (afin. do alvo ${sign(taff)})` : ''].filter(Boolean).join(' ');
+  const parts = [`d100 ${L_n(r)}`, level ? `+ Nv ${level}` : '', `+ ${attr}`, aff ? `${aff > 0 ? '+' : '−'} ${A * Math.abs(aff)} (afin. ${sign(aff)})` : '', resist ? `− ${resist}` : '', taff ? `${taff > 0 ? '−' : '+'} ${A * Math.abs(taff)} (afin. do alvo ${sign(taff)})` : '', less ? `− ${less} (proteção)` : ''].filter(Boolean).join(' ');
   logLine(`${esc(label)} ${ok ? L_ok('Afetou') : L_no('Resistido')} ${L_nm(subjectName(o))}: ${parts} = <b>${tot}</b> (precisa ${need}, chance ${chance}%).`);
   UI.lastRoll = `/r 1d100${mod >= 0 ? '+' : ''}${mod}`;
   return { r, tot, need, ok };
@@ -147,6 +155,8 @@ ACT['skill-dmg'] = el => {
 };
 
 // ── tela DADOS ──
+// rolagem extra: desvantagem, normal, vantagem (máx. 2 extras; rules/combat.js)
+const DZ_EXTRA = [[-1, 'Desvantagem'], [0, 'Normal'], [1, 'Vantagem (+1)'], [2, 'Vantagem (+2)']];
 SCREENS.dice = {
   render() {
     const c = activeChar(); const d = c ? derived(c) : null;
@@ -159,7 +169,8 @@ SCREENS.dice = {
         <div class="row"><label class="f"><span>ATRIBUTO</span><select id="dz-attr">${attrOpts}</select></label>
           <label class="f"><span>PERÍCIA</span><select id="dz-per">${perOpts}</select></label>
           <label class="f"><span>BÔNUS</span><input type="number" id="dz-bonus" value="${UI.dz?.bonus ?? 0}"></label>
-          <label class="f"><span>ROLAGEM EXTRA</span><input type="number" id="dz-extra" min="0" max="5" value="${UI.dz?.extra ?? 0}"></label>
+          <label class="f"><span>ROLAGEM EXTRA</span>
+            <select id="dz-extra">${DZ_EXTRA.map(([v, n]) => opt(v, extraClamp(UI.dz?.extra ?? 0), n)).join('')}</select></label>
           <label class="f"><span>DIFICULDADE</span><input type="number" id="dz-diff" value="${UI.dz?.diff ?? ''}" placeholder="—"></label></div>
         <div class="row" style="margin-top:8px"><button class="btn big grn" data-act="dz-test">ROLAR 1d50</button></div>
         <p class="tiny dim">1 natural é falha automática com punição; ${d ? d.critFrom + (d.critFrom < 50 ? '–50' : '') : '50'} natural é sucesso automático (+50% de dano em combate e um Mais Um!). Empate com ESQ: a esquiva perde.</p></div>

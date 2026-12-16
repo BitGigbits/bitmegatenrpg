@@ -107,7 +107,7 @@ const TIER_MODEL = [
 function tdcRef() {
   return `<div class="grid g2"><div class="win rivet"><h2>TEMPO DE CANALIZAÇÃO (TdC)</h2><p class="small dim">De −5 a +5. Maior é mais rápido: quem tem TdC maior pode reagir antes. Entre −3 e +3 é Ação Padrão; +4/+5 Ação Bônus; abaixo de −3 gasta duas ações padrão.</p>
       <table class="t"><tbody>${dbTdc().map(([a, v]) => `<tr><td>${a}</td><td class="num ye">${v}</td></tr>`).join('')}</tbody></table>
-      <p class="tiny dim">AGI 20: +1 TdC numa habilidade física/especial (+1 a cada 8 de AGI além). INT: magias em área +1 a cada múltiplo de 10 a partir de 20; e a mesma regra da AGI para magias individuais.</p></div>
+      <p class="tiny dim">Bônus de TdC só vêm de Marcos do arquétipo e vantagens (AGI e INT não dão TdC por si). Cada habilidade recebe no máximo +2 de bônus; o TdC final fica entre −5 e +5. O tipo de ação é o do TdC base: bônus nunca transformam Ação Padrão em Ação Bônus.</p></div>
     <div class="win rivet"><h2>NÍVEIS DE DADO</h2><p class="small dim">Se uma habilidade aumenta o nível de dado, avance nesta ordem.</p>
       <div class="row">${DICE_LEVELS.map((d, i) => `<span class="die">${i}·${d}</span>`).join('')}</div>
       <h2 style="margin-top:12px">AFINIDADE AO RECEBER DANO</h2><table class="t"><tbody>

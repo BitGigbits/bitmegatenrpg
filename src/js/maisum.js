@@ -1,5 +1,6 @@
 // ═══ Mais Um! (livro: Combate → Mais Um!) ═══
-// Acerto em fraqueza (sem Guard), crítico, ou efeito de status que pega num alvo fraco a ele: quem agiu ganha uma Ação Padrão
+// Acerto em fraqueza (sem Guard), crítico (também o de "sempre causa dano crítico", que não devolve MP),
+// ou efeito de status que pega num alvo fraco a ele: quem agiu ganha uma Ação Padrão
 // extra na hora. Magia devolve 25% do custo (50% com MAG 28 no personagem); magia de efeito não devolve. Só uma vez por inimigo
 // atingido na mesma rodada. Nulificar, absorver ou refletir cancela. Com FOR 35 e TEC 35, derrubar um inimigo também dá.
 // Passar o bastão: a ação extra vai para um aliado; depois dele a vez volta a seguir a ordem normal.
@@ -30,7 +31,8 @@ function omGrant(st, x, t, sk, mp, why) {
   if (omUsed(st, t)) { logLine(`<span class="mut">${esc(cmbName(t))} já deu um Mais Um! nesta rodada.</span>`); return false; }
   omIds(st).push(t.id); st.oneMore = { id: x.id };
   const o = cmbStats(x).o; const rate = x.kind === 'char' && omAttr(x, 'MAG') >= OM_MAG ? 0.5 : 0.25;
-  const back = sk?.category === 'Mágica' && mp ? Math.floor(mp * rate) : 0; if (back) o.mp.cur = num(o.mp.cur) + back;
+  // "sempre causa dano crítico" nunca devolve MP
+  const back = sk?.category === 'Mágica' && mp && !alwaysCrit(sk) ? Math.floor(mp * rate) : 0; if (back) o.mp.cur = num(o.mp.cur) + back;
   logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(cmbName(x))} (${esc(why)}) ganha uma Ação Padrão extra${back ? ` e recupera ${back} MP` : ''}.`
     + ' Pode agir de novo ou passar o bastão para um aliado.');
   return true;

@@ -151,4 +151,49 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
   check('descanso: quatro botões, do curto ao longo', R.REST_OPTS.map(o => o.p).join() === '0.25,0.5,0.75,1');
 }
 
+// ═══ combate: ordem do dano (#5), reduções fixas (#6), sempre crítico (#2), morte instantânea (#3), escudo (#11), TdC (#1) ═══
+{
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  check('dano: bônus em % SOMAM (Taru +25% e passiva +25% = +50%; crítico + fraqueza = +100%)',
+    near(R.damageSteps({ raw: 20, pct: 0.5 }).dmg, 30) && near(R.damageSteps({ raw: 20, pct: R.DMG_CRIT, weak: true }).dmg, 40));
+  check('dano: resistência ×0,5 depois dos bônus; reduções em % somadas, no máximo −75%',
+    near(R.damageSteps({ raw: 20, pct: 0.5, res: true }).dmg, 15) && near(R.damageSteps({ raw: 100, red: 0.5 }).dmg, 50) && near(R.damageSteps({ raw: 100, red: 2 }).dmg, 25));
+  check('dano: redução fixa tira no máximo metade do que sobrou; empate na DEF corta a metade antes dela',
+    near(R.damageSteps({ raw: 20, flat: 22 }).dmg, 10) && near(R.damageSteps({ raw: 20, flat: 4 }).dmg, 16) && near(R.damageSteps({ raw: 40, half: true, flat: 30 }).dmg, 10));
+  check('dano: penalidade (Tarunda) entra na soma com sinal negativo e nunca deixa o dano negativo',
+    near(R.damageSteps({ raw: 20, pct: -0.25 }).dmg, 15) && R.damageSteps({ raw: 20, pct: -3 }).dmg === 0);
+  check('Raku: Rakukaja reduz 25% por aplicação; Rakunda vira +25% nos bônus', JSON.stringify(R.rakuSplit(2)) === '{"red":0.5,"pct":0}' && JSON.stringify(R.rakuSplit(-1)) === '{"red":0,"pct":0.25}');
+  check('RD: "3 + 2" = 5, "5" = 5, "4 de redução" = 4, vazio = 0', R.rdNum('3 + 2') === 5 && R.rdNum('5') === 5 && R.rdNum('4 de redução') === 4 && R.rdNum('') === 0);
+  check('Aura de Batalha: 5 + metade do nível', R.auraFlat(1) === 5 && R.auraFlat(10) === 10 && R.auraFlat(25) === 17);
+  check('Resiliência II: 2, +1 nos níveis da lista (12 no 27); Resiliência I continua 1 → 13', R.resil2Rd(1) === 2 && R.resil2Rd(11) === 7 && R.resil2Rd(27) === 12 && R.resil1Rd(30) === 13);
+  check('sempre crítico: reconhece a descrição', R.alwaysCrit({ desc: 'Um ataque cortante que sempre causa dano crítico.' }) && !R.alwaysCrit({ desc: 'Causa dano.' }));
+  check('morte instantânea: SOR e afinidade dos dois lados; iguais = exatamente a chance; Guard tira 10',
+    R.instakillMod({ sor: 30, aff: 5, tsor: 30, taff: 5 }) === 0 && R.instakillNeed(15) === 86 && R.instakillMod({ sor: 40, aff: 6, tsor: 20, taff: 0, guard: true }) === 16);
+  check('morte instantânea: reconhece Hama/Mudo/Mamudo e lê a chance da descrição',
+    R.isInstakill({ desc: 'com 20% de chance de causar OH-KO' }) && R.instakillChance({ desc: 'possuindo 15% de chance de levá-lo à semi-morte' }) === 15
+    && R.instakillChance({ desc: 'com 15(+2*Escuridão)% de chance' }) === 15 && !R.isInstakill({ desc: 'Causa dano de Luz.' }));
+  check('escudo contra efeitos: pontos somados, no máximo 50; Máscara 20 e Resistir <efeito> 40',
+    R.effectShield([20, 20, 40]) === 50 && R.effectShield([20, -5]) === 20 && JSON.stringify(R.passiveShield(['Máscara Infernal', 'Resistir Fúria'], 'Fúria')) === '[20,40]'
+    && JSON.stringify(R.passiveShield(['Resistir Veneno'], 'Fúria')) === '[]');
+  check('TdC: bônus de 0 a +2; final entre −5 e +5; o tipo de ação vem do TdC base',
+    R.tdcBonusClamp(5) === 2 && R.tdcBonusClamp(-1) === 0 && R.tdcFinal(4, 2) === 5 && R.tdcFinal(1, 3) === 3 && R.tdcAction(1) === 'Padrão' && R.tdcAction(4) === 'Bônus' && R.tdcAction(-4) === 'Duas Padrão');
+  check('rolagem extra: de −1 (desvantagem) a +2', R.extraClamp(5) === 2 && R.extraClamp(-3) === -1 && R.extraClamp(1) === 1);
+}
+
+// ═══ progressão: mutação (#12) e EXP dos demônios (#13) ═══
+{
+  check('mutação: três iguais = dupla; dois iguais só com 3 ou 4 no 1d4; todos diferentes = nada',
+    R.mutCount(['FOR', 'FOR', 'FOR']) === 2 && R.mutCount(['FOR', 'FOR', 'AGI'], 3) === 1 && R.mutCount(['FOR', 'FOR', 'AGI'], 4) === 1
+    && R.mutCount(['FOR', 'FOR', 'AGI'], 2) === 0 && R.mutCount(['FOR', 'FOR', 'AGI']) === 0 && R.mutCount(['FOR', 'VIT', 'AGI'], 4) === 0
+    && R.mutNeedsD4(['MAG', 'INT', 'MAG']) && !R.mutNeedsD4(['MAG', 'MAG', 'MAG']));
+  check('mutação: chance por nível ≈ 18% (32,8% de par × 50% + 1,6% de trio)', (() => {
+    let p = 0; const K = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+    for (const a of K) for (const b of K) for (const c of K) for (let d = 1; d <= 4; d++) p += R.mutCount([a, b, c], d) > 0 ? 1 : 0;
+    return Math.abs(p / (512 * 4) - 0.1797) < 0.001;
+  })());
+  check('EXP base: próximo nível ÷ 6 arredondado a 10 (níveis 1–3: ÷2, ÷3, ÷4), até o 30',
+    [1, 2, 3, 4, 10, 20, 21, 30].map(R.expBaseOf).join() === '50,120,230,350,5170,41670,58330,208330');
+  check('EXP base: ~6 demônios do mesmo nível por nível, do 4 ao 30', Array.from({ length: 27 }, (_, i) => i + 4).every(lv => Math.abs(R.expNextOf(lv) / R.expBaseOf(lv) - 6) < 0.05));
+}
+
 process.exitCode = done() ? 1 : 0;

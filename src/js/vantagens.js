@@ -13,11 +13,11 @@ const VANT_FX = {
   'Resiliência I': {
     sum: 'Escolha o efeito de status que o personagem resiste. Redução de dano e cura +25% entram sozinhas pelo nível.',
     ask: [{ k: 'effect', type: 'list', label: 'EFEITO QUE RESISTE', opts: () => dbEffects().map(e => e.n) }],
-    rd: lv => 1 + [2, 4, 6, 7, 9, 11, 14, 17, 20, 23, 26, 30].filter(x => lv >= x).length
+    rd: resil1Rd // rules/combat.js
   },
   'Resiliência II': {
     sum: 'Rola 2 resistências extras aleatórias (sem somar afinidade). Redução de dano e cura +25% entram sozinhas pelo nível.',
-    roll: true, rd: lv => 2 + 2 * [3, 5, 7, 9, 11, 14, 17, 21, 24, 27].filter(x => lv >= x).length
+    roll: true, rd: resil2Rd // 2, +1 em cada nível da lista (rules/combat.js)
   },
   'Julgamento': {
     sum: 'Escolha a tendência que recebe o dano adicional.',

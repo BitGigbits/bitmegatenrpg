@@ -133,10 +133,10 @@ function puStep(s, ctx) {
   if (s.t === 'texto') { logLine(`${L_c(puName(o))}: <i>${esc(s.txt || '')}</i>`); return true; }
   if (s.t === 'dano' || s.t === 'cura') {
     const heal = s.t === 'cura'; const buff = m.cat === 'Física' ? num(x?.buffs?.taru) : num(x?.buffs?.maka);
-    const r = rollDamage(o, s.f, puName(o), { heal, crit: !heal && !!hit.crit, mult: heal ? 1 : 1 + 0.25 * buff });
+    const r = rollDamage(o, s.f, puName(o), { heal, crit: !heal && !!hit.crit, mult: heal ? 1 : 1 + 0.25 * buff, defer: !heal && !!x });
     if (heal) tg.forEach(y => healTarget(y, r.total));
     const els = s.el ? [s.el] : skillDamageEls('', s.f, DAMAGE_ELS);
-    if (!heal) tg.forEach(y => { const res = applyDamageEls(x, y, r.total, els, { half: hit.half && y === t, crit: !!hit.crit });
+    if (!heal) tg.forEach(y => { const res = applyDamageEls(x, y, r.total, els, { half: hit.half && y === t, crit: !!hit.crit, pct: x ? r.pct : 0 });
       if (y === t && !ctx.res) ctx.res = res; }); // o primeiro dano no alvo decide o Mais Um!
     return r.total > 0;
   }
@@ -154,7 +154,7 @@ function puEffect(s, { o, x }, tg) {
   list.forEach(y => {
     const ys = y ? cmbStats(y) : null;
     const r = rollEffect(o, { attr: num(attrs[ef.hit]), level: num(o.level, 1), aff, resist: ys ? effectResistVal(ef, ys.attrs) : 0,
-      taff: ys ? effectAffOf(ef, ys.o) : 0, chance: num(s.chance, 40), label: `${puName(o)} · ${ef.n}` });
+      taff: ys ? effectAffOf(ef, ys.o) : 0, less: y ? cmbEffShield(y, ef.n) : 0, chance: num(s.chance, 40), label: `${puName(o)} · ${ef.n}` });
     if (y) btFxHit(y.id, r.ok ? 'fx' : 'miss');
     if (r.ok && y) { y.effects.push(newEffect(ef.n, effectExitDiff(ef, attrs, num(o.level, 1), aff))); }
     any = any || r.ok;

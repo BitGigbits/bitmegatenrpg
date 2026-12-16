@@ -87,5 +87,24 @@ check('AUTO passa o bastão quando um aliado tem jogada bem melhor', await ev(`(
   const p0 = aiPlan; window.aiPlan = (s, y) => ({ t: __K(0), sk: { name: 'x' }, i: -1, score: y === al ? 60 : 5 }); const r = aiOneMore(st); window.aiPlan = p0; st.oneMore = null;
   return r?.who === al; })()`));
 
+// ═══ ordem do dano, redução fixa, morte instantânea e crítico garantido (decisões #2, #3, #5, #6) ═══
+check('dano: crítico e fraqueza SOMAM (+100%), não multiplicam', await ev(`(() => { const st = cmbState(); st.round = 20; st.oneMore = null; const x = __X(), k = __K(1);
+  cmbStats(x).o.attrs.MAG = 10; cmbStats(k).hp.cur = 40; cmbStats(x).o.mp.cur = 40; const h = __act(x, k, __bufu(), 50, 3); window.__h9 = h; return /recebe 6 de dano/.test(h); })()`), await ev('window.__h9'));
+check('dano: redução fixa (RD) tira no máximo metade', await ev(`(() => { const st = cmbState(); st.round = 21; st.oneMore = null; const x = __X(), k = __K(2);
+  cmbStats(k).aff.Gelo = { rel: '', v: 0 }; k.rd = '10'; cmbStats(k).hp.cur = 40; cmbStats(x).o.mp.cur = 40; const h = __act(x, k, __bufu(), 30, 4); k.rd = ''; cmbStats(k).aff.Gelo = { rel: 'Fraq', v: 0 };
+  window.__h10 = h; return /recebe 2 de dano/.test(h) && /redução fixa/.test(h); })()`), await ev('window.__h10'));
+check('Aura de Batalha: reduz 5 + metade do nível (não anula tudo)', await ev(`(() => { const st = cmbState(); st.round = 22; st.oneMore = null; const x = __X(), k = __K(2);
+  cmbStats(k).aff.Gelo = { rel: '', v: 0 }; k.skills = [{ name: 'Aura de Batalha', category: 'Automática' }]; cmbStats(k).hp.cur = 40; cmbStats(x).o.mp.cur = 40; const h = __act(x, k, __bufu(), 30, 6);
+  k.skills = []; cmbStats(k).aff.Gelo = { rel: 'Fraq', v: 0 }; window.__h11 = h; return /recebe 3 de dano/.test(h) && /Aura de Batalha/.test(h); })()`), await ev('window.__h11'));
+check('morte instantânea: Hama leva a 0 com o d100 alto e falha com o baixo', await ev(`(() => { const st = cmbState(); st.round = 23; const x = __X(), o = cmbStats(x).o, k = __K(1);
+  o.skills.push({ ...deep(findSkill('Hama')), slot: 'A' }); o.mp.cur = 40; const i = cmbStats(x).skills.findIndex(s => s.name === 'Hama');
+  cmbStats(k).hp.cur = 40; const miss = __act(x, k, i, 1, 0); const hp1 = cmbStats(k).hp.cur; const kill = __act(x, k, i, 100, 0); const hp2 = cmbStats(k).hp.cur;
+  o.skills = o.skills.filter(s => s.name !== 'Hama'); cmbStats(k).hp.cur = 40; window.__h12 = [miss, kill];
+  return hp1 === 40 && /resistiu/.test(miss) && hp2 === 0 && /semimorte/.test(kill) && /precisa 86/.test(kill); })()`), await ev('window.__h12'));
+check('sempre crítico: Corte Crítico dá Mais Um! sem devolver MP', await ev(`(() => { const st = cmbState(); st.round = 24; st.oneMore = null; const x = __X(), o = cmbStats(x).o, k = __K(0);
+  o.skills.push({ ...deep(findSkill('Corte Crítico')), slot: 'A' }); o.mp.cur = 40; const i = cmbStats(x).skills.findIndex(s => s.name === 'Corte Crítico');
+  const cost = skillCost(o, cmbStats(x).skills[i]).mp; cmbStats(k).hp.cur = 40; const h = __act(x, k, i, 30, 2); const mp = o.mp.cur;
+  o.skills = o.skills.filter(s => s.name !== 'Corte Crítico'); window.__h13 = h; return /MAIS UM!/.test(h) && /crítico/.test(h) && mp === 40 - cost && !/recupera/.test(h); })()`), await ev('window.__h13'));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

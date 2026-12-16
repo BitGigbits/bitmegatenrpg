@@ -216,7 +216,8 @@ check('invocar paga MAGn', await ev(`activeChar().demons[0].summoned && activeCh
 check('grupo mostra o demônio invocado', await ev(`document.querySelectorAll('#party .slot:not(.empty)').length === 2`));
 await click('[data-act=dm-level]');
 await click('[data-act=dlv-roll]'); await click('[data-act=dlv-pick][data-arg=FOR]'); await click('[data-act=dlv-hpmp]');
-const needMut = await ev(`(() => { const c = {}; UI.dlv.random.forEach(k => c[k] = (c[k] || 0) + 1); return Math.max(...Object.values(c)) >= 2; })()`);
+if (await ev(`!!document.querySelector('[data-act=dlv-d4]')`)) await click('[data-act=dlv-d4]'); // dois iguais: 1d4 (3 ou 4 = mutação)
+const needMut = await ev(`dlvMutN(UI.dlv) > 0`);
 if (needMut) { await click('[data-act=dlv-mut]'); if (await ev(`!!document.querySelector('[data-act=dlv-mut]')`)) await click('[data-act=dlv-mut]'); }
 // mutação sorteada que pede escolhas (atributos, habilidade…) deixa o OK travado: aqui troca por uma sem escolhas (6, evolução); as escolhas têm teste próprio
 await ev(`(() => { const ok = document.querySelector('[data-act=dlv-ok]'); if (ok?.disabled && UI.dlv.muts?.length) { UI.dlv.muts = UI.dlv.muts.map(() => mutRoll(activeChar().demons[0], { fixed: 6 })); renderDemonLevel(); } return true; })()`);

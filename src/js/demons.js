@@ -405,13 +405,13 @@ ACT['dm-del'] = el => {
 // tem EXP para o próximo nível (e não está no limite)
 const demonCanLevel = d => num(d.level, 1) < LEVEL_CAP && num(d.exp) >= expToNext(num(d.level, 1));
 const demonLvBtn = d => `<button class="btn ylw" data-act="dm-level" data-arg="${esc(d.id)}">▲ NÍVEL ${d.level} → ${Math.min(LEVEL_CAP, d.level + 1)}</button>`;
-// subir de nível de demônio: 3 atributos aleatórios (1d8) + 1 à escolha; repetições geram mutação
+// subir de nível de demônio: 3 atributos aleatórios (1d8) + 1 à escolha; dois iguais = 1d4 (3–4 mutação), três = mutação dupla
 // o compêndio é só o registro: sobe de nível o demônio que está com um jogador
 ACT['dm-level'] = el => {
   const d = findDemon(el.dataset.arg); if (!d) return;
   if (compHas(d)) { toast('O compêndio é só o registro: contrate o demônio para subir de nível.', 'info'); return; }
   if (num(d.level) >= LEVEL_CAP) { toast(`Nível limite (${LEVEL_CAP}).`, 'info'); return; }
-  UI.dlv = { id: el.dataset.arg, random: [], pick: null, muts: [], hp: 0, mp: 0, hpR: null, mpR: null }; renderDemonLevel();
+  UI.dlv = { id: el.dataset.arg, random: [], d4: null, pick: null, muts: [], hp: 0, mp: 0, hpR: null, mpR: null }; renderDemonLevel();
 };
 // botões do atributo à escolha: ★ no que a subida inteligente sugere (base, skills, ataque e uso)
 function dlvPickBtns(d, z) {
@@ -419,27 +419,37 @@ function dlvPickBtns(d, z) {
   return ATTR_KEYS.map(k => `<button class="btn ${z.pick === k ? 'ylw' : ''}" data-act="dlv-pick" data-arg="${k}"
     ${k === sug ? `title="Sugerido${why ? ': ' + esc(why) : ''}"` : ''}>${k === sug ? '★ ' : ''}${k} ${num(d.attrs[k])}</button>`).join('');
 }
-const dlvMutN = z => { const counts = {}; z.random.forEach(k => { counts[k] = (counts[k] || 0) + 1; }); const r = Math.max(0, ...Object.values(counts)); return r === 3 ? 2 : r === 2 ? 1 : 0; };
+// três iguais = mutação dupla; dois iguais = 1d4 (3 ou 4 = mutação); rules/progress.js
+const dlvMutN = z => mutCount(z.random, z.d4);
+const dlvNeedD4 = z => mutNeedsD4(z.random) && !z.d4;
 function renderDemonLevel() {
   const z = UI.dlv, d = findDemon(z.id); const ri = raceInfo(d.sub); const mutN = dlvMutN(z);
   // como vai ficar: atributos (3 aleatórios + o escolhido + mutação 2), HP/MP e coeficientes
   const x = deep(d); [...z.random, z.pick].filter(Boolean).forEach(k => { x.attrs[k] = Math.min(ATTR_MAX, num(x.attrs[k]) + 1); }); x.level = d.level + 1; x.hp.max += num(z.hp); x.mp.max += num(z.mp);
   z.muts.filter(m => mutReady(m, x)).forEach(m => mutApply(x, deep(m)));
   const c0 = demonCoef(d), c1 = demonCoef(x);
-  const ready = z.random.length && z.pick && z.hpR && z.muts.length >= mutN && z.muts.every(m => mutReady(m, d));
+  const ready = z.random.length && z.pick && z.hpR && !dlvNeedD4(z) && z.muts.length >= mutN && z.muts.every(m => mutReady(m, d));
   openModal(`<h2>${esc(d.name)} · NÍVEL ${d.level} → <span class="ye">${d.level + 1}</span></h2>
     <h3>3 ATRIBUTOS ALEATÓRIOS (3d8)</h3>
     <div class="row">${z.random.length ? z.random.map(k => `<span class="tag lg big">${k}</span>`).join('') : `<button class="btn" data-act="dlv-roll">ROLAR 3d8</button>`}
-      ${mutN ? `<span class="crit">${mutN === 2 ? 'MUTAÇÃO DUPLA!' : 'MUTAÇÃO!'}</span>` : '<span class="tiny dim">dois iguais = mutação · três iguais = mutação dupla</span>'}</div>
+      ${dlvD4HTML(z, mutN)}</div>
     ${mutN ? `${z.muts.map((m, i) => mutHTML(d, m, 'dlv', i, { hp: z.hp, mp: z.mp })).join('')}${z.muts.length < mutN ? `<div class="row" style="margin-top:6px"><button class="btn ylw" data-act="dlv-mut">ROLAR MUTAÇÃO (1d6)${mutN === 2 ? ` · ${z.muts.length + 1} de 2` : ''}</button></div>` : ''}` : ''}
     <h3 style="margin-top:10px">1 ATRIBUTO À ESCOLHA</h3><div class="row">${dlvPickBtns(d, z)}</div>
     <h3 style="margin-top:10px">HP E MP</h3><p class="tiny dim">${ri?.hp ? `Raça ${esc(d.sub)}: ${esc(ri.hp)} de HP e ${esc(ri.mp || '?')} de MP por nível.` : 'O livro não define o crescimento desta raça: combine com o mestre.'}</p>
     ${dlvHpHTML(z, ri)}
     ${lvDiffHTML(d, x, [['HP máx.', num(d.hp.max), num(x.hp.max)], ['MP máx.', num(d.mp.max), num(x.mp.max)], ['DEF', c0.def, c1.def], ['ESQ', c0.esq, c1.esq], ['PP', c0.pp, c1.pp]])}
     <hr class="sep"><div class="row"><button class="btn big grn" data-act="dlv-ok" ${ready ? '' : 'disabled'}>CONFIRMAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button>
-      ${ready ? '' : `<span class="tiny dim">Falta: ${[!z.random.length && '3d8', !z.pick && 'atributo à escolha', !z.hpR && 'rolar HP e MP', z.muts.length < mutN && 'rolar a mutação', z.muts.some(m => !mutReady(m, d)) && 'escolhas da mutação'].filter(Boolean).join(', ')}</span>`}</div>`);
+      ${ready ? '' : `<span class="tiny dim">Falta: ${[!z.random.length && '3d8', dlvNeedD4(z) && 'rolar o 1d4 da mutação', !z.pick && 'atributo à escolha', !z.hpR && 'rolar HP e MP', z.muts.length < mutN && 'rolar a mutação', z.muts.some(m => !mutReady(m, d)) && 'escolhas da mutação'].filter(Boolean).join(', ')}</span>`}</div>`);
 }
-ACT['dlv-roll'] = () => { const g = diceGroup('Subida de nível · 3 atributos (1d8)'); UI.dlv.random = rollDice(3, 8).map(i => ATTR_KEYS[i - 1]); g.note = UI.dlv.random.join(', '); renderDemonLevel(); };
+ACT['dlv-roll'] = () => { const g = diceGroup('Subida de nível · 3 atributos (1d8)'); UI.dlv.random = rollDice(3, 8).map(i => ATTR_KEYS[i - 1]); UI.dlv.d4 = null; g.note = UI.dlv.random.join(', '); renderDemonLevel(); };
+// dois atributos iguais: 1d4, e só 3 ou 4 dão mutação
+function dlvD4HTML(z, mutN) {
+  if (mutN) return `<span class="crit">${mutN === 2 ? 'MUTAÇÃO DUPLA!' : 'MUTAÇÃO!'}</span>${z.d4 ? ` <span class="tiny dim">(1d4 = ${z.d4})</span>` : ''}`;
+  if (dlvNeedD4(z)) return '<span class="tiny or">Dois iguais!</span> <button class="btn ylw" data-act="dlv-d4">ROLAR 1d4 (3 ou 4 = mutação)</button>';
+  if (z.d4) return `<span class="tiny dim">1d4 = ${z.d4}: sem mutação</span>`;
+  return '<span class="tiny dim">dois iguais = 1d4 (3 ou 4 = mutação) · três iguais = mutação dupla</span>';
+}
+ACT['dlv-d4'] = () => { const g = diceGroup('Mutação? (1d4: 3 ou 4)'); UI.dlv.d4 = die(4); g.note = UI.dlv.d4 >= MUT_D4_MIN ? 'MUTAÇÃO' : 'nada'; renderDemonLevel(); };
 ACT['dlv-mut'] = () => { const d = findDemon(UI.dlv.id); UI.dlv.muts.push(mutRoll(d)); renderDemonLevel(); };
 ACT['dlv-pick'] = el => { UI.dlv.pick = el.dataset.arg; renderDemonLevel(); };
 // HP e MP: só pela rolagem na tela (uma vez), com a re-rolagem dos 1
@@ -480,7 +490,7 @@ function demonAutoLevel(d, target) {
   const to = clamp(num(target), 1, LEVEL_CAP); let n = 0; const ri = raceInfo(d.sub);
   const grow = f => growAuto(d, f, 'Crescimento');
   diceQuiet(() => { while (num(d.level, 1) < to) {
-    const z = { random: rollDice(3, 8).map(i => ATTR_KEYS[i - 1]), muts: [] };
+    const z = { random: rollDice(3, 8).map(i => ATTR_KEYS[i - 1]), muts: [] }; if (mutNeedsD4(z.random)) z.d4 = die(4);
     z.pick = smartAttrs(d, 1)[0] || 'VIT'; // base, skills, ataque e uso (levelai.js)
     for (let i = 0; i < dlvMutN(z); i++) { const m = mutRoll(d, { noSix: true }); mutAutoChoose(d, m); z.muts.push(m); }
     dlvApply(d, z, grow(ri?.hp || '1d10 + VIT'), grow(ri?.mp || '1d10 + MAG')); d.history[d.history.length - 1].auto = true; n++;

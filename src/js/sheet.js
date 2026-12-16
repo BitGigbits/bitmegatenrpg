@@ -125,7 +125,7 @@ function printSheet2HTML(c, mode = 'full') {
   const skRow = s => { if (!s) return '<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
     const cost = skillCostLabel(c, s); const k = skillAffKey(s); const src = k ? iconSrc(k) : '';
     return `<tr><td class="ps-ic">${src ? `<img src="${esc(src)}" alt="">` : ''}</td><td><b>${esc(s.name)}</b><br><small>${esc(s.category || '')}${s.tier ? ' · T' + esc(s.tier) : ''}</small></td><td class="ps-c">${esc(cost.text)}</td>
-      <td class="ps-c">${s.tdc === null || s.tdc === undefined ? '—' : sign(num(s.tdc) + num(s.tdcBonus))}</td><td>${esc(s.formula || '')}</td><td><small>${esc(String(s.desc || s.d || '').slice(0, 90))}</small></td></tr>`; };
+      <td class="ps-c">${s.tdc === null || s.tdc === undefined ? '—' : sign(tdcFinal(s.tdc, s.tdcBonus))}</td><td>${esc(s.formula || '')}</td><td><small>${esc(String(s.desc || s.d || '').slice(0, 90))}</small></td></tr>`; };
   return `<div class="ps ps2">
   ${PS_HEAD}
   <section class="ps-strip"><div class="ps-f"><b>Personagem:</b><span>${v(c.name)}</span></div><div class="ps-f"><b>Jogador:</b><span>${v(c.player)}</span></div><div class="ps-f"><b>Nv.:</b><span>${v(c.level)}</span></div></section>
@@ -279,7 +279,7 @@ function quickSkillsHTML(c) {
   const list = c.skills.map((s, i) => ({ s, i })).filter(x => !x.s.reserve);
   const rows = list.map(({ s, i }) => {
     const passive = s.category === 'Passiva' || s.category === 'Automática';
-    const cost = skillCostLabel(c, s); const tdc = s.tdc === null || s.tdc === undefined ? '—' : sign(num(s.tdc) + num(s.tdcBonus));
+    const cost = skillCostLabel(c, s); const tdc = s.tdc === null || s.tdc === undefined ? '—' : sign(tdcFinal(s.tdc, s.tdcBonus));
     return `<tr><td class="qic">${skillIcon(s, 'sm')}</td><td><b class="lg">${esc(s.name)}</b> <span class="tiny dim">${esc(s.category || '')}</span></td>
       <td class="num ${cost.changed ? 'cy' : 'ye'} nowrap" title="${esc(cost.why)}">${esc(cost.text)}</td><td class="num nowrap">${tdc}</td>
       <td class="nowrap">${passive ? '<span class="tiny mut">passiva</span>' : `<button class="btn" data-act="skill-use" data-arg="${i}" data-owner="char" title="Paga o custo e rola acerto, dano e efeitos">⚡ ROLAR</button>`}</td></tr>`;
@@ -601,7 +601,7 @@ function skillCard(s, i, c, opts = {}) {
   // custo já com a afinidade do dono (personagem ou demônio); o do livro fica no título
   const cl = c && c.mp && (s.mp || s.hp) ? skillCostLabel(c, s) : null;
   const costs = cl ? `<span class="${cl.changed ? 'cy' : ''}" title="${esc(cl.why)}${s.mp ? ' · livro: MP ' + esc(s.mp) : ''}${s.hp ? ' · livro: HP ' + esc(s.hp) : ''}">${esc(cl.text)}</span>` : [s.mp ? `MP ${esc(s.mp)}` : '', s.hp ? `HP ${esc(s.hp)}` : ''].filter(Boolean).join(' · ');
-  const tdc = s.tdc === null || s.tdc === undefined ? '' : `TdC ${sign(num(s.tdc) + num(s.tdcBonus))}`;
+  const tdc = s.tdc === null || s.tdc === undefined ? '' : `TdC ${sign(tdcFinal(s.tdc, s.tdcBonus))}`;
   const lock = skillLocked(c, s); const canHit = s.category !== 'Passiva' && s.category !== 'Automática' && !lock;
   const owner = opts.owner || 'char';
   return `<div class="skill"><div class="hd">${skillIcon(s)}<span class="nm">${s.icon ? esc(s.icon) + ' ' : ''}${esc(s.name)}</span>${s.reserve ? '<span class="tag mut" title="Guardada: não ocupa slot">DEPÓSITO</span>' : ''}${s.vant ? '<span class="tag cy" title="Veio de vantagem: não ocupa slot">SEM SLOT</span>' : ''}${s.dormant ? '<span class="tag or" title="Tier acima do permitido: desperta quando o nível deixar">ADORMECIDA</span>' : ''}${s.pot ? `<span class="tag cy" title="Bênção: potencial">POT +${s.pot}</span>` : ''}${s.unique ? '<span class="tag pk" title="Habilidade única: não passa por herança na fusão">ÚNICA</span>' : ''}${s.inherited ? '<span class="tag lg" title="Herdada na fusão">HERDADA</span>' : ''}${s.from ? `<span class="tiny dim" title="De onde veio">${esc(s.from)}</span>` : ''}
@@ -615,7 +615,7 @@ function skillCard(s, i, c, opts = {}) {
       ${s.formula && !lock ? `<button class="btn ghost" data-act="skill-dmg" data-arg="${i}" data-owner="${esc(owner)}" title="${esc(s.formula)}">${s.heal ? 'CURA' : 'DANO'} ${esc(s.formula)}</button>` : ''}
       <span class="grow"></span>
       ${owner === 'char' && c ? lineageSkillBtns(c, s, i) : ''}
-      ${owner === 'char' ? `<label class="tiny dim" title="+1 de TdC por marcos de AGI/INT">TdC+<input type="number" class="w40" value="${num(s.tdcBonus)}" data-act-change="skill-tdc" data-arg="${i}"></label>` : ''}
+      ${owner === 'char' ? `<label class="tiny dim" title="Bônus de TdC dado por Marcos do arquétipo ou vantagens (máx. +${TDC_BONUS_MAX}). Não muda o tipo de ação.">TdC+<input type="number" class="w40" min="0" max="${TDC_BONUS_MAX}" value="${tdcBonusClamp(s.tdcBonus)}" data-act-change="skill-tdc" data-arg="${i}"></label>` : ''}
       ${opts.demonEdit ? `<label class="tiny dim">aprende no Nv <input type="number" class="w40" min="1" data-bind="skills.${i}.learn" data-nullable value="${s.learn ?? ''}"></label>
         <label class="tiny dim">tier <select data-bind="skills.${i}.tier" data-num data-nullable>${['', 1, 2, 3, 4, 5, 6].map(t => opt(t, s.tier ?? '', t ? 'T' + t : '—')).join('')}</select></label>
         <label class="tiny dim">custo <input type="text" class="w100" data-bind="skills.${i}.mp" value="${esc(s.mp || '')}" placeholder="MP"></label>
@@ -630,7 +630,7 @@ function ownerObj(o) {
 }
 function skillOwner(el) { return ownerObj(el.dataset.owner); }
 ACT['skill-del'] = el => { const o = skillOwner(el); if (!o) return; const s = o.skills[+el.dataset.arg]; o.skills.splice(+el.dataset.arg, 1); saveState(); toast(`${s.name} removida.`); refresh(); };
-ACT['skill-tdc'] = el => { const c = activeChar(); c.skills[+el.dataset.arg].tdcBonus = num(el.value); saveState(); refresh(); };
+ACT['skill-tdc'] = el => { const c = activeChar(); c.skills[+el.dataset.arg].tdcBonus = tdcBonusClamp(el.value); saveState(); refresh(); }; // máx. +2 (rules/combat.js)
 ACT['skill-browse'] = () => { UI.addTo = 'char'; go('skills'); };
 ACT['skill-custom'] = () => openSkillEditor('char');
 function openSkillEditor(owner) {

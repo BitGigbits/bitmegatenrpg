@@ -135,11 +135,11 @@ function levelGains(nl) {
 const vantSlotsAt = lv => LV_VANT_LEVELS.filter(x => lv >= x).length; // vantagens extras que o nível já liberou
 const affLevelPoints = (lv, from = 1) => Math.floor(lv / 2) - Math.floor(from / 2); // +1 a cada nível par
 
-// EXP para o próximo nível (zera a cada nível); depois do 20 cresce 100 mil por nível
-const EXP_NEXT = [0, 100, 350, 900, 2100, 3900, 6000, 10700, 16000, 23000, 31000, 40000, 50000, 61000, 73000, 86000, 100000, 120000, 150000, 190000, 250000];
-function expToNext(level) { return level < EXP_NEXT.length ? EXP_NEXT[level] : 250000 + (level - 20) * 100000; }
-// EXP base de um demônio pelo nível inicial
-const EXP_BASE = [0, 50, 90, 190, 325, 550, 850, 1100, 1800, 2900, 4200, 7500, 9200, 12000, 15000, 18610, 24500, 27500, 31495, 35000, 42000];
+// EXP para o próximo nível (zera a cada nível); depois do 20 cresce 100 mil por nível (rules/progress.js)
+const EXP_NEXT = EXP_NEXT_BOOK;
+function expToNext(level) { return expNextOf(level); }
+// EXP base de um demônio pelo nível inicial, do 1 ao 30: EXP para o próximo nível ÷ 6 (níveis 1–3: ÷2, ÷3, ÷4), arredondado a 10
+const EXP_BASE = [0, ...Array.from({ length: LEVEL_CAP }, (_, i) => expBaseOf(i + 1))];
 const EXP_MAXDIFF = d => (d >= 3 ? 1.5 : d === 2 ? 1.25 : 1);
 const EXP_DIFFICULTY = [{ n: 'Fácil', m: 1 }, { n: 'Razoável', m: 1.1 }, { n: 'Difícil', m: 1.25 }, { n: 'Desafiador', m: 1.5 }];
 

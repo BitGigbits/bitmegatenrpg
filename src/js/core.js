@@ -186,7 +186,11 @@ function die(n) { const v = rnd(n); diceCap(n, v); return v; }
 function rollDice(count, sides) { const r = []; for (let i = 0; i < count; i++) r.push(die(sides)); return r; }
 const d50 = () => die(50);
 // "Rolagem Extra": joga todas as tentativas e fica com a maior
-function rollBest(sides, extra = 0) { const r = rollDice(1 + clamp(num(extra), 0, 20), sides); return { best: Math.max(...r), all: r }; }
+// rolagem extra (vantagem): até 2 extras, fica o maior; −1 = desvantagem: role 2, fica o menor (rules/combat.js)
+function rollBest(sides, extra = 0) {
+  const e = extraClamp(extra); const r = rollDice(1 + Math.abs(e), sides);
+  return { best: e < 0 ? Math.min(...r) : Math.max(...r), all: r };
+}
 
 // ── banco de dados do jogo (o mestre pode editar; o padrão vem do livro e do documento do compêndio) ──
 function dbSkills() { return S.db.skills || MT_BOOK.skills; }

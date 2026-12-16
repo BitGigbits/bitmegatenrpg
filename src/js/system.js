@@ -11,8 +11,6 @@ const BOOK_NOTES = [
   'Coeficientes dos demônios: quando a ficha do compêndio não traz ESQ/DEF/PP base, o app usa 25/22/24 + modificador (AGI/VIT/MAG). Os modificadores entre parênteses no documento nem sempre batem com a tabela; o app recalcula.',
   'Compêndio e ícones de elementos: vieram do documento "Compêndio de Demônios" do autor. Demônios sem texto no documento não foram inventados.',
   'Tamanho dos itens no COMP (1 a 7): o livro só dá o exemplo da espada curta (3). Os valores dos itens do livro no app são sugestões.',
-  'Defesa: "se a rolagem for igual, bloqueia 50%; se for maior, a armadura absorve completamente" foi lido como: ataque menor que a DEF = tudo na armadura; igual = 50%; maior = dano cheio.',
-  'Efeitos de status: "compare com a chance jogada pelo adversário" foi lido como d100 + atributo + afinidade − resistência ≥ 101 − chance%.',
   'Fortitude: "No nível 3 e 4, respectivamente, recebe 1 teste gratuito" foi lido como 1 sucesso grátis no nível 3 e 2 no nível 4.',
   'Almighty: o nome original foi mantido. Almighty significa "Todo Poderoso": dano que ninguém resiste, anula, reflete ou absorve.',
   'Nível máximo do demônio: o "nível máximo" da ficha é o nível em que ele aprende a última habilidade, não o limite. Demônios sobem até o nível 30, como qualquer personagem. O app chama esse campo de "última skill".',

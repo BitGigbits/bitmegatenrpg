@@ -39,8 +39,18 @@ export function makeChecker(title) {
 async function rmProfile(p) {
   for (let i = 0; i < 20; i++) { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 3 }); return; } catch { await sleep(250); } }
 }
+// tamanho de uma pasta (bytes)
+export function dirSize(p) {
+  let t = 0; try { for (const e of fs.readdirSync(p, { withFileTypes: true })) { const q = path.join(p, e.name); t += e.isDirectory() ? dirSize(q) : fs.statSync(q).size; } } catch { /* sumiu */ }
+  return t;
+}
+// teto de segurança: se as sobras passarem de 2 GB algo saiu errado, e os testes param antes de encher o disco
+function guardSize(root) {
+  const gb = dirSize(root) / 1024 ** 3;
+  if (gb > 2) throw new Error(`Perfis de teste ocupando ${gb.toFixed(1)} GB em ${root}: apague a pasta e veja o que deixou de limpar.`);
+}
 function sweepProfiles(root) {
-  const old = Date.now() - 3600e3;
+  const old = Date.now() - 1800e3;
   for (const n of fs.readdirSync(root)) { const p = path.join(root, n); try { if (fs.statSync(p).mtimeMs < old) fs.rmSync(p, { recursive: true, force: true }); } catch { /* em uso */ } }
 }
 export async function openApp(title, { width = 1300, height = 1000, file = HTML, mobile = false } = {}) {
@@ -48,10 +58,12 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
   const browser = BROWSERS.find(p => fs.existsSync(p));
   if (!browser) throw new Error('Nenhum Edge/Chrome encontrado.');
   const port = 9400 + Math.floor(Math.random() * 400);
-  // perfis numa pasta só dos testes; sobras de execuções que caíram (mais de 1 h) são apagadas aqui
-  const root = path.join(os.tmpdir(), 'bw-tests'); fs.mkdirSync(root, { recursive: true }); sweepProfiles(root);
+  // perfis numa pasta só dos testes; sobras de execuções que caíram (mais de 30 min) são apagadas aqui
+  const root = path.join(os.tmpdir(), 'bw-tests'); fs.mkdirSync(root, { recursive: true }); sweepProfiles(root); guardSize(root);
   const prof = fs.mkdtempSync(path.join(root, 'p-'));
   // a pasta de download já vem no perfil (o Edge sem janela às vezes ignora o comando do CDP e cria .tmp em Downloads)
+  // o Temp do próprio Edge (pastas scoped_dir de ~400 MB) fica dentro do perfil e some junto com ele
+  const edgeTmp = path.join(prof, 'tmp'); fs.mkdirSync(edgeTmp);
   const dlDir = path.join(prof, 'downloads'); fs.mkdirSync(path.join(prof, 'Default'), { recursive: true }); fs.mkdirSync(dlDir, { recursive: true });
   fs.writeFileSync(path.join(prof, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dlDir, prompt_for_download: false, directory_upgrade: true },
     savefile: { default_directory: dlDir } }));
@@ -62,7 +74,7 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
     // sem janela, o Edge às vezes trata a página como "em segundo plano" e quase para os timers: os testes longos pareciam travados
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     // no Linux do GitHub (CI) o sandbox do Chrome não sobe
-    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore' });
+    ...(process.env.CI ? ['--no-sandbox'] : []), 'about:blank'], { stdio: 'ignore', env: { ...process.env, TEMP: edgeTmp, TMP: edgeTmp } });
   let tabs;
   for (let i = 0; i < 80 && !tabs; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json(); } catch { await sleep(250); } }
   if (!tabs) { proc.kill(); throw new Error('O navegador não abriu.'); }

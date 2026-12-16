@@ -47,4 +47,8 @@ for (const { f, status, out, s } of results.sort((a, b) => files.indexOf(a.f) - 
 }
 console.log(lines.join('\n'));
 console.log(`\n${files.length} arquivo(s) em ${Math.round((Date.now() - t0) / 1000)} s com ${JOBS} ao mesmo tempo · ${bad ? bad + ' com falha' : 'tudo ok'}`);
+// nada dos testes fica no Temp: a pasta dos perfis sai inteira no fim da bateria
+const root = path.join(os.tmpdir(), 'bw-tests');
+for (let i = 0; i < 20 && fs.existsSync(root); i++) { try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 }); } catch { await new Promise(r => setTimeout(r, 500)); } }
+console.log(fs.existsSync(root) ? `AVISO: sobrou ${root}` : 'Temp limpo: nenhum perfil de teste ficou para trás.');
 process.exitCode = bad ? 1 : 0;

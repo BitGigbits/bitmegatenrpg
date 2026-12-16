@@ -3,7 +3,8 @@
 // e guardados só na memória (UI.repBase). As contas puras estão em rules/report.js.
 const REP_ROLES = () => GEN_ROLES.filter(r => r.k !== 'caos');
 const repSk = s => (s.category ? s : findSkill(s.name) || s);
-const repActive = c => (c.skills || []).filter(s => !s.dormant && inSlot(s)).map(repSk);
+// skills que a ficha usa: as dos slots e as dadas por vantagem (Magia Hereditária, Paredes…); fora as do depósito e as adormecidas
+const repActive = c => (c.skills || []).filter(s => !s.dormant && !s.reserve).map(repSk);
 // fórmula → termos resolvidos para a ficha (atributos efetivos, afinidade, perícia, nível)
 function repTerms(f, o, attrs) {
   return parseFormula(f).map(t => {
@@ -17,8 +18,11 @@ function repTerms(f, o, attrs) {
     return { v: 0 };
   });
 }
-// dano mínimo 1 quando a fórmula causa dano
-function repDmg(f, o, attrs) { const r = repRange(repTerms(f, o, attrs)); return r.avg > 0 ? { ...r, min: Math.max(1, r.min) } : r; }
+// dano de uma fórmula: mínimo, média e máximo, cada um com o piso de 1
+function repDmg(f, o, attrs) {
+  const r = repRange(repTerms(f, o, attrs)); // todo acerto causa no mínimo 1 de dano
+  return { min: Math.max(1, r.min), avg: Math.max(1, r.avg), max: Math.max(1, r.max) };
+}
 // ataques e skills de dano da ficha: [{ name, f, hit, els, cost, kind }]
 function repAttacks(c) {
   const d = derived(c); const arms = (c.equip || []).filter(e => e.equipped && e.dmg)
@@ -40,7 +44,7 @@ function repMetrics(c) {
 }
 const REP_ROWS = [['hp', 'HP máximo'], ['mp', 'MP máximo'], ['soma', 'Soma dos atributos'], ['topo', 'Maior atributo'], ['def', 'DEF'], ['esq', 'ESQ'],
   ['pp', 'PP'], ['init', 'Iniciativa'], ['move', 'Deslocamento'], ['aff', 'Melhor afinidade'], ['affSum', 'Afinidades positivas (soma)'],
-  ['fraq', 'Fraquezas', true], ['dano', 'Melhor dano médio'], ['skills', 'Skills nos slots'], ['dem', 'Demônios']];
+  ['fraq', 'Fraquezas', true], ['dano', 'Melhor dano médio'], ['skills', 'Skills ativas'], ['dem', 'Demônios']];
 // referência: um pré-montado de cada função, mesma linhagem e nível (guardado até recarregar a página)
 function repBaseline(c) {
   const key = `${c.lineage}|${c.level}`; UI.repBase ||= {}; if (UI.repBase[key]) return UI.repBase[key];

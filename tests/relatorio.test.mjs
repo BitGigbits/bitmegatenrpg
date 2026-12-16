@@ -36,6 +36,9 @@ check('Star Summoner: nota da linhagem e chave de referência própria', await e
   ACT.report(); const t = ${modal}; closeModal(); return /Star Summoner:/.test(t) && !!UI.repBase['Star Summoner|5']; })()`));
 check('alerta de equilíbrio: ficha muito acima da curva é marcada', await ev(`(() => { const c = activeChar(); ATTR_KEYS.forEach(k => { c.attrs[k] = 45; });
   c.hp.max = c.hp.cur = 900; c.mp.max = c.mp.cur = 900; ACT.report(); const t = ${modal}; closeModal(); return /EQUILÍBRIO/.test(t) && /Acima da curva em \\d+ de 15/.test(t); })()`));
+check('skills dadas por vantagem (Magia Hereditária) entram no combate; dano nunca abaixo de 1', await ev(`(() => { const c = activeChar();
+  c.skills.push({ ...deep(findSkill('Zio')), slot: 'A', vant: 'Magia Hereditária' }); c.attrs.FOR = 2; ACT.report(); const t = ${modal}; closeModal();
+  const d = repDmg('1d4 + FOR + Impacto', c, derived(c).attrs); return /Zio/.test(t.match(/2 · MATEMÁTICA[\\s\\S]*?3 · ESTRAT/)?.[0] || '') && d.min === 1 && d.avg === 1 && d.max === 1; })()`));
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 console.log(`  tempo da referência: nível 1 ${Math.round(await ev('window.__t1'))} ms, nível 30 ${await ev('window.__t30')} ms`);
 await app.finish();

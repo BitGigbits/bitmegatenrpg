@@ -35,17 +35,30 @@ export function makeChecker(title) {
   return { check, done };
 }
 
+// apaga o perfil; o Edge leva um instante para soltar os arquivos
+async function rmProfile(p) {
+  for (let i = 0; i < 20; i++) { try { fs.rmSync(p, { recursive: true, force: true, maxRetries: 3 }); return; } catch { await sleep(250); } }
+}
+function sweepProfiles(root) {
+  const old = Date.now() - 3600e3;
+  for (const n of fs.readdirSync(root)) { const p = path.join(root, n); try { if (fs.statSync(p).mtimeMs < old) fs.rmSync(p, { recursive: true, force: true }); } catch { /* em uso */ } }
+}
 export async function openApp(title, { width = 1300, height = 1000, file = HTML, mobile = false } = {}) {
   if (!fs.existsSync(file)) throw new Error('Rode "node build.mjs" antes: o HTML compilado não existe.');
   const browser = BROWSERS.find(p => fs.existsSync(p));
   if (!browser) throw new Error('Nenhum Edge/Chrome encontrado.');
   const port = 9400 + Math.floor(Math.random() * 400);
-  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-test-'));
+  // perfis numa pasta só dos testes; sobras de execuções que caíram (mais de 1 h) são apagadas aqui
+  const root = path.join(os.tmpdir(), 'bw-tests'); fs.mkdirSync(root, { recursive: true }); sweepProfiles(root);
+  const prof = fs.mkdtempSync(path.join(root, 'p-'));
   // a pasta de download já vem no perfil (o Edge sem janela às vezes ignora o comando do CDP e cria .tmp em Downloads)
   const dlDir = path.join(prof, 'downloads'); fs.mkdirSync(path.join(prof, 'Default'), { recursive: true }); fs.mkdirSync(dlDir, { recursive: true });
   fs.writeFileSync(path.join(prof, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dlDir, prompt_for_download: false, directory_upgrade: true },
     savefile: { default_directory: dlDir } }));
   const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--allow-file-access-from-files',
+    // perfil novo do Edge baixa ~900 MB de extensões e componentes: desligado (só a página do app importa)
+    '--disable-extensions', '--disable-component-update', '--disable-component-extensions-with-background-pages', '--no-first-run',
+    '--no-default-browser-check', '--disable-sync', '--disable-default-apps', '--disable-features=msEdgeSidebarV2,OptimizationGuideModelDownloading,EdgeCollections',
     // sem janela, o Edge às vezes trata a página como "em segundo plano" e quase para os timers: os testes longos pareciam travados
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
     // no Linux do GitHub (CI) o sandbox do Chrome não sobe
@@ -102,9 +115,11 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
   };
   const finish = async () => {
     check('nenhum erro de JavaScript na página', pageErrors.length === 0, pageErrors.slice(0, 3));
-    ws.close();
-    proc.kill();
-    try { fs.rmSync(prof, { recursive: true, force: true }); } catch { /* o navegador ainda pode estar soltando o perfil */ }
+    // fecha o navegador pelo CDP: morto à força, o Edge deixa uma pasta scoped_dir (~400 MB) no Temp
+    const gone = new Promise(r => { if (proc.exitCode !== null) r(); else proc.once('exit', r); });
+    ws.send(JSON.stringify({ id: ++seq, method: 'Browser.close' })); await Promise.race([gone, sleep(5000)]);
+    ws.close(); if (proc.exitCode === null) { proc.kill(); await Promise.race([gone, sleep(3000)]); }
+    await rmProfile(prof);
     process.exitCode = done() ? 1 : 0;
   };
   return { ev, send, sleep, mouse, check, finish, pageErrors };

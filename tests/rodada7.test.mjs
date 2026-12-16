@@ -69,6 +69,21 @@ check('magia, cura, buff, efeito e erro têm animação própria', await ev(`(()
   btFxStart(x, t, null); applyDamage(x, t, 3, 'Fogo'); healTarget(t, 1); buffApply(t, 'taru', 1); buffApply(t, 'raku', -1); btFxHit(t.id, 'fx'); btFxHit(t.id, 'miss'); refresh();
   const k = [...document.querySelectorAll('.bt-foe .bt-anim')].map(a => a.className); const all = BTFX.ev.slice(-6).map(e => e.kind).join();
   return all === 'mag,heal,buff,debuff,fx,miss' && k.length === 3; })()`));
+check('letreiros da pasta Battles: CRITICAL com explosão, WEAK, ABSORB, REFLECT, BLOCK, GUARD e MISS em imagem', await ev(`(() => {
+  const st = cmbState(); const t = st.list.find(y => y.name === 'Saco'); const x = st.list.find(y => y.kind === 'char'); const s = cmbStats(t); const tags = () => {
+    refresh(); const f = [...document.querySelectorAll('.bt-foe')].find(z => /Saco/.test(z.textContent)); return [...f.querySelectorAll('.a-tag')].map(a => a.className.match(/ t-(\\w+)/)[1]).join(); };
+  const keys = ['crit', 'critflash', 'weak', 'miss', 'block', 'absorb', 'reflect', 'guard', 'flash', 'death'].every(k => /^data:image\\//.test(MT_ASSETS.battle[k]));
+  s.aff.Gelo = { rel: 'Fraq' }; s.aff.Fogo = { rel: 'Abs' }; s.aff.Vento = { rel: 'Ref' }; s.aff.Trovão = { rel: 'Nul' };
+  btFxStart(x, t, null); applyDamage(x, t, 2, 'Gelo', { crit: true }); const a1 = tags();
+  const f1 = [...document.querySelectorAll('.bt-foe')].find(z => /Saco/.test(z.textContent)); const burst = !!f1.querySelector('.t-crit .bt-burst.crit');
+  applyDamage(x, t, 1, 'Fogo'); const a2 = tags(); applyDamage(null, t, 1, 'Vento'); const a3 = tags(); applyDamage(null, t, 1, 'Trovão'); const a4 = tags();
+  t.guard = true; applyDamage(null, t, 1, 'Impacto'); const a5 = tags(); btFxHit(t.id, 'miss'); refresh();
+  const miss = !![...document.querySelectorAll('.bt-foe .a-miss img.bt-lbl')].length; ['Gelo', 'Fogo', 'Vento', 'Trovão'].forEach(k => { s.aff[k] = { rel: '' }; });
+  window.__tags = [a1, a2, a3, a4, a5]; return keys && a1 === 'crit,weak' && burst && a2 === 'absorb' && a3 === 'reflect' && a4 === 'block' && a5 === 'guard' && miss; })()`), await ev('window.__tags'));
+check('golpe físico com explosão; caveira quando cai a 0', await ev(`(() => { const st = cmbState(); const t = st.list.find(y => y.name === 'Saco'); const s = cmbStats(t);
+  const x = st.list.find(y => y.kind === 'char'); btFxStart(x, t, null); const hp = s.hp.cur; s.hp.cur = 2; applyDamage(x, t, 5, 'Corte'); refresh();
+  const f = [...document.querySelectorAll('.bt-foe')].find(z => /Saco/.test(z.textContent)); const ok = !!f.querySelector('.a-phys .bt-burst') && !!f.querySelector('.t-death img');
+  s.hp.cur = hp; refresh(); return ok; })()`));
 check('passar a vez apaga as marcas ATACA/ALVO', await ev(`(() => { ACT['cmb-next'](); return !document.querySelector('.acting, .targeted, .bt-banner'); })()`));
 
 // ═══ subida de nível inteligente ═══

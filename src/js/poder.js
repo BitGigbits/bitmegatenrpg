@@ -135,7 +135,7 @@ function puStep(s, ctx) {
     const heal = s.t === 'cura'; const buff = m.cat === 'Física' ? num(x?.buffs?.taru) : num(x?.buffs?.maka);
     const r = rollDamage(o, s.f, puName(o), { heal, crit: !heal && !!hit.crit, mult: heal ? 1 : 1 + 0.25 * buff });
     if (heal) tg.forEach(y => healTarget(y, r.total));
-    else tg.forEach(y => applyDamageEls(x, y, r.total, s.el ? [s.el] : skillDamageEls('', s.f, DAMAGE_ELS), { half: hit.half && y === t }));
+    else tg.forEach(y => applyDamageEls(x, y, r.total, s.el ? [s.el] : skillDamageEls('', s.f, DAMAGE_ELS), { half: hit.half && y === t, crit: !!hit.crit }));
     return r.total > 0;
   }
   if (s.t === 'buff' && !tg.length) { logLine(`${L_c(puName(o))}: ${esc(puStepText(s))}.`); return true; }

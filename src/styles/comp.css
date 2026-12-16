@@ -1167,9 +1167,14 @@ body:has(.modal-back) .dicetray .dhead button { pointer-events: auto; }
 .arctag { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
 .arcin { gap: 6px; align-items: center; }
 .arcin .arcmini { width: 24px; height: 36px; flex: none; }
-.bimg.arc { float: left; width: 96px; margin: 2px 14px 6px 0; }
-.bimg.arc img { width: 96px; height: auto; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
-.bimg.arc figcaption { font-size: 12px; text-align: center; }
+/* carta da Arcana no livro: coluna da carta à esquerda e coluna do texto à direita (o texto não passa por baixo da carta) */
+.book .bsec-b:has(> figure.arc) { display: grid; grid-template-columns: 108px minmax(0, 1fr); column-gap: 24px; align-items: start; }
+.book .bsec-b:has(> figure.arc) > * { grid-column: 2; }
+.book .bsec-b:has(> figure.arc) p { margin: 0 0 10px; }
+.book .bsec-b > figure.bimg.arc { grid-column: 1; grid-row: 1 / span 12; float: none; width: 108px; margin: 4px 0 8px; }
+.book figure.bimg.arc img { width: 108px; height: auto; border-radius: 4px; box-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.book figure.bimg.arc figcaption { font-size: 12px; text-align: center; margin-top: 6px; line-height: 1.3; }
+@media (max-width: 520px) { .book .bsec-b:has(> figure.arc) { display: block; } .book .bsec-b > figure.bimg.arc { margin: 4px auto 12px; } }
 .bookbody section::after, .bookbody .bsec::after { content: ''; display: block; clear: both; }
 .arczoom { text-align: center; }
 .arczoom img { width: min(220px, 60vw); border-radius: 6px; box-shadow: 0 4px 16px rgba(0, 0, 0, .7); }
@@ -1240,6 +1245,20 @@ body:has(.modal-back) .dicetray .dhead button { pointer-events: auto; }
 .a-miss b, .a-block b { position: absolute; top: 38%; left: 0; right: 0; text-align: center; font: 14px/1 var(--px); color: #ddd; text-shadow: 0 2px 0 #000;
   opacity: 0; animation: btRise 1s ease-out var(--d) forwards; }
 .a-block b { font-size: 30px; color: #8fe6ff; text-shadow: 0 0 10px #8fe6ff; }
+/* letreiros da pasta Battles (CRITICAL, WEAK, MISS, BLOCK, ABSORB, REFLECT, GUARD, caveira) e explosões do golpe */
+.bt-anim .bt-lbl { position: absolute; left: 50%; top: 32%; max-width: 96%; height: auto; opacity: 0; transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 0 #000); animation: btPop 1.3s ease-out var(--d) forwards; }
+.a-tag + .a-tag .bt-lbl { top: 58%; }
+.a-tag.t-block .bt-lbl, .a-tag.t-guard .bt-lbl { max-width: 62%; }
+.a-tag.t-death .bt-lbl { top: 50%; max-width: 42%; filter: drop-shadow(0 0 8px #fff); }
+.bt-anim .bt-burst { position: absolute; left: 50%; top: 50%; width: 72%; height: auto; opacity: 0; transform: translate(-50%, -50%);
+  animation: btBurstImg .5s ease-out var(--d) forwards; }
+.bt-anim .bt-burst.crit { top: 32%; width: 92%; animation-duration: .7s; }
+@keyframes btPop { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.18); }
+  25% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -70%) scale(1); } }
+@keyframes btBurstImg { 0% { opacity: 1; transform: translate(-50%, -50%) scale(.2) rotate(-20deg); } 60% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15) rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .bt-anim .bt-lbl { animation: none !important; opacity: 1; } .bt-anim .bt-burst { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bt-anim, .bt-role, .bt-pan.flash::after, .bt-foe.flash .bt-spr::after { animation: none !important; } }
 .dst:not(:first-child) .dst-v { flex-wrap: nowrap; }
 .dsheet .dst-v input.w40 { width: 46px; padding-left: 3px; padding-right: 3px; }

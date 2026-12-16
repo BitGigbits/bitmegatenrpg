@@ -18,14 +18,29 @@ function btFxHit(id, kind, el = '') {
   if (!id) return; BTFX.seq += 1; BTFX.ev.push({ id, kind, el, seq: BTFX.seq });
   if (BTFX.key === btTurnKey() && id !== BTFX.from && !BTFX.to.includes(id)) BTFX.to.push(id);
 }
+// letreiros da luta (imagens em MT_ASSETS.battle): crit, weak, miss, block, absorb, reflect, guard, death; flash e critflash são explosões
+const btTagImg = k => (typeof MT_ASSETS !== 'undefined' && MT_ASSETS?.battle?.[k]) || '';
+function btFxTag(id, tag) { if (btTagImg(tag)) btFxHit(id, 'tag', tag); }
+// camada de uma animação: explosão no golpe físico, MISS no erro; os letreiros vêm à parte (btFxTags)
+function btAnimHTML(e, i) {
+  const inner = e.kind === 'phys' && btTagImg('flash') ? `<img class="bt-burst" src="${btTagImg('flash')}" alt="">`
+    : e.kind === 'miss' ? (btTagImg('miss') ? `<img class="bt-lbl" src="${btTagImg('miss')}" alt="">` : '<b>ERROU</b>') : '';
+  return `<span class="bt-anim a-${e.kind}" style="--c:${EL_COLOR[e.el] || '#fff'};--d:${(i * 0.3).toFixed(2)}s" aria-hidden="true">${inner}</span>`;
+}
+// letreiros (um de cada, os 2 últimos); o crítico vem com a explosão azul por trás
+function btFxTags(evs) {
+  const tags = [...new Set(evs.filter(e => e.kind === 'tag').map(e => e.el))].slice(-2);
+  const burst = k => (k === 'crit' && btTagImg('critflash') ? `<img class="bt-burst crit" src="${btTagImg('critflash')}" alt="">` : '');
+  return tags.map((k, i) => `<span class="bt-anim a-tag t-${k}" style="--d:${(0.15 + i * 0.35).toFixed(2)}s" aria-hidden="true">${burst(k)}
+    <img class="bt-lbl" src="${btTagImg(k)}" alt=""></span>`).join('');
+}
 // classes e camadas de animação para um painel/sprite (ids: as criaturas que ele representa)
 function btFxFor(ids) {
   const live = BTFX.key === btTurnKey(); const evs = BTFX.ev.filter(e => ids.includes(e.id) && e.seq > BTFX.seen);
   const acting = live && ids.includes(BTFX.from), targeted = live && !acting && ids.some(i => BTFX.to.includes(i));
   const cls = `${acting ? ' acting' : ''}${targeted ? ' targeted' : ''}${evs.length ? ' flash' : ''}`;
   const role = acting ? '<span class="bt-role atk">ATACA</span>' : targeted ? '<span class="bt-role tgt">ALVO</span>' : '';
-  const anims = evs.slice(-3).map((e, i) => `<span class="bt-anim a-${e.kind}" style="--c:${EL_COLOR[e.el] || '#fff'};--d:${(i * 0.3).toFixed(2)}s"
-    aria-hidden="true">${e.kind === 'miss' ? '<b>ERROU</b>' : e.kind === 'block' ? '<b>⛨</b>' : ''}</span>`).join('');
+  const anims = evs.filter(e => e.kind !== 'tag').slice(-3).map(btAnimHTML).join('') + btFxTags(evs);
   return { cls, html: role + anims };
 }
 // faixa no alto do cenário: "Pixie → Viajante · Zio"

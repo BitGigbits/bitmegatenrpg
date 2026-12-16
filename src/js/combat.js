@@ -205,6 +205,7 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
   const s = cmbStats(x); let dmg = raw; const notes = []; let oneMore = false;
   const rel = element ? (s.aff[element]?.rel || '') : '';
   btFxHit(x.id, ['Nul', 'Ref', 'Abs'].includes(rel) ? 'block' : DMG_PHYS.includes(element) ? 'phys' : 'mag', element); // animação (btanim.js)
+  if (opts.crit) btFxTag(x.id, 'crit'); btFxTag(x.id, { Fraq: x.guard ? 'guard' : 'weak', Nul: 'block', Abs: 'absorb', Ref: 'reflect' }[rel]);
   if (rel === 'Fraq') { if (x.guard) notes.push('Guard: sem bônus de fraqueza'); else { dmg *= 1.5; oneMore = true; notes.push('FRAQUEZA ×1,5'); } }
   else if (rel === 'Res') { dmg *= 0.5; notes.push('resiste ×0,5'); }
   else if (rel === 'Nul') { logLine(`${L_nm(s.name)} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0 }; }
@@ -216,12 +217,13 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
   const raku = num(x.buffs?.raku) + (x.kind === 'char' ? num(s.o.buffs?.raku) : 0);
   if (raku) { dmg *= Math.max(0, 1 - 0.25 * raku); notes.push(`Raku ${sign(raku)}`); }
   if (opts.half) { dmg *= 0.5; notes.push('DEF no empate: 50%'); }
-  if (x.guard) { const red = dmg * 0.25 + attrMod(s.attrs.VIT); dmg = Math.max(1, dmg - red); x.guard = false; notes.push('Guard'); }
+  if (x.guard) { const red = dmg * 0.25 + attrMod(s.attrs.VIT); dmg = Math.max(1, dmg - red); x.guard = false; notes.push('Guard'); btFxTag(x.id, 'guard'); }
   dmg = Math.max(1, roundMT(dmg)); // dano causado nunca é menor que 1 (mesmo com fórmula negativa, Raku ou Guard)
   const before = num(s.hp.cur); s.hp.cur = before - dmg;
   logLine(`${L_nm(s.name)} recebe ${L_no(fmt(dmg))} de dano${element ? ' de ' + esc(element) : ''}${notes.length ? ' <span class="mut">(' + esc(notes.join(', ')) + ')</span>' : ''} → HP ${fmt(s.hp.cur)}.${oneMore ? ' <span class="crit">Mais Um!</span>' : ''}`);
   if (x.kind === 'char') applyHpState(s.o);
-  else if (s.hp.cur <= 0 && before > 0) logLine(`${L_nm(s.name)} ${L_no('caiu')}. Um ataque no corpo o executa.`);
+  if (s.hp.cur <= 0 && before > 0) btFxTag(x.id, 'death');
+  if (x.kind !== 'char' && s.hp.cur <= 0 && before > 0) logLine(`${L_nm(s.name)} ${L_no('caiu')}. Um ataque no corpo o executa.`);
   return { final: dmg, oneMore };
 }
 
@@ -299,7 +301,7 @@ ACT['cmb-act-ok'] = () => {
   if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(ts.name)}.`); saveState(); refresh(); return; }
   const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
   const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult });
-  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half });
+  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit });
   if (crit || res.oneMore) logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(s.name)} ganha uma Ação Padrão extra${sk.category === 'Mágica' && mp ? ` e recupera ${Math.floor(mp * 0.25)} MP` : ''}. Pode passar o bastão para um aliado.`);
   if (crit && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
   else if (res.oneMore && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);

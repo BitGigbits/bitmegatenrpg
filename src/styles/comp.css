@@ -12,6 +12,29 @@
   --g0: #ffa94a; --g1: #8dffcf; --g2: #d2a8ff; --g3: #ffd84a;
 }
 * { box-sizing: border-box; }
+/* ═══ barras de rolagem no estilo do SMT IV: moldura cinza-clara, trilho preto fino, polegar branco por dentro e setas ▲▼ ═══ */
+/* Chrome/Edge/Safari desenham tudo; o Firefox só aceita cores (trilho escuro e polegar branco). Não usar scrollbar-width/scrollbar-color
+   fora do bloco do Firefox: no Chrome eles desligam o ::-webkit-scrollbar. */
+:root { --sb-w: 14px; --sb-frame: linear-gradient(90deg, #c9c9c9, #e2e2e2 45%, #d6d6d6); --sb-frame-h: linear-gradient(180deg, #c9c9c9, #e2e2e2 45%, #d6d6d6); }
+::-webkit-scrollbar { width: var(--sb-w); height: var(--sb-w); }
+::-webkit-scrollbar-track:vertical { background: linear-gradient(90deg, transparent 5px, #000 5px, #000 9px, transparent 9px), var(--sb-frame); }
+::-webkit-scrollbar-track:horizontal { background: linear-gradient(180deg, transparent 5px, #000 5px, #000 9px, transparent 9px), var(--sb-frame-h); }
+::-webkit-scrollbar-thumb { border-radius: 0; min-height: 18px; min-width: 18px; }
+::-webkit-scrollbar-thumb:vertical { background: linear-gradient(90deg, transparent 6px, #fff 6px, #fff 8px, transparent 8px); }
+::-webkit-scrollbar-thumb:horizontal { background: linear-gradient(180deg, transparent 6px, #fff 6px, #fff 8px, transparent 8px); }
+::-webkit-scrollbar-thumb:vertical:hover, ::-webkit-scrollbar-thumb:vertical:active {
+  background: linear-gradient(90deg, transparent 5px, #fff 5px, #fff 9px, transparent 9px); }
+::-webkit-scrollbar-thumb:horizontal:hover, ::-webkit-scrollbar-thumb:horizontal:active {
+  background: linear-gradient(180deg, transparent 5px, #fff 5px, #fff 9px, transparent 9px); }
+::-webkit-scrollbar-button { display: none; }
+::-webkit-scrollbar-button:single-button { display: block; width: var(--sb-w); height: var(--sb-w); background: #d4d4d4 no-repeat center; }
+::-webkit-scrollbar-button:single-button:vertical:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M7 3.5 11 10H3z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:vertical:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M7 10.5 11 4H3z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:decrement { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M3.5 7 10 3v8z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:horizontal:increment { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M10.5 7 4 3v8z' fill='%23fff' stroke='%23000' stroke-width='1.4' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+::-webkit-scrollbar-button:single-button:active { background-color: #bdbdbd; }
+::-webkit-scrollbar-corner { background: #d4d4d4; }
+@supports (-moz-appearance: none) { * { scrollbar-color: #fff #111; } }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 html, body { margin: 0; background: var(--bg); color: var(--txt); }
 body {
@@ -1066,7 +1089,7 @@ tr.stored td { opacity: .6; }
 
 /* ===== faixa de iniciativa (dentro do cenário, à esquerda) ===== */
 .bt-init { position: absolute; left: 1.2%; top: 17%; bottom: 17%; z-index: 3; width: 44px; margin: 0; padding: 3px; list-style: none;
-  display: flex; flex-direction: column; gap: 3px; overflow-y: auto; scrollbar-width: thin; background: rgba(0, 0, 0, .45);
+  display: flex; flex-direction: column; gap: 3px; overflow-y: auto; background: rgba(0, 0, 0, .45);
   border: 1px solid rgba(255, 255, 255, .18); border-radius: 3px; }
 .bt-init li { position: relative; flex: 0 0 auto; height: 36px; border: 2px solid #4fa3c7; border-radius: 2px; background: #0d171b; overflow: hidden; }
 .bt-init li.foe { border-color: #c74f4f; }

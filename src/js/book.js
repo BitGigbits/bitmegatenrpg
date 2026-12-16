@@ -1,7 +1,7 @@
 // ═══ LIVRO: cada capítulo numa página, índice, busca e edição pelo mestre ═══
 
 // títulos de capítulo do livro (linhas exatas do texto)
-const BOOK_TITLES = ['Megami Tensei RPG: O Sistema', 'Atributos:', 'Modificadores:', 'Raças de Demônios', 'Níveis de Dados:', 'Tempo de Canalização (TdC)', 'Sistema de Combate:',
+const BOOK_TITLES = ['Arcanas', 'Megami Tensei RPG: O Sistema', 'Atributos:', 'Modificadores:', 'Raças de Demônios', 'Níveis de Dados:', 'Tempo de Canalização (TdC)', 'Sistema de Combate:',
   'Negociação com Demônios:', 'Perícias:', 'Proficiências', 'Experiência:', 'Valores Bases por nível:', 'Aumentando de nível', 'Criação de Personagem', 'Arquétipo de Personagem',
   'Polímata', 'Batedor', 'Feiticeiro', 'Trapaceiro', 'Guardião', 'Linhagem de Personagem', '🔒Persona User', 'Star Summoner', 'Devil Summoner', 'Demon Gazer', 'Elysium Travelers',
   'Atma Avatar', 'Demi-Fiend', 'Thenian', 'Elementos e Magias:', 'Habilidades:', 'Itens', 'Equipamentos', 'Armaduras', 'Acessórios', 'Materiais', 'Aplicativos do COMP:', 'Alinhamento:', 'Sobre o Mundo:'];
@@ -214,7 +214,9 @@ function blockHTML(b, fmtT) {
     : b.t === 'li' ? `<p class="li">${lead}${fmtT(b.v)}</p>` : `<p${b.cls ? ` class="${b.cls}"` : ''}>${lead}${fmtT(b.v)}</p>`;
 }
 // ilustração; del = "título|id" para o mestre poder tirar
-const figureHTML = (im, del = '') => `<figure class="bimg"><img src="${esc(im.src)}" alt="${esc(im.cap || '')}" loading="lazy">${im.cap ? `<figcaption>${esc(im.cap)}</figcaption>` : ''}${del ? `<button class="btn ghost ico bimg-del" data-act="bimg-del" data-arg="${esc(del)}" title="Tirar a imagem" aria-label="Tirar a imagem">×</button>` : ''}</figure>`;
+// "arcana:Louco" = a carta guardada no banco (miniatura à esquerda do texto)
+const figSrc = s => (/^arcana:/.test(s) ? arcanaImg(s.slice(7)) : s);
+const figureHTML = (im, del = '') => `<figure class="bimg${/^arcana:/.test(im.src) ? ' arc' : ''}"><img src="${esc(figSrc(im.src))}" alt="${esc(im.cap || '')}" loading="lazy">${im.cap ? `<figcaption>${esc(im.cap)}</figcaption>` : ''}${del ? `<button class="btn ghost ico bimg-del" data-act="bimg-del" data-arg="${esc(del)}" title="Tirar a imagem" aria-label="Tirar a imagem">×</button>` : ''}</figure>`;
 // cada título de seção abre uma caixa que vai até o próximo título.
 // imgs: ilustrações do mestre presas ao começo do capítulo (at '') ou ao começo de uma seção (at = título da seção)
 function blocksHTML(blocks, fmtT = hl, imgs = [], chTitle = '') {

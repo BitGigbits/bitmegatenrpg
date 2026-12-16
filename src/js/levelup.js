@@ -66,7 +66,7 @@ ACT['mut-skill'] = el => { const [key, i] = el.dataset.arg.split('|'); UI[key].m
 ACT['mut-swap'] = el => { const [key, i] = el.dataset.arg.split('|'); UI[key].muts[+i].swap = el.checked; MUT_RENDER[key](); };
 // escolhas do AUTOMÁTICO: atributos do arquétipo, habilidade com tier; a troca de habilidade (5) não é aceita sozinha
 function mutAutoChoose(o, m) {
-  if (m.r === 2 && !m.attrs.every(Boolean)) { const s = o.bonus ? lvSuggestAttrs(o) : ATTR_KEYS.slice().sort((a, b) => num(o.attrs[b]) - num(o.attrs[a])); m.attrs = [s[0], s[1] || s[0], s[0]]; }
+  if (m.r === 2 && !m.attrs.every(Boolean)) { const s = o.bonus ? lvSuggestAttrs(o) : smartAttrs(o, 3); m.attrs = [s[0], s[1] || s[0], s[2] || s[0]]; }
   if (m.r === 3 && m.skill === '' && o.skills.length) { const i = o.skills.findIndex(s => s.tier); m.skill = String(Math.max(0, i)); }
   if (m.r === 5) m.swap = false;
 }
@@ -194,14 +194,10 @@ ACT['lv-hp'] = () => { lvRollHp(activeChar(), UI.lv); renderLevelModal(); };
 // dado de HP/MP que deu 1: rola de novo, uma única vez
 ACT['lv-ones'] = () => { const z = UI.lv; growRerollOnes(z.hp); growRerollOnes(z.mp); renderLevelModal(); };
 // ── sugestões do AUTOMÁTICO ──
-// atributos: os dois maiores do aumento de atributos escolhido no arquétipo; sem escolha, os dois maiores da ficha
+// atributos: escolha inteligente (rules/levelai.js): base, skills/armas e uso real; o aumento escolhido no arquétipo pesa como preferência
 function lvSuggestAttrs(c) {
-  const A = archetypeOf(c); const b = A.bonus?.[c.bonusChoice];
-  const order = b ? Object.entries(b).sort((x, y) => y[1] - x[1]).map(x => x[0]) : [];
-  const rest = ATTR_KEYS.slice().sort((x, y) => num(c.attrs[y]) - num(c.attrs[x]));
-  const pool = [...new Set([...order, ...rest])].filter(k => num(c.attrs[k]) < ATTR_MAX);
-  const out = []; for (const k of pool) { if (out.length >= 2) break; out.push(k); }
-  while (out.length < 2 && pool.length) out.push(pool[0]);
+  const b = archetypeOf(c).bonus?.[c.bonusChoice] || {};
+  const out = smartAttrs(c, 2, b); while (out.length < 2) out.push(out[0] || 'VIT');
   return out;
 }
 // perícias: 2 pontos na perícia já treinada mais alta que ainda cabe +2, 1 na próxima; sem nenhuma, as do melhor atributo

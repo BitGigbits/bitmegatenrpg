@@ -775,7 +775,8 @@ function sheetNotes(c) {
         <label class="f"><span>LAW — CHAOS</span><select data-bind="alignLC">${ALIGN_LC.map(a => opt(a, c.alignLC)).join('')}</select></label>
         <label class="f"><span>LIGHT — DARK</span><select data-bind="alignLD">${ALIGN_LD.map(a => opt(a, c.alignLD)).join('')}</select></label>
         <label class="f"><span>SEXO</span><input type="text" data-bind="sexo" value="${esc(c.sexo)}" data-norender></label>
-        <label class="f"><span>ARCANA</span><input type="text" data-bind="arcana" value="${esc(c.arcana)}" data-norender></label>
+        <label class="f"><span>ARCANA</span><span class="row nowrap arcin">${arcanaMini(c.arcana)}<input type="text" data-bind="arcana"
+          value="${esc(c.arcana)}" list="arc-list">${arcanaDatalist()}</span></label>
         <label class="f"><span>PESO (kg)</span><input type="text" data-bind="peso" value="${esc(c.peso)}" data-norender></label>
         <label class="f"><span>ALTURA (cm)</span><input type="text" data-bind="altura" value="${esc(c.altura)}" data-norender></label></div>
       <div class="grid g2" style="gap:8px">

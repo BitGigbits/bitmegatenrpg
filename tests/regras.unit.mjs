@@ -130,4 +130,16 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
   return /receita/.test(plan(L(4)).err) && /receita/.test(plan(L(5)).err) && plan(L(5), { recipes: [rec] }).result.name === 'Yoma Dez' && /máximo 5/.test(plan(L(6)).err);
 })());
 
+// ═══ subida de nível inteligente ═══
+{
+  const K = ['FOR', 'VIT', 'TEC', 'AGI', 'INT', 'MAG', 'CAR', 'SOR']; const flat = Object.fromEntries(K.map(k => [k, 10]));
+  const pick = o => R.lvaiPick({ keys: K, max: 40, ...o });
+  check('subida: sem skills nem uso, vai no atributo base mais alto', same(pick({ attrs: { ...flat, AGI: 18 } }), ['AGI']));
+  check('subida: skills de magia puxam MAG/INT mesmo com base igual', ['MAG', 'INT'].includes(pick({ attrs: flat, skill: { MAG: 3, INT: 2 } })[0]));
+  check('subida: o uso real pesa (quem só usa TEC sobe TEC)', same(pick({ attrs: flat, use: { TEC: 12, FOR: 1 } }), ['TEC']));
+  check('subida: o mesmo atributo perde peso a cada ponto (espalha)', new Set(pick({ attrs: { ...flat, FOR: 16, VIT: 15 }, n: 2 })).size === 2);
+  check('subida: nunca passa do teto', !pick({ attrs: { ...flat, FOR: 40 }, skill: { FOR: 9 }, n: 3 }).includes('FOR'));
+  check('subida: preferência do arquétipo desempata', same(pick({ attrs: flat, prefer: { CAR: 2 } }), ['CAR']));
+}
+
 process.exitCode = done() ? 1 : 0;

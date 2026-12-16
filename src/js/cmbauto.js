@@ -7,7 +7,6 @@ const aiSleep = ms => new Promise(r => setTimeout(r, ms * (UI.autoFast ? 0.15 : 
 const aiFoes = (st, x) => st.list.filter(y => y.side !== x.side && btAlive(y));
 const aiPals = (st, x) => st.list.filter(y => y.side === x.side && btAlive(y));
 const aiHpPct = y => { const h = cmbStats(y).hp; return num(h.cur) / Math.max(1, num(h.max)); };
-const AI_BASIC = { name: 'Ataque básico', category: 'Física', element: 'Impacto', formula: '1d4 + FOR + Impacto' };
 const AI_USE = ['Física', 'Mágica', 'Efeito', 'Suporte'];
 // relação do alvo no elemento: fraqueza vale mais, resistência menos; anular/absorver/refletir nunca
 const AI_REL = { Fraq: 1.7, Res: 0.5, Nul: -1, Abs: -1, Ref: -1 };
@@ -20,7 +19,7 @@ function aiAvg(formula, o) {
   return parseFormula(formula || '').reduce((a, t) => a + t.sg * val(t), 0);
 }
 function aiRel(sk, t) {
-  const els = skillDamageEls(sk.element, sk.formula, DAMAGE_ELS); if (!els.length) return 1;
+  const els = sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS); if (!els.length) return 1;
   const aff = cmbStats(t).aff; const ms = els.map(e => AI_REL[aff[e]?.rel] ?? 1);
   return ms.some(m => m < 0) ? -1 : ms.reduce((p, q) => p + q, 0) / ms.length;
 }
@@ -48,7 +47,7 @@ function aiHits(st, x, i, sk) {
 // todas as opções com nota: ataque básico, skills de dano, cura, Kaja/Nda e efeitos
 function aiOptions(st, x) {
   const s = cmbStats(x), o = s.o, pals = aiPals(st, x), foes = aiFoes(st, x), out = [];
-  [[-1, AI_BASIC], ...s.skills.map((k, i) => [i, k])].forEach(([i, sk]) => {
+  [...basicAttacks(x).map((a, k) => [-1 - k, basicSkill(x, k)]), ...s.skills.map((k, i) => [i, k])].forEach(([i, sk]) => {
     if (sk.poder) { const v = puAvg(o); if (v > 0 && puCan(o)) foes.forEach(t => out.push({ i, t, sk, score: v * 1.1 })); return; }
     if (i >= 0 && (sk.dormant || !AI_USE.includes(sk.category) || !aiCan(o, sk))) return;
     if (sk.heal) { pals.forEach(t => { const p = aiHpPct(t); if (p < 0.5) out.push({ i, t, sk, score: (1 - p) * 60 }); }); return; }
@@ -88,7 +87,7 @@ async function autoStep(st, x) {
   if (!btAlive(x)) { autoSay(`${cmbName(x)} está caído e passa a vez.`); await aiSleep(AUTO_MS.next); runAct(ACT['cmb-next']); return; }
   const z = aiPlan(st, x);
   if (!z) { autoSay(`${cmbName(x)} não tem o que fazer e passa a vez.`); await aiSleep(AUTO_MS.say); runAct(ACT['cmb-next']); return; }
-  UI.btT = z.t.id; autoSay(`${cmbName(x)} usa ${z.sk.name} em ${cmbName(z.t)}…`);
+  UI.btT = z.t.id; btFxStart(x, z.t, z.sk); autoSay(`${cmbName(x)} usa ${z.sk.name} em ${cmbName(z.t)}…`);
   await aiSleep(AUTO_MS.say); if (!AUTO.on) return;
   runAct(() => aiDo(x, z)); await aiDiceWait(); await aiSleep(AUTO_MS.after);
   if (!AUTO.on) return;

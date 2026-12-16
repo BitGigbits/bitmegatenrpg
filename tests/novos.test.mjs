@@ -101,7 +101,7 @@ for (let i = 0; i < 2; i++) if (await ev(`!!document.querySelector('[data-act=dl
 await ev(`(() => { const d = findDemon(UI.dlv.id); UI.dlv.muts.forEach(m => mutAutoChoose(d, m)); renderDemonLevel(); return true; })()`);
 await sleep(1300); await realClick('[data-act=dlv-ok]'); await sleep(300);
 check('subir nível do demônio atualiza a ficha', await ev(`activeChar().demons[0].level`) === dl + 1 && await ev(`document.querySelector('.dsheet [data-bind=level]').value`) === String(dl + 1));
-check('nível em destaque e campo "última skill"', await ev(`(() => { const t = document.querySelector('.dsheet').textContent; return /ÚLTIMA SKILL/.test(t) && /NÍVEL ATUAL/.test(t) && document.querySelector('.dsheet .stat-big').textContent.includes('LV'); })()`));
+check('nível em destaque e campo "última skill"', await ev(`(() => { const t = document.querySelector('.dsheet').textContent; return /ÚLTIMA SKILL/.test(t) && /NÍVEL ATUAL/.test(t) && document.querySelector('.dsheet .dstats').textContent.includes('LV'); })()`));
 check('demônio sobe até o nível 30', await ev(`(() => { const d = activeChar().demons[0]; d.level = 30; refresh(); const dis = document.querySelector('[data-act=dm-level]').disabled; normalizeDemon(Object.assign(d, { level: 99 })); const cap = d.level === 30; d.level = 2; refresh(); return dis && cap; })()`));
 check('livro explica o nível da última habilidade', await ev(`(() => { go('book'); const i = bookChapters().find(c => c.title === 'Experiência:').i; UI.bookCh = i; refresh(); return /última habilidade/.test(document.querySelector('.book')?.textContent || ''); })()`));
 

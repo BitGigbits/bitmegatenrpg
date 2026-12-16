@@ -7,7 +7,7 @@ const BUFF_PLUS = 'Aprimoramento de Aumentos';
 // muda um buff no combatente; caster: a ficha de quem lançou (para a vantagem)
 function buffApply(x, k, delta, caster) {
   x.buffs ||= {}; x.buffT ||= {};
-  x.buffs[k] = clamp(num(x.buffs[k]) + delta, -2, 2);
+  x.buffs[k] = clamp(num(x.buffs[k]) + delta, -2, 2); btFxHit(x.id, delta > 0 ? 'buff' : 'debuff');
   x.buffT[k] = x.buffs[k] ? BUFF_ROUNDS + ((caster?.vantagens || []).includes(BUFF_PLUS) ? 1 : 0) : 0;
   return x.buffs[k];
 }

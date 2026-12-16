@@ -153,6 +153,7 @@ function puEffect(s, { o, x }, tg) {
     const ys = y ? cmbStats(y) : null;
     const r = rollEffect(o, { attr: num(attrs[ef.hit]), level: num(o.level, 1), aff, resist: ys ? effectResistVal(ef, ys.attrs) : 0,
       taff: ys ? effectAffOf(ef, ys.o) : 0, chance: num(s.chance, 40), label: `${puName(o)} · ${ef.n}` });
+    if (y) btFxHit(y.id, r.ok ? 'fx' : 'miss');
     if (r.ok && y) { y.effects.push(newEffect(ef.n, effectExitDiff(ef, attrs, num(o.level, 1), aff))); }
     any = any || r.ok;
   });

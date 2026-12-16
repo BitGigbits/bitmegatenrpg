@@ -72,7 +72,7 @@ ACT['talk-roll'] = el => {
   const c = S.chars.find(x => x.id === UI.talk.c); const d = derived(c); const p = periciaList(c).find(x => x.n === el.dataset.arg);
   const label = p ? `${p.n} (CAR)` : 'Carisma';
   const r = rollTest(c, { label: `Negociação · ${label}`, mod: d.mod.CAR + (p ? 2 * p.lv : 0) });
-  UI.talk.rolls.push({ label, total: r?.total, crit: r?.crit, fumble: r?.fumble }); talkRender();
+  attrUse(c, 'CAR'); UI.talk.rolls.push({ label, total: r?.total, crit: r?.crit, fumble: r?.fumble }); talkRender();
 };
 ACT['talk-res'] = el => {
   const z = UI.talk; const k = el.dataset.arg; const t = cmbById(z.t); const c = S.chars.find(x => x.id === z.c);

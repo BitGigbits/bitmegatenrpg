@@ -10,7 +10,7 @@ function normalizeDemon(d) {
   AFFS.forEach(a => { if (typeof d.aff[a] !== 'object' || !d.aff[a]) d.aff[a] = { v: num(d.aff[a]), rel: '' }; });
   d.skills = d.skills || []; d.buffs = Object.assign({ taru: 0, maka: 0, raku: 0, suku: 0 }, d.buffs || {}); d.effects = d.effects || [];
   d.hp = d.hp || { cur: 1, max: 1 }; d.mp = d.mp || { cur: 0, max: 0 }; d.history = d.history || [];
-  d.traits = d.traits || []; d.arcana = d.arcana || ''; d.img = d.img || ''; d.token = typeof d.token === 'string' ? d.token : ''; d.key = d.key || null;
+  d.traits = d.traits || []; demonAtk(d); d.arcana = arcanaCanon(d.arcana) || d.arcana || ''; d.img = d.img || ''; d.token = typeof d.token === 'string' ? d.token : ''; d.key = d.key || null;
   // fichas antigas tinham esq/def prontos: vira a base (sem o modificador)
   if (d.defBase === undefined && d.def !== undefined) { d.defBase = num(d.def) - attrMod(d.attrs.VIT); delete d.def; }
   if (d.esqBase === undefined && d.esq !== undefined) { d.esqBase = num(d.esq) - attrMod(d.attrs.AGI); delete d.esq; }
@@ -145,11 +145,12 @@ function demonSheet(d, scope, opts = {}) {
       <div class="row sb"><input type="text" class="px dname" data-bind="name" value="${esc(d.name)}" aria-label="Nome do demônio">
         <div class="row">${opts.owned ? `<button class="btn ${d.summoned ? 'red' : 'grn'}" data-act="dm-summon" data-arg="${esc(d.id)}">${d.summoned ? 'RETORNAR' : 'INVOCAR'}</button>` : ''}
           ${ed && opts.owned ? `<button class="btn ylw" data-act="dm-level" data-arg="${esc(d.id)}" ${d.level >= LEVEL_CAP ? 'disabled title="Nível limite"' : ''}>▲ NÍVEL ${d.level} → ${Math.min(LEVEL_CAP, d.level + 1)}</button>` : ''}</div></div>
-      <p class="dim small" style="margin:4px 0">${esc(d.race)} · <b class="lg">${esc(d.sub)}</b>${d.arcana ? ` · Arcana <b class="ye">${esc(d.arcana)}</b>` : ''} · ${esc(d.alignLD)}/${esc(d.alignLC)} · EXP ao ser derrotado <b class="ye">${demonExpValue(d)}</b></p>
+      ${demonActsHTML(d, opts)}
+      <p class="dim small" style="margin:4px 0">${esc(d.race)} · <b class="lg">${esc(d.sub)}</b>${d.arcana ? ` · Arcana ${arcanaTag(d.arcana)}` : ''} · ${esc(d.alignLD)}/${esc(d.alignLC)} · EXP ao ser derrotado <b class="ye">${demonExpValue(d)}</b></p>
       <div class="grid g4 dinfo">
         <label class="f"><span>RAÇA</span><select data-bind="race">${DEMON_RACES.map(r => opt(r.g, d.race)).join('')}</select></label>
         <label class="f"><span>SUB-RAÇA</span><select data-bind="sub">${[...new Set([...subs, d.sub])].map(s => opt(s, d.sub)).join('')}</select></label>
-        <label class="f"><span>ARCANA</span><input type="text" data-bind="arcana" value="${esc(d.arcana)}"></label>
+        ${demonArcIn(d)}
         ${opts.owned ? `<label class="f"><span>NÍVEL ATUAL</span><input type="number" min="1" max="${LEVEL_CAP}" data-bind="level" value="${d.level}" title="Vai até o nível ${LEVEL_CAP}"></label>` : ''}
         <label class="f" title="Nível inicial do registro e nível em que aprende a última habilidade. Não é o limite: o demônio sobe até o nível ${LEVEL_CAP}."><span>NV INICIAL / ÚLTIMA SKILL</span><span class="row nowrap"><input type="number" class="w40" min="1" max="${LEVEL_CAP}" data-bind="lvInit" value="${d.lvInit}" aria-label="Nível inicial"${opts.owned ? '' : ' data-after="comp-lvinit"'}><input type="number" class="w40" min="1" max="${LEVEL_CAP}" data-bind="lvMax" value="${d.lvMax}" aria-label="Nível da última habilidade"></span></label>
         <label class="f"><span>LIGHT—DARK</span><select data-bind="alignLD">${ALIGN_LD.map(a => opt(a, d.alignLD)).join('')}</select></label>
@@ -160,12 +161,7 @@ function demonSheet(d, scope, opts = {}) {
       ${d.fusion ? `<p class="tiny dim" style="margin:4px 0 0">Nasceu na Catedral das Sombras: ${d.fusion.from.map(esc).join(' + ')}${d.fusion.inherited?.length ? ` · herdou ${d.fusion.inherited.map(esc).join(', ')}` : ''}${d.fusion.acc ? ` · acidente (1d8 = ${d.fusion.acc})` : ''}.</p>` : ''}${d.test ? '<p class="tiny or" style="margin:4px 0 0">Demônio de TESTE da Catedral das Sombras.</p>' : ''}</div></div>
       ${ed && (opts.owned || isMaster()) ? `<div class="grid g2 imgrow">${imgPicker('demon:' + d.id, 'img', 'Retrato')}${imgPicker('demon:' + d.id, 'token', 'Token')}</div>` : d.token ? `<div class="row" style="margin-top:6px"><img class="tokimg" src="${esc(d.token)}" alt="Token de ${esc(d.name)}"><span class="tiny dim">token</span></div>` : ''}
       <div class="grid g2" style="margin-top:8px">
-        <div><div class="stat-big"><span>LV</span><span class="v">${d.level}<span class="dim"> / ${LEVEL_CAP}</span></span><span class="lvnote">${num(d.lvMax) > d.level ? `última skill no Nv ${d.lvMax}` : 'todas as skills aprendidas'}</span><span class="lbl-hp">HP</span><span class="v"><input type="number" class="w40" data-bind="hp.cur" value="${d.hp.cur}"> / <input type="number" class="w40" min="0" data-bind="hp.max" value="${d.hp.max}"></span>
-          <span class="lbl-mp">MP</span><span class="v"><input type="number" class="w40" min="0" data-bind="mp.cur" value="${d.mp.cur}"> / <input type="number" class="w40" min="0" data-bind="mp.max" value="${d.mp.max}"></span>
-          ${opts.owned ? `<span>EX</span><span class="v"><input type="number" class="w100" min="0" data-bind="exp" value="${num(d.exp)}"></span>` : ''}
-          <span class="vi">MAGn</span><span class="v"><input type="number" class="w100" min="0" data-bind="magnHeld" value="${num(d.magnHeld)}" title="MAGn que o demônio carrega (começa em 3 × o custo de MAGn)"></span>
-          <span class="ye macca">ћ</span><span class="v"><input type="number" class="w100" min="0" data-bind="macca" value="${num(d.macca)}" title="Macca que o demônio carrega (começa em 2 × o custo de Macca)" aria-label="Macca do demônio"></span></div>
-          ${opts.owned ? `${hpBar(d.hp.cur, d.hp.max)}<div class="bar mp" style="margin-top:4px"><b style="width:${barPct(d.mp.cur, d.mp.max)}%"></b></div>` : ''}
+        <div>${demonStatsHTML(d, opts)}
           ${ri ? `<div class="raceinfo"><h3>RAÇA ${esc(d.sub.toUpperCase())}</h3>${ri.hp ? `<p class="small">Crescimento: ${hl(ri.hp)} de HP · ${hl(ri.mp || '?')} de MP</p>` : ''}${ri.traits?.length ? `<p class="small">Características da raça <span class="tiny dim">(o que demônios desta raça costumam ter)</span>:${ri.traits.map(t => `<b class="lg">${esc(t.n)}</b> <span class="dim">(${esc(t.d)})</span>`).join(' · ')}</p>` : ''}</div>` : ''}</div>
         <div>${ATTRS.map(a => `<div class="attr-row dattr"><span class="nm">${a.n}</span>${opts.owned && ed ? stepper(`<input type="number" class="w40" min="0" max="${ATTR_MAX}" data-bind="attrs.${a.k}" value="${num(d.attrs[a.k])}" aria-label="${a.n}">`, a.n) : `<input type="number" class="w40" min="0" max="${ATTR_MAX}" data-bind="attrs.${a.k}" value="${num(d.attrs[a.k])}" aria-label="${a.n}">`}
           <span class="num ${sgnCls(attrMod(d.attrs[a.k]))}">${sign(attrMod(d.attrs[a.k]))}</span><div class="pips"><b style="width:${num(d.attrs[a.k]) / ATTR_MAX * 100}%"></b></div>
@@ -173,6 +169,7 @@ function demonSheet(d, scope, opts = {}) {
       ${opts.owned ? `<div class="dstatus">${demonStatusHTML(d)}</div>` : ''}
     </div>
     <div class="win rivet"><h2>CARACTERÍSTICAS INATAS ${d.fromComp && !isMaster() ? '<span class="tiny dim">fixas do demônio</span>' : ''}</h2>
+      ${demonAtkHTML(d, tEd)}
       ${d.traits.map((t, i) => tEd ?`<div class="row trait"><input type="text" class="w160" data-bind="traits.${i}.n" value="${esc(t.n)}" aria-label="Nome"><input type="text" class="grow1" data-bind="traits.${i}.d" value="${esc(t.d)}" aria-label="Descrição"><button class="btn ghost ico" data-act="dm-trait-del" data-arg="${esc(scope)}|${i}" aria-label="Remover">×</button></div>`
         : `<p class="small"><b class="lg">${esc(t.n)}</b>${t.d ? ': ' + hl(t.d) : ''}</p>`).join('') || '<p class="mut small">Nenhuma.</p>'}
       ${tEd ? `<button class="btn ghost" data-act="dm-trait-add" data-arg="${esc(scope)}">+ CARACTERÍSTICA</button>` : ''}</div>
@@ -188,9 +185,33 @@ function demonSheet(d, scope, opts = {}) {
     <div class="win"><label class="f"><span>PERSONALIDADE, GOSTOS E PEDIDOS</span><textarea data-bind="likes" data-norender rows="2">${esc(d.likes || '')}</textarea></label>
       <label class="f"><span>NOTAS</span><textarea data-bind="notes" data-norender rows="${clamp((d.notes || '').split('\n').length + 1, 2, 14)}">${esc(d.notes || '')}</textarea></label></div>
     </fieldset>
-    <div class="row" style="margin:-4px 0 12px">${opts.owned ? `${isMaster() ? `<button class="btn ghost" data-act="dm-to-comp" data-arg="${esc(d.id)}">REGISTRAR NO COMPÊNDIO</button>` : ''}<button class="btn ghost" data-act="dm-validate" data-arg="${esc(d.id)}" title="Compara com o registro do compêndio">VALIDAR</button><button class="btn ghost" data-act="dm-export" data-arg="${esc(d.id)}" title="Arquivo .json só deste demônio (importe em DEMÔNIOS DO USUÁRIO)">EXPORTAR (.json)</button><button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">DESFAZER CONTRATO</button>`
-      : isMaster() ? compMasterBtns(d) : ''}</div></div>`;
+    </div>`;
 }
+// LV, HP, MP, EXP, MAGn e Macca em caixinhas lado a lado (sem o vão enorme entre o rótulo e o valor)
+function demonStatsHTML(d, opts) {
+  const n = (k, v, cls = 'w40', min = ' min="0"', t = '') => `<input type="number" class="${cls}"${min} data-bind="${k}" value="${v}"${t ? ` title="${t}"` : ''}>`;
+  const box = (lb, cls, body) => `<div class="dst"><span class="dst-l ${cls}">${lb}</span><span class="dst-v">${body}</span></div>`;
+  const note = num(d.lvMax) > d.level ? `última skill no Nv ${d.lvMax}` : 'todas as skills aprendidas';
+  return `<div class="dstats">${box('LV', '', `${d.level}<span class="dim"> / ${LEVEL_CAP}</span><span class="lvnote">${note}</span>`)}
+    ${box('HP', 'lbl-hp', `${n('hp.cur', d.hp.cur, 'w40', '')} / ${n('hp.max', d.hp.max)}`)}${box('MP', 'lbl-mp', `${n('mp.cur', d.mp.cur)} / ${n('mp.max', d.mp.max)}`)}
+    ${opts.owned ? box('EXP', '', n('exp', num(d.exp), 'w100')) : ''}
+    ${box('MAGn', 'vi', n('magnHeld', num(d.magnHeld), 'w100', ' min="0"', 'MAGn que o demônio carrega (começa em 3 × o custo de MAGn)'))}
+    ${box('ћ MACCA', 'ye', n('macca', num(d.macca), 'w100', ' min="0"', 'Macca que o demônio carrega (começa em 2 × o custo de Macca)'))}</div>
+    ${opts.owned ? `${hpBar(d.hp.cur, d.hp.max)}<div class="bar mp" style="margin-top:4px"><b style="width:${barPct(d.mp.cur, d.mp.max)}%"></b></div>` : ''}`;
+}
+// botões da ficha (desfazer contrato, exportar, validar; mestre no compêndio) logo abaixo do nome, sem precisar descer
+function demonActsHTML(d, opts) {
+  const id = esc(d.id);
+  const own = `${isMaster() ? `<button class="btn ghost" data-act="dm-to-comp" data-arg="${id}">REGISTRAR NO COMPÊNDIO</button>` : ''}
+    <button class="btn ghost" data-act="dm-validate" data-arg="${id}" title="Compara com o registro do compêndio">VALIDAR</button>
+    <button class="btn ghost" data-act="dm-export" data-arg="${id}" title="Arquivo .json só deste demônio (importe em DEMÔNIOS DO USUÁRIO)">EXPORTAR (.json)</button>
+    <button class="btn red" data-act="dm-del" data-arg="${id}">DESFAZER CONTRATO</button>`;
+  const btns = opts.owned ? own : isMaster() ? compMasterBtns(d) : '';
+  return btns ? `<div class="row dacts">${btns}</div>` : '';
+}
+// Arcana: escreve o nome (com sugestões) e a miniatura da carta aparece ao lado
+const demonArcIn = d => `<label class="f"><span>ARCANA</span><span class="row nowrap arcin">${arcanaMini(d.arcana)}`
+  + `<input type="text" data-bind="arcana" value="${esc(d.arcana)}" list="arc-list">${arcanaDatalist()}</span></label>`;
 const demonRdIn = d => `<label class="f" title="Quanto o demônio reduz de cada dano recebido (era a característica Armadura)">`
   + `<span>REDUÇÃO DE DANO</span><input type="text" class="w100" data-bind="rd" value="${esc(d.rd || '')}" placeholder="0"></label>`;
 // mestre, no compêndio: duplicar para modificar, esconder dos jogadores e apagar
@@ -389,6 +410,12 @@ ACT['dm-level'] = el => {
   if (num(d.level) >= LEVEL_CAP) { toast(`Nível limite (${LEVEL_CAP}).`, 'info'); return; }
   UI.dlv = { id: el.dataset.arg, random: [], pick: null, muts: [], hp: 0, mp: 0, hpR: null, mpR: null }; renderDemonLevel();
 };
+// botões do atributo à escolha: ★ no que a subida inteligente sugere (base, skills, ataque e uso)
+function dlvPickBtns(d, z) {
+  const sug = smartAttrs(d, 1)[0]; const why = smartWhy(d);
+  return ATTR_KEYS.map(k => `<button class="btn ${z.pick === k ? 'ylw' : ''}" data-act="dlv-pick" data-arg="${k}"
+    ${k === sug ? `title="Sugerido${why ? ': ' + esc(why) : ''}"` : ''}>${k === sug ? '★ ' : ''}${k} ${num(d.attrs[k])}</button>`).join('');
+}
 const dlvMutN = z => { const counts = {}; z.random.forEach(k => { counts[k] = (counts[k] || 0) + 1; }); const r = Math.max(0, ...Object.values(counts)); return r === 3 ? 2 : r === 2 ? 1 : 0; };
 function renderDemonLevel() {
   const z = UI.dlv, d = findDemon(z.id); const ri = raceInfo(d.sub); const mutN = dlvMutN(z);
@@ -402,7 +429,7 @@ function renderDemonLevel() {
     <div class="row">${z.random.length ? z.random.map(k => `<span class="tag lg big">${k}</span>`).join('') : `<button class="btn" data-act="dlv-roll">ROLAR 3d8</button>`}
       ${mutN ? `<span class="crit">${mutN === 2 ? 'MUTAÇÃO DUPLA!' : 'MUTAÇÃO!'}</span>` : '<span class="tiny dim">dois iguais = mutação · três iguais = mutação dupla</span>'}</div>
     ${mutN ? `${z.muts.map((m, i) => mutHTML(d, m, 'dlv', i, { hp: z.hp, mp: z.mp })).join('')}${z.muts.length < mutN ? `<div class="row" style="margin-top:6px"><button class="btn ylw" data-act="dlv-mut">ROLAR MUTAÇÃO (1d6)${mutN === 2 ? ` · ${z.muts.length + 1} de 2` : ''}</button></div>` : ''}` : ''}
-    <h3 style="margin-top:10px">1 ATRIBUTO À ESCOLHA</h3><div class="row">${ATTR_KEYS.map(k => `<button class="btn ${z.pick === k ? 'ylw' : ''}" data-act="dlv-pick" data-arg="${k}">${k} ${num(d.attrs[k])}</button>`).join('')}</div>
+    <h3 style="margin-top:10px">1 ATRIBUTO À ESCOLHA</h3><div class="row">${dlvPickBtns(d, z)}</div>
     <h3 style="margin-top:10px">HP E MP</h3><p class="tiny dim">${ri?.hp ? `Raça ${esc(d.sub)}: ${esc(ri.hp)} de HP e ${esc(ri.mp || '?')} de MP por nível.` : 'O livro não define o crescimento desta raça: combine com o mestre.'}</p>
     ${dlvHpHTML(z, ri)}
     ${lvDiffHTML(d, x, [['HP máx.', num(d.hp.max), num(x.hp.max)], ['MP máx.', num(d.mp.max), num(x.mp.max)], ['DEF', c0.def, c1.def], ['ESQ', c0.esq, c1.esq], ['PP', c0.pp, c1.pp]])}
@@ -450,7 +477,7 @@ function demonAutoLevel(d, target) {
   const grow = f => growAuto(d, f, 'Crescimento');
   diceQuiet(() => { while (num(d.level, 1) < to) {
     const z = { random: rollDice(3, 8).map(i => ATTR_KEYS[i - 1]), muts: [] };
-    z.pick = ATTR_KEYS.filter(k => num(d.attrs[k]) < ATTR_MAX).sort((a, b) => num(d.attrs[b]) - num(d.attrs[a]))[0] || 'VIT';
+    z.pick = smartAttrs(d, 1)[0] || 'VIT'; // base, skills, ataque e uso (levelai.js)
     for (let i = 0; i < dlvMutN(z); i++) { const m = mutRoll(d, { noSix: true }); mutAutoChoose(d, m); z.muts.push(m); }
     dlvApply(d, z, grow(ri?.hp || '1d10 + VIT'), grow(ri?.mp || '1d10 + MAG')); d.history[d.history.length - 1].auto = true; n++;
   } });
@@ -521,8 +548,9 @@ ACT['dm-validate'] = el => {
 // ── Compêndio: busca, filtro por raça, ordenação e lista com rolagem própria (não cresce sem fim) ──
 const COMP_SORTS = [['sub', 'Raça e nível'], ['lv', 'Nível ↑'], ['lvd', 'Nível ↓'], ['name', 'Nome A–Z'], ['price', 'Preço na Catedral']];
 function compFiltered() {
-  const q = fold(UI.compQ || ''); const race = UI.compRace || ''; const so = UI.compSort || 'sub';
-  const list = compXFilter(compVisible()).filter(d => (!q || fold(`${d.name} ${d.race} ${d.sub} ${d.arcana}`).includes(q)) && (!race || d.race === race || d.sub === race));
+  const q = fold(UI.compQ || ''); const race = UI.compRace || ''; const so = UI.compSort || 'sub'; const arc = UI.compArc || '';
+  const list = compXFilter(compVisible()).filter(d => (!q || fold(`${d.name} ${d.race} ${d.sub} ${d.arcana}`).includes(q)) && (!race || d.race === race || d.sub === race)
+    && (!arc || arcanaCanon(d.arcana) === arc));
   const by = {
     sub: (a, b) => a.sub.localeCompare(b.sub) || a.level - b.level || a.name.localeCompare(b.name),
     lv: (a, b) => a.level - b.level || a.name.localeCompare(b.name),
@@ -549,6 +577,8 @@ function compendiumView() {
       ${compXBarHTML()}
       <input type="search" placeholder="Buscar nome, raça, arcana" value="${esc(UI.compQ || '')}" data-act-input="comp-q" aria-label="Buscar no compêndio" class="full" autocomplete="off">
       <div class="row comp-filters"><label class="f"><span>RAÇA</span><select data-act-change="comp-race" aria-label="Filtrar por raça"><option value="">Todas</option>${races.map(r => opt(r, UI.compRace || '')).join('')}</select></label>
+        <label class="f"><span>ARCANA</span><select data-act-change="comp-arc" aria-label="Filtrar por Arcana">
+          <option value="">Todas</option>${ARCANAS.map(a => opt(a[0], UI.compArc || '', `${a[1]} · ${a[0]}`)).join('')}</select></label>
         <label class="f"><span>ORDEM</span><select data-act-change="comp-sort" aria-label="Ordenar">${COMP_SORTS.map(([k, n]) => opt(k, UI.compSort || 'sub', n)).join('')}</select></label></div>
       ${M ? `<div class="row" style="margin-top:6px"><button class="btn grn" data-act="comp-new" title="Ficha em branco">+ NOVO</button><button class="btn" data-act="comp-template" title="Ficha de exemplo com o roteiro do que preencher">+ DO MODELO</button></div>` : ''}
       <div class="comp-scroll" id="comp-items">${compItemsHTML(list, sel)}</div>
@@ -562,6 +592,7 @@ ACT['comp-q'] = el => {
   const h = box.closest('.comp-list')?.querySelector('h2 .tiny'); if (h) h.textContent = `${list.length}/${compVisible().length}`;
 };
 ACT['comp-race'] = el => { UI.compRace = el.value; refresh(); };
+ACT['comp-arc'] = el => { UI.compArc = el.value; refresh(); };
 ACT['comp-sort'] = el => { UI.compSort = el.value; refresh(); };
 ACT['comp-sel'] = el => { UI.compSel = el.dataset.arg; UI.compOpen = true; refresh(); mdTop(); };
 // celular: lista e ficha não cabem juntas; a ficha abre por cima da lista e "← LISTA" volta

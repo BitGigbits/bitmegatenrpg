@@ -5,6 +5,7 @@ function critFromOf(o) { return o && o.bonus ? derived(o).critFrom : 50; }
 // teste de d50: mod já somado; extra = rolagens extras (fica com a maior)
 function rollTest(o, { label = 'Teste', mod = 0, extra = 0, diff = null, quiet = false } = {}) {
   const g = diceGroup(`${label}${o?.name ? ' · ' + o.name : ''}`);
+  const ak = ATTR_RE.exec(label); if (ak) attrUse(o, ak[1] || ak[2]); // conta o uso do atributo (subida de nível inteligente)
   const { best, all } = rollBest(50, extra); const tot = roundMT(best + mod);
   const crit = best >= critFromOf(o), fumble = best === 1;
   let ok = diff === null ? null : (crit ? true : fumble ? false : tot >= diff);
@@ -19,9 +20,11 @@ function rollTest(o, { label = 'Teste', mod = 0, extra = 0, diff = null, quiet =
   return res;
 }
 // dano a partir de uma fórmula do livro; crítico = +50%
-function rollDamage(o, formula, label = 'Dano', { crit = false, mult = 1, quiet = false, heal = false } = {}) {
+function rollDamage(o, formula, label = 'Dano', { crit = false, mult = 1, quiet = false, heal = false, free = false } = {}) {
   const g = diceGroup(`${label} · ${formula}`);
   const r = evalFormula(formula, o, { mult: mult * (crit ? 1.5 : 1) });
+  if (!free) formulaAttrs(formula).forEach(([k]) => attrUse(o, k, 0.5));
+  if (!heal && !free && r.total < 1) { r.total = 1; r.text += ' (mínimo 1)'; } // dano causado nunca é menor que 1
   g.total = r.total; g.note = `${heal ? 'cura' : 'dano'}${crit ? ' · crítico ×1,5' : ''}${mult !== 1 ? ' · ×' + fmt(mult) : ''}`;
   if (!quiet) logLine(`${esc(label)} ${heal ? L_ok('cura') : L_no('dano')} ${L_n(r.total)} <span class="mut">(${esc(r.text)}${crit ? ' ×1,5 crítico' : ''}${mult !== 1 ? ' ×' + fmt(mult) : ''})</span>${r.unknown.length ? ' <span class="or">termos ignorados: ' + esc(r.unknown.join(', ')) + '</span>' : ''}`);
   UI.lastRoll = `/r ${formula}`;
@@ -125,7 +128,7 @@ function rollEffect(o, { attr = 0, level = 0, aff = 0, resist = 0, taff = 0, cha
 ACT['roll-attr'] = el => { const c = activeChar(); const k = el.dataset.arg; rollTest(c, { label: `Teste de ${k}`, mod: derived(c).mod[k] }); };
 ACT['roll-per'] = el => {
   const c = activeChar(); const p = periciaList(c).find(x => x.n === el.dataset.arg); const d = derived(c);
-  rollTest(c, { label: `Teste de ${p.n}`, mod: d.mod[p.a] + 2 * p.lv });
+  rollTest(c, { label: `Teste de ${p.n}`, mod: d.mod[p.a] + 2 * p.lv }); attrUse(c, p.a);
 };
 ACT['roll-init'] = () => {
   const c = activeChar(); const d = derived(c); const g = diceGroup(`Iniciativa · ${c.name}`); const r = die(20); const tot = roundMT(r + d.init); g.total = tot;
@@ -254,5 +257,7 @@ ACT['dz-level'] = () => {
   document.getElementById('dz-lvl-out').textContent = '→ ' + DICE_LEVELS[clamp(i + up, 0, DICE_LEVELS.length - 1)];
 };
 ACT['dz-free'] = el => { const n = +el.dataset.arg; diceGroup('d' + n); const r = die(n); logLine(`d${n}: ${L_n(r)}${n === 50 && r === 50 ? ' <span class="crit">CRÍTICO</span>' : n === 50 && r === 1 ? ' ' + L_no('FALHA AUTOMÁTICA') : ''}`); UI.lastRoll = `/r 1d${n}`; refresh(); };
-ACT['dz-expr'] = () => { const e = document.getElementById('dz-expr').value.trim(); if (!e) return; rollDamage(activeChar(), e, e); refresh(); };
+ACT['dz-expr'] = () => {
+  const e = document.getElementById('dz-expr').value.trim(); if (!e) return; rollDamage(activeChar(), e, e, { free: true }); refresh();
+};
 ACT['dz-copy'] = () => { if (!UI.lastRoll) return; navigator.clipboard?.writeText(UI.lastRoll).then(() => toast('Copiado para o Roll20.', 'ok'), () => toast('Não consegui copiar: selecione o texto.', 'bad')); };

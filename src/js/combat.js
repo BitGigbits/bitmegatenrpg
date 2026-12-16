@@ -183,6 +183,7 @@ ACT['cmb-hp-ok'] = el => {
   saveState(); refresh();
 };
 function healTarget(x, v) {
+  btFxHit(x.id, 'heal');
   const s = cmbStats(x); const before = num(s.hp.cur);
   if (before < 0) s.hp.cur = Math.min(0, before + v); else s.hp.cur = Math.min(num(s.hp.max), before + v);
   if (x.kind === 'char') { if (before < 0 && s.hp.cur === 0) { s.o.death.stable = true; logLine(`${L_nm(s.name)} chegou a 0 de HP: ${L_ok('estabilizado')}. Outra cura o traz de volta.`); } applyHpState(s.o); }
@@ -192,6 +193,7 @@ function healTarget(x, v) {
 function applyDamage(attacker, x, raw, element, opts = {}) {
   const s = cmbStats(x); let dmg = raw; const notes = []; let oneMore = false;
   const rel = element ? (s.aff[element]?.rel || '') : '';
+  btFxHit(x.id, ['Nul', 'Ref', 'Abs'].includes(rel) ? 'block' : DMG_PHYS.includes(element) ? 'phys' : 'mag', element); // animação (btanim.js)
   if (rel === 'Fraq') { if (x.guard) notes.push('Guard: sem bônus de fraqueza'); else { dmg *= 1.5; oneMore = true; notes.push('FRAQUEZA ×1,5'); } }
   else if (rel === 'Res') { dmg *= 0.5; notes.push('resiste ×0,5'); }
   else if (rel === 'Nul') { logLine(`${L_nm(s.name)} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0 }; }
@@ -204,7 +206,7 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
   if (raku) { dmg *= Math.max(0, 1 - 0.25 * raku); notes.push(`Raku ${sign(raku)}`); }
   if (opts.half) { dmg *= 0.5; notes.push('DEF no empate: 50%'); }
   if (x.guard) { const red = dmg * 0.25 + attrMod(s.attrs.VIT); dmg = Math.max(1, dmg - red); x.guard = false; notes.push('Guard'); }
-  dmg = Math.max(0, roundMT(dmg));
+  dmg = Math.max(1, roundMT(dmg)); // dano causado nunca é menor que 1 (mesmo com fórmula negativa, Raku ou Guard)
   const before = num(s.hp.cur); s.hp.cur = before - dmg;
   logLine(`${L_nm(s.name)} recebe ${L_no(fmt(dmg))} de dano${element ? ' de ' + esc(element) : ''}${notes.length ? ' <span class="mut">(' + esc(notes.join(', ')) + ')</span>' : ''} → HP ${fmt(s.hp.cur)}.${oneMore ? ' <span class="crit">Mais Um!</span>' : ''}`);
   if (x.kind === 'char') applyHpState(s.o);
@@ -216,6 +218,7 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
 const DAMAGE_ELS = [...AFF_GROUPS[0].list, ...AFF_GROUPS[1].list, 'Almighty'];
 function applyDamageEls(attacker, x, total, els, opts = {}) {
   if (els.length < 2) return applyDamage(attacker, x, total, els[0] || '', opts);
+  if (num(total) < els.length) return applyDamage(attacker, x, total, els[0], opts); // pouco dano: não dá para dividir
   logLine(`Dano dividido: ${damageSplit(total, els).map(p => `${fmt(p.v)} de ${esc(p.el)}`).join(' + ')}.`);
   const out = { final: 0, oneMore: false };
   damageSplit(total, els).forEach(p => {
@@ -231,11 +234,11 @@ ACT['cmb-act'] = el => {
   UI.cact = { from: x.id };
   openModal(`<h2>AÇÃO DE ${esc(s.name)}</h2>
     <div class="grid g2" style="gap:8px">
-      <label class="f"><span>HABILIDADE</span><select id="ca-sk"><option value="-1">Ataque básico</option>${s.skills.map((k, i) => opt(i, '', `${k.name} (${k.category}${k.mp ? ', MP ' + k.mp : ''})`)).join('')}</select></label>
+      <label class="f"><span>HABILIDADE</span><select id="ca-sk">${basicOptions(x)}${s.skills.map((k, i) => opt(i, '', `${k.name} (${k.category}${k.mp ? ', MP ' + k.mp : ''})`)).join('')}</select></label>
       <label class="f"><span>ALVO</span><select id="ca-t">${targets.map(t => opt(t.id, '', cmbName(t))).join('')}</select></label>
       <label class="f"><span>ALVO SE DEFENDE COM</span><select id="ca-def"><option value="esq">Esquiva</option><option value="def">Defesa (com arma/armadura)</option><option value="body">Defesa com o corpo (máx. 50%)</option><option value="none">Não se defende</option></select></label>
       <label class="f"><span>BÔNUS DE ACERTO</span><input type="number" id="ca-b" value="0"></label>
-      <label class="f"><span>ATAQUE BÁSICO: DANO</span><input type="text" id="ca-basic" value="1d4 + FOR + Impacto"></label>
+      <label class="f"><span>TROCAR O DANO DO ATAQUE (opcional)</span><input type="text" id="ca-basic" value="" placeholder="usa o da ficha"></label>
       <label class="f"><span>RESIST. DO ALVO (EFEITOS, TOTAL)</span><input type="number" id="ca-res" value="0" title="0 = usa o atributo de resistência do efeito na ficha do alvo"></label></div>
     <p class="tiny dim">Acerto: 1d50 + modificador (FOR no corpo a corpo, TEC em armas e skills físicas, INT em magias). Efeitos de status não precisam acertar.</p>
     <div class="row" style="margin-top:8px"><button class="btn big grn" data-act="cmb-act-ok" ${targets.length ? '' : 'disabled'}>RESOLVER</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
@@ -246,12 +249,14 @@ ACT['cmb-act-ok'] = () => {
   const t = cmbById(g('ca-t')); const ts = cmbStats(t); const defMode = g('ca-def'); const skI = +g('ca-sk'); const bonus = num(g('ca-b'));
   const basicF = g('ca-basic'), resT = num(g('ca-res'));
   closeModal();
-  const sk = skI >= 0 ? s.skills[skI] : { name: 'Ataque básico', category: 'Física', element: canonAff((basicF.match(/(Corte|Impacto|Perfurante)/) || [])[1]) || 'Impacto', formula: basicF, desc: 'acerto com FOR', mp: '' };
+  const sk = skI >= 0 ? s.skills[skI] : basicSkill(x, -1 - skI, basicF.trim()); // ataque básico registrado na ficha (cmbatk.js)
+  btFxStart(x, t, sk); // marca atacante e alvo na tela
   if (sk.poder) { puRun(s.o, x, t, { def: defMode, bonus }); refresh(); return; } // Poder Único montado (poder.js)
   if (sk.category === 'Efeito') {
     // resistência do alvo: a digitada, ou o atributo de resistência do efeito na ficha do alvo; afinidade do alvo no elemento conta contra
     const o = s.o; const ef = effectDef(effectOfSkill(sk)?.n); const res = resT || (ef ? effectResistVal(ef, ts.attrs) : 0);
     const out = useSkill(o, sk, { target: { resist: res, aff: effectAffOf(ef, ts.o) } });
+    btFxHit(t.id, out?.effect?.ok ? 'fx' : 'miss');
     if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o)))); }
     saveState(); refresh(); return;
   }
@@ -267,7 +272,7 @@ ACT['cmb-act-ok'] = () => {
   if (mp && num(o.mp.cur) < mp) { toast('MP insuficiente.', 'bad'); return; }
   o.mp.cur = num(o.mp.cur) - mp; o.hp.cur = num(o.hp.cur) - hpc;
   // acerto
-  const at = skI < 0 ? 'FOR' : hitAttrOf(sk) || 'TEC';
+  const at = sk.basic ? sk.hit : hitAttrOf(sk) || 'TEC';
   const mod = attrMod(s.attrs[at]) + bonus + 4 * (num(x.buffs.suku) + (x.kind === 'char' ? num(o.buffs?.suku) : 0));
   const noMiss = /nunca pode errar|não precisa (de )?acerto|não precisa ser acertada/i.test(sk.desc || '');
   const r = noMiss ? null : rollTest(o, { label: `${sk.name} (${at})`, mod });
@@ -278,11 +283,12 @@ ACT['cmb-act-ok'] = () => {
     else if (defMode === 'esq') hit = r.total >= ts.esq;
     else if (defMode === 'def' || defMode === 'body') { if (r.total > ts.def) hit = true; else if (r.total === ts.def) half = true; else { hit = defMode === 'body'; half = defMode === 'body'; } }
   }
+  if (!hit) btFxHit(t.id, 'miss');
   if (!hit) { logLine(`${L_nm(ts.name)} ${defMode === 'esq' ? 'esquivou' : 'bloqueou'} (${fmt(r.total)} vs ${defMode === 'esq' ? 'ESQ ' + fmt(ts.esq) : 'DEF ' + fmt(ts.def)}).${fumble ? ' Falha automática: o mestre decide a punição.' : ''}`); saveState(); refresh(); return; }
   if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(ts.name)}.`); saveState(); refresh(); return; }
   const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
   const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult });
-  const res = applyDamageEls(x, t, dmg.total, skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half });
+  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half });
   if (crit || res.oneMore) logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(s.name)} ganha uma Ação Padrão extra${sk.category === 'Mágica' && mp ? ` e recupera ${Math.floor(mp * 0.25)} MP` : ''}. Pode passar o bastão para um aliado.`);
   if (crit && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
   else if (res.oneMore && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);

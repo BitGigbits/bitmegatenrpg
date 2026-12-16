@@ -57,7 +57,8 @@ ACT['cexp-ok'] = () => {
     r.demons.forEach(x => { const v = Math.round(base * x.p); x.d.exp = num(x.d.exp) + v; parts.push(`${x.d.name} +${fmt(v)}`); });
   });
   st.expDone = true; closeModal(); logLine(`${L_c('EXP da luta')} (${fmt(total)}): ${esc(parts.join(' · '))}.`);
-  const up = chars.filter(c => c.exp >= expToNext(c.level) && c.level < LEVEL_CAP).map(c => c.name);
+  const up = [...chars.filter(c => c.exp >= expToNext(c.level) && c.level < LEVEL_CAP).map(c => c.name),
+    ...chars.flatMap(c => c.demons.filter(demonCanLevel).map(d => d.name))];
   if (up.length) toast(`Pode subir de nível: ${up.join(', ')}.`, 'ok');
   if (z.end) cmbEndNow(); else { saveState(); refresh(); }
 };

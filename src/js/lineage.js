@@ -191,7 +191,7 @@ ACT['exp-split-ok'] = () => {
   const c = activeChar(); const total = Math.max(0, num(document.getElementById('exp-in').value)); const r = expShare(c, total); const base = r.base ?? total;
   c.exp = num(c.exp) + r.char; const parts = r.demons.map(x => { const v = Math.round(base * x.p); x.d.exp = num(x.d.exp) + v; return `${x.d.name} +${fmt(v)}`; });
   closeModal(); logLine(`${L_c('EXP do combate')} (${fmt(total)}): ${L_nm(c.name)} +${fmt(r.char)}${parts.length ? ' · ' + esc(parts.join(' · ')) : ''}.`);
-  const up = r.demons.filter(x => num(x.d.exp) >= expToNext(num(x.d.level))).map(x => x.d.name); if (up.length) toast(`Pode subir de nível: ${up.join(', ')}.`, 'ok');
+  const up = r.demons.filter(x => demonCanLevel(x.d)).map(x => x.d.name); if (up.length) toast(`Pode subir de nível: ${up.join(', ')}.`, 'ok');
   saveState(); refresh(); if (c.exp >= expToNext(c.level) && c.level < LEVEL_CAP) toast(`${c.name} já tem EXP para o nível ${c.level + 1}.`, 'ok');
 };
 // Devil Summoner: ceifar um demônio derrotado (50% do custo de MAGn dele)
@@ -222,8 +222,9 @@ function sheetDemons(c) {
   const card = d => { const u = upkeepOf(c, d); const sc = `demon:${d.id}`;
     return `<div class="win rivet dmcard ${d.summoned ? 'on' : ''}" data-scope="${esc(sc)}"><div class="row sb">
       <span class="row">${demonImg(d) ? `<img class="thumb" src="${demonImg(d)}" alt="">` : ''}<b class="px dnm">${esc(d.name)}</b><span class="tiny dim">${esc(d.sub)} · Nv ${d.level}${num(d.lvMax) > d.level ? ` (última skill no ${d.lvMax})` : ''}</span>
+        ${demonCanLevel(d) ? `<span class="tag ye" title="EXP ${fmt(num(d.exp))}/${fmt(expToNext(num(d.level)))}">PODE SUBIR</span>` : ''}
         ${over(d) ? (d.gmOk ? '<span class="tag cy" title="Acima do seu nível, liberado pelo mestre">MESTRE DEIXOU</span>' : '<span class="tag rd" title="Acima do seu nível no contrato">ACIMA DO NÍVEL</span>') : ''}</span>
-      <span class="row"><button class="btn ${d.summoned ? 'red' : 'grn'}" data-act="dm-summon" data-arg="${esc(d.id)}">${d.summoned ? 'RETORNAR' : `INVOCAR${u ? ' · ' + upkeepTxt(u) : ''}`}</button><button class="btn ghost" data-act="open-demon" data-arg="${esc(d.id)}">FICHA</button></span></div>
+      <span class="row"><button class="btn ${d.summoned ? 'red' : 'grn'}" data-act="dm-summon" data-arg="${esc(d.id)}">${d.summoned ? 'RETORNAR' : `INVOCAR${u ? ' · ' + upkeepTxt(u) : ''}`}</button>${demonCanLevel(d) ? demonLvBtn(d) : ''}<button class="btn ghost" data-act="open-demon" data-arg="${esc(d.id)}">FICHA</button></span></div>
       ${d.summoned ? `<div class="grid g2 dmvit"><div><span class="tiny dim">HP</span> <input type="number" class="w60" data-bind="hp.cur" value="${d.hp.cur}" aria-label="HP de ${esc(d.name)}"> / ${fmt(d.hp.max)}${hpBar(d.hp.cur, d.hp.max)}</div>
         <div><span class="tiny dim">MP</span> <input type="number" class="w60" data-bind="mp.cur" value="${d.mp.cur}" aria-label="MP de ${esc(d.name)}"> / ${fmt(d.mp.max)}<div class="bar mp"><b style="width:${barPct(d.mp.cur, d.mp.max)}%"></b></div></div></div>
         <div class="row" style="margin-top:6px"><span class="tiny dim">EXP ${fmt(num(d.exp))}/${fmt(expToNext(num(d.level)))} · MAGn ${fmt(num(d.magnHeld))} · ћ ${fmt(num(d.macca))}</span><span class="grow"></span>

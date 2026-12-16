@@ -402,6 +402,9 @@ ACT['dm-del'] = el => {
   });
 };
 
+// tem EXP para o próximo nível (e não está no limite)
+const demonCanLevel = d => num(d.level, 1) < LEVEL_CAP && num(d.exp) >= expToNext(num(d.level, 1));
+const demonLvBtn = d => `<button class="btn ylw" data-act="dm-level" data-arg="${esc(d.id)}">▲ NÍVEL ${d.level} → ${Math.min(LEVEL_CAP, d.level + 1)}</button>`;
 // subir de nível de demônio: 3 atributos aleatórios (1d8) + 1 à escolha; repetições geram mutação
 // o compêndio é só o registro: sobe de nível o demônio que está com um jogador
 ACT['dm-level'] = el => {
@@ -454,6 +457,7 @@ ACT['dlv-hpmp'] = () => {
 ACT['dlv-ones'] = () => { const z = UI.dlv; growRerollOnes(z.hpR); growRerollOnes(z.mpR); z.hp = z.hpR.total; z.mp = z.mpR.total; renderDemonLevel(); };
 ACT['dlv-ok'] = () => {
   if (diceBusy()) return; const z = UI.dlv, d = findDemon(z.id); if (!z.hpR) return; const hp = num(z.hp), mp = num(z.mp);
+  d.exp = Math.max(0, num(d.exp) - expToNext(num(d.level, 1))); // gasta o EXP do nível, como no personagem
   const { mutTxt, learned, evolving } = dlvApply(d, z, hp, mp);
   closeModal(); lineageDemonLevel(d); saveState();
   logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(d.name)} → Nv ${L_n(d.level)}: +1 ${[...z.random, z.pick].join(', +1 ')}.${mutTxt.length ? ' Mutação ' + esc(mutTxt.join(' / ')) + '.' : ''}${learned.length ? ' Aprende: ' + L_c(learned.join(', ')) + '.' : ''}${d.level === num(d.lvMax) ? ' Aprendeu a última habilidade (continua subindo até o Nv ' + LEVEL_CAP + ').' : ''}${evolving ? ' ' + L_ok('EVOLUÇÃO!') + ' O mestre define em qual demônio ele evolui.' : ''}`);

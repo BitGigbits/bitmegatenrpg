@@ -106,5 +106,23 @@ check('resumo: botões rápidos do demônio sem habilidade futura', await ev(`((
   return btns.some(t => /Agi/.test(t)) && !btns.some(t => /Maragi|Quebra de Fogo|Toque de Medo/.test(t)); })()`));
 check('personagem não tem trava de nível nas habilidades', await ev(`(() => { const c = activeChar(); return !skillLocked(c, { name: 'x', learn: 99 }); })()`));
 
+// ═══ demônio com EXP para subir: aviso e botão na ficha ═══
+check('EXP da luta: aviso cita o demônio que pode subir', await ev(`(() => { const c = activeChar(); const d = c.demons.at(-1); d.level = 1; d.exp = expToNext(1) + 5; d.summoned = true;
+  S.combat = null; cmbAdd({ kind: 'char', ref: c.id, side: 'ally' }); const st = cmbState(); st.expDone = false; UI.cexp = { vals: { x: 0 }, diff: 'normal' };
+  const seen = []; const old = window.toast; window.toast = (m, k) => { seen.push(m); }; try { ACT['cexp-ok'](); } finally { window.toast = old; }
+  return seen.some(m => /Pode subir de nível/.test(m) && m.includes(d.name)); })()`));
+check('seção de demônios da ficha: PODE SUBIR e botão ▲ NÍVEL', await ev(`(() => { const c = activeChar(); const d = c.demons.at(-1); const h = sheetDemons(c);
+  const box = document.createElement('div'); box.innerHTML = h; const card = box.querySelector('[data-scope="demon:' + d.id + '"]');
+  return /PODE SUBIR/.test(card.textContent) && !!card.querySelector('[data-act=dm-level]'); })()`));
+check('sem EXP: o cartão não mostra o botão', await ev(`(() => { const c = activeChar(); const d = c.demons.at(-1); const e = d.exp; d.exp = 0;
+  const box = document.createElement('div'); box.innerHTML = sheetDemons(c); d.exp = e; const card = box.querySelector('[data-scope="demon:' + d.id + '"]');
+  return !/PODE SUBIR/.test(card.textContent) && !card.querySelector('[data-act=dm-level]'); })()`));
+check('resumo de alertas da ficha avisa do demônio', await ev(`(() => { const c = activeChar(); const d = c.demons.at(-1); const out = []; lvExpAlerts(c, (k, a, m) => out.push(m));
+  return out.some(m => m.includes(d.name)); })()`));
+check('subir o demônio gasta o EXP do nível (como o personagem)', await ev(`(async () => { const c = activeChar(); const d = c.demons.at(-1); const e = num(d.exp);
+  ACT['dm-level']({ dataset: { arg: d.id } }); UI.dlv.random = ['FOR', 'VIT', 'AGI']; UI.dlv.pick = 'MAG'; ACT['dlv-hpmp']();
+  for (let i = 0; i < 50 && diceBusy(); i++) await new Promise(r => setTimeout(r, 100)); ACT['dlv-ok']();
+  return d.level === 2 && num(d.exp) === e - expToNext(1) && !demonCanLevel(d); })()`));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

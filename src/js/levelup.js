@@ -285,6 +285,11 @@ function lvCommit(c, z, auto = false) {
 // pontos de perícia que vêm de vantagem (Mestre das Perícias: +6)
 const vantPerPts = c => ((c.vantagens || []).includes('Mestre das Perícias') ? 6 : 0);
 const perExpected = c => PERICIA_START.reduce((a, b) => a + b, 0) + 3 * Math.floor(c.level / 4) + vantPerPts(c);
+// personagem e demônios dele com EXP para subir (aparece no resumo de alertas)
+function lvExpAlerts(c, add) {
+  if (num(c.exp) >= expToNext(c.level) && c.level < LEVEL_CAP) add('info', 'Nível', `EXP ${fmt(c.exp)} já dá para subir para o nível ${c.level + 1}.`);
+  (c.demons || []).filter(demonCanLevel).forEach(d => add('info', 'Nível', `${d.name} tem EXP para subir para o nível ${num(d.level) + 1} (▲ NÍVEL na ficha do demônio).`));
+}
 function validateChar(c) {
   const out = []; const add = (s, g, t, fix) => out.push({ s, g, t, fix });
   const fx = (id, label, fn) => ({ id, label, fn });
@@ -295,7 +300,7 @@ function validateChar(c) {
   // ── nível e experiência ──
   if (c.level < 1 || c.level > LEVEL_CAP) add('bad', 'Nível', `Nível ${c.level} fora do limite (1 a ${LEVEL_CAP}).`, fx('level', `Nível vai para ${clamp(c.level, 1, LEVEL_CAP)}`, () => { c.level = clamp(c.level, 1, LEVEL_CAP); }));
   else add('ok', 'Nível', `Nível ${c.level} de ${LEVEL_CAP}.`);
-  if (num(c.exp) >= expToNext(c.level) && c.level < LEVEL_CAP) add('info', 'Nível', `EXP ${fmt(c.exp)} já dá para subir para o nível ${c.level + 1}.`);
+  lvExpAlerts(c, add);
   if (base && hist.length !== c.level - baseLv) add('warn', 'Nível', `O app registrou ${hist.length} subida(s) de nível desde ${base.manual ? 'a referência' : 'a criação'} (nível ${baseLv}), mas a ficha está no nível ${c.level}. O nível foi mudado à mão ou a subida foi feita fora do app.`);
 
   // ── atributos: criação + subidas ──

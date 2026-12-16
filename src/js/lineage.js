@@ -49,7 +49,7 @@ function lineageResHTML(c, d, vt) {
   }
   if (L.res.some(r => r.k === 'EL')) {
     const cd = num(lin.elCd);
-    h += vt('el', '✧ ÉL', `<input type="number" min="0" data-bind="res.EL" value="${c.res.EL}" aria-label="Él"> <span class="tiny dim">/ ${d.elMax}</span>${cd ? ` <span class="tag or" title="Depois de usar o Él: 2 rodadas sem poder usar">recarga ${cd}</span>` : ''}`,
+    h += vt('el', '✧ ÉL', `<input type="number" min="0" data-bind="res.EL" value="${c.res.EL}" aria-label="Él"> <span class="tiny dim">/ ${d.elMax}</span>${cd ? ` <span class="tag or" title="Recarga 2: usou na rodada 1, volta na rodada 3 (rodadas alternadas)">recarga ${cd}</span>` : ''}`,
       `<div class="bar el"><b style="width:${barPct(c.res.EL, d.elMax)}%"></b></div><div class="row vtb"><button class="btn ghost" data-act="el-use" data-arg="1" title="Revigorar: 15% do HP e MP máximos por Él">REVIGORAR 1</button><button class="btn ghost" data-act="el-menu" title="Fortalecer, Ação Extra, recuperar e dar Él">PODERES</button><button class="btn ghost" data-act="el-rest" title="Descanso longo">+${3 + Math.floor(c.level / 3)} DESCANSO</button></div>`);
   }
   if (L.atma) {
@@ -460,8 +460,25 @@ ACT['atma-magn-san'] = () => {
   const c = activeChar(); if (num(c.lin.sanDay) >= 5) { toast('Já foram 5 conversões hoje.', 'bad'); return; } if (c.magn.cur < 100) { toast('MAGn insuficiente (precisa de 100).', 'bad'); return; }
   c.magn.cur -= 100; c.res.SAN = Math.min(100, c.res.SAN + 8); c.lin.sanDay = num(c.lin.sanDay) + 1; logLine(`${L_nm(c.name)}: 100 MAGn → +8 Sanidade (${c.lin.sanDay}/5 hoje).`); saveState(); refresh();
 };
-ACT['atma-magn-ap'] = () => { const c = activeChar(); if (c.magn.cur < 100) { toast('MAGn insuficiente (precisa de 100).', 'bad'); return; } c.magn.cur -= 100; atmaGainAP(c, 1, '100 MAGn'); saveState(); refresh(); };
-ACT['atma-new-day'] = () => { const c = activeChar(); c.lin.sanDay = 0; c.lin.calmUsed = false; logLine(`${L_nm(c.name)}: novo dia (conversões de Sanidade e tentativa de acalmar liberadas).`); saveState(); refresh(); };
+// AP com MAGn: 100 MAGn = 1 AP, no máximo 1 por nível de Atma por dia (rules/rest.js: atmaApDayMax)
+ACT['atma-magn-ap'] = () => {
+  const c = activeChar(); const max = atmaApDayMax(c.level);
+  if (num(c.lin.apDay) >= max) { toast(`Já foram ${max} AP comprados hoje (1 por nível de Atma).`, 'bad'); return; }
+  if (c.magn.cur < 100) { toast('MAGn insuficiente (precisa de 100).', 'bad'); return; }
+  c.magn.cur -= 100; c.lin.apDay = num(c.lin.apDay) + 1; atmaGainAP(c, 1, `100 MAGn, ${c.lin.apDay}/${max} hoje`); saveState(); refresh();
+};
+ACT['atma-new-day'] = () => { const c = activeChar(); c.lin.sanDay = 0; c.lin.apDay = 0; c.lin.calmUsed = false;
+  logLine(`${L_nm(c.name)}: novo dia (conversões de Sanidade, compra de AP e tentativa de acalmar liberadas).`); saveState(); refresh(); };
+// passagem de tempo fora de combate: ativo / parado / dormindo (rules/rest.js: atmaPassive)
+const ATMA_TIME_N = { ativo: 'ativo', parado: 'parado (acordado)', sono: 'dormindo' };
+ACT['atma-time'] = () => {
+  const c = activeChar(); const h = num(document.getElementById('atma-h')?.value); const mode = document.getElementById('atma-mode')?.value || 'ativo';
+  if (h <= 0) { toast('Informe as horas.', 'bad'); return; }
+  const r = atmaPassive(c.lin.sanClock, h, mode); const s0 = num(c.res.SAN); c.lin.sanClock = r.clock; c.res.SAN = Math.max(0, s0 - r.loss);
+  logLine(`${L_nm(c.name)} (Atma): ${fmt(h)} h ${ATMA_TIME_N[mode]} → ${fmt(r.clock)} h sem devorar${r.loss ? `, ${L_no('−' + r.loss + ' Sanidade')} (SAN ${c.res.SAN})`
+    : mode === 'sono' && r.clock > ATMA_SAN_TRIGGER ? ' (dormindo: sem perda)' : ''}.`);
+  if (r.loss) atmaSanCheck(c); saveState(); refresh();
+};
 // AP vai sozinho para a próxima habilidade do mantra ativo; mantra completo desperdiça; sem mantra, fica no estoque
 function atmaGainAP(c, n, why) {
   const m = c.mantras.find(x => x.id === c.lin.mantraOn) || c.mantras.find(x => x.skills.some(s => s.paid < s.ap));
@@ -517,12 +534,19 @@ ACT['dv-prev'] = () => {
 };
 ACT['dv-ok'] = () => {
   const c = activeChar(); const r = devourCalc(c); closeModal();
-  const s0 = c.res.SAN; c.res.SAN = Math.min(100, c.res.SAN + r.san); c.magn.cur += r.magn;
+  const s0 = c.res.SAN; c.res.SAN = Math.min(100, c.res.SAN + r.san); c.magn.cur += r.magn; c.lin.sanClock = 0;
   logLine(`${L_nm(c.name)} ${L_no('devorou')} ${esc(r.dm && r.t === 'Demônio' ? r.dm.name : r.t)}: +${c.res.SAN - s0} Sanidade, +${fmt(r.magn)} MAGn${c.magn.cur > c.magn.max ? ' (acima do máximo: atrai demônios)' : ''}.`);
   if (r.ap) atmaGainAP(c, r.ap, 'devorar'); saveState(); refresh();
 };
 // acorda habilidades adormecidas quando o nível passa a permitir
 function wakeDormant(c) { const w = c.skills.filter(s => s.dormant && skillCanLearn(c, s)); w.forEach(s => { s.dormant = false; }); if (w.length) logLine(`${L_nm(c.name)}: ${L_ok('despertaram')} ${esc(w.map(s => s.name).join(', '))}.`); }
+const atmaApBtn = c => { const max = atmaApDayMax(c.level), n = num(c.lin.apDay);
+  return `<button class="btn ghost" data-act="atma-magn-ap" ${n >= max ? 'disabled' : ''}>100 MAGn → +1 AP (${n}/${max} hoje)</button>`; };
+// relógio da Sanidade passiva: horas sem devorar (24 = começa a perder)
+const atmaTimeHTML = c => `<div class="row"><span class="small">Sem devorar: <b class="${num(c.lin.sanClock) >= ATMA_SAN_TRIGGER ? 'rd' : 'ye'}">${fmt(num(c.lin.sanClock))} h</b>
+  / ${ATMA_SAN_TRIGGER}</span><input type="number" id="atma-h" class="w40" min="0" step="0.5" value="1" aria-label="Horas">
+  <select id="atma-mode" aria-label="Como passou o tempo">${Object.entries(ATMA_TIME_N).map(([k, n]) => opt(k, 'ativo', n)).join('')}</select>
+  <button class="btn ghost" data-act="atma-time" title="Ativo: −5/h depois de 24 h. Parado: relógio à metade e −2/h. Dormindo: as horas contam, mas sem perda">PASSAR TEMPO</button></div>`;
 function atmaPanelHTML(c) {
   const tr = 35 + 7 * c.level, pr = 5 + 3 * c.level, x = atmaExtra(c); const others = S.chars.filter(o => o !== c);
   const mantras = c.mantras.map(m => { const done = m.skills.every(s => s.paid >= s.ap); return `<div class="lkey ${c.lin.mantraOn === m.id ? 'on' : ''}"><div class="row sb"><b class="px">${esc(m.name)}</b><span class="row">${done ? '<span class="tag gr">MASTERIZADO</span>' : c.lin.mantraOn === m.id ? '<span class="tag ye">RECEBE O AP</span>' : `<button class="btn ghost" data-act="mantra-on" data-arg="${m.id}">ATIVAR</button>`}<button class="btn ghost ico" data-act="mantra-del" data-arg="${m.id}" aria-label="Remover mantra">×</button></span></div>
@@ -532,7 +556,8 @@ function atmaPanelHTML(c) {
     <div class="row"><button class="btn ${c.atmaForm ? 'red' : 'ylw'}" data-act="atma-toggle">${c.atmaForm ? 'DESTRANSFORMAR' : `TRANSFORMAR (−${tr} MAGn, −5 SAN)`}</button>
       ${c.atmaForm ? `<button class="btn ghost" data-act="atma-round">RODADA / 5 MIN (−${pr} MAGn, −2 SAN)</button><button class="btn ghost" data-act="atma-kill">DERROTOU UM INIMIGO</button>` : ''}<button class="btn ghost" data-act="atma-combat-end" title="Zera o contador de rodadas">FIM DO COMBATE</button></div>
     <p class="tiny dim">Forma: +${x.hp} HP e +${x.mp} MP (2 + VIT e 2 + MAG no nível 1, depois 1 + VIT e 1 + MAG por nível, só modificadores positivos). Rodada ${num(c.lin.atmaRounds)} transformado neste combate${num(c.lin.atmaImmune) ? ' · próxima rodada sem custo' : ''}. Cair inconsciente: −30 Sanidade (automático).</p>
-    <div class="row"><button class="btn ghost" data-act="atma-devour">DEVORAR…</button><button class="btn ghost" data-act="atma-magn-san" ${num(c.lin.sanDay) >= 5 ? 'disabled' : ''}>100 MAGn → +8 SAN (${num(c.lin.sanDay)}/5 hoje)</button><button class="btn ghost" data-act="atma-magn-ap">100 MAGn → +1 AP</button><button class="btn ghost" data-act="atma-new-day">NOVO DIA</button></div>
+    <div class="row"><button class="btn ghost" data-act="atma-devour">DEVORAR…</button><button class="btn ghost" data-act="atma-magn-san" ${num(c.lin.sanDay) >= 5 ? 'disabled' : ''}>100 MAGn → +8 SAN (${num(c.lin.sanDay)}/5 hoje)</button>${atmaApBtn(c)}<button class="btn ghost" data-act="atma-new-day">NOVO DIA</button></div>
+    ${atmaTimeHTML(c)}
     <h3 style="margin-top:8px">ATRIBUTOS DA FORMA ATMA</h3><div class="row">${ATTRS.map(a => `<label class="tiny">${a.k} <input type="number" class="w40" data-bind="atmaDelta.${a.k}" value="${c.atmaDelta[a.k]}"></label>`).join('')}</div>
     <p class="tiny dim">Escolha 1 atributo +2; aleatoriamente 2 ganham +1 e 4 perdem 1. Em níveis ímpares +1 ponto extra só da forma${atmaOddPending(c) ? ` (<b class="ye">${atmaOddPending(c)} para distribuir</b>)` : ''}. No nível 10 as reduções somem.</p>
     <button class="btn ghost" data-act="atma-roll" ${atmaRolled(c) && !isMaster() ? 'disabled title="Já sorteado: só o mestre refaz"' : ''}>SORTEAR ATRIBUTOS DA FORMA</button>
@@ -674,9 +699,8 @@ ACT['bless-reopen'] = el => {
 // início de rodada (combate ou botão RODADA dos efeitos): recargas e custos por rodada
 function lineageRound(c) {
   const l = c.lin; const msgs = [];
-  if (num(l.elCd) > 0) l.elCd -= 1;
-  if (num(l.boltCd) > 0) l.boltCd -= 1;
-  if (num(l.gazeCd) > 0) l.gazeCd -= 1;
+  // recarga inclusiva (rules/rest.js): N = usada na rodada R, volta na R + N; −1 de recarga (Gaze sem pagar) é 1 hora e não cai por rodada
+  l.elCd = cdTick(l.elCd); l.boltCd = cdTick(l.boltCd); if (num(l.gazeCd) > 0) l.gazeCd = cdTick(l.gazeCd);
   if (l.gaze) { l.gaze.rounds -= 1; if (l.gaze.rounds <= 0) { msgs.push(`o Gaze em ${l.gaze.name} fechou (4 rodadas de recarga)`); l.gaze = null; l.gazeCd = 4; } }
   if (l.temp) { l.temp.rounds -= 1; if (l.temp.rounds <= 0) { msgs.push(`${l.temp.name} (invocação temporária) partiu`); l.temp = null; } }
   if (c.atmaForm) atmaTick(c);

@@ -237,4 +237,17 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
   check('relatório: usos com o MP cheio (custo 0 = sem limite)', R.repCasts(40, 16) === 2 && R.repCasts(40, 0) === Infinity && R.repCasts(5, 8) === 0);
 }
 
+// ═══ #21 Atma e Tempo de Recarga inclusivo ═══
+{
+  const P = (c, h, m) => { const r = R.atmaPassive(c, h, m); return [r.clock, r.loss]; };
+  check('Atma: ativo perde 5/h só depois de 24 h; parado: relógio à metade e 2/h; dormindo: relógio anda e não perde',
+    same(P(20, 4, 'ativo'), [24, 0]) && same(P(20, 6, 'ativo'), [26, 10]) && same(P(30, 3, 'ativo'), [33, 15])
+    && same(P(20, 8, 'parado'), [24, 0]) && same(P(20, 10, 'parado'), [25, 4]) && same(P(40, 1.5, 'parado'), [40.75, 3])
+    && same(P(0, 8, 'sono'), [8, 0]) && same(P(30, 8, 'sono'), [38, 0]) && same(P(-5, 0, 'x'), [0, 0]));
+  check('Atma: AP comprado com MAGn = 1 por nível por dia (mínimo 1)', R.atmaApDayMax(1) === 1 && R.atmaApDayMax(5) === 5 && R.atmaApDayMax(30) === 30 && R.atmaApDayMax(0) === 1);
+  check('recarga inclusiva: 1 → próxima rodada; 2 → alternadas; 3 → duas sem uso; contador nunca negativo',
+    R.cdNextRound(1, 1) === 2 && R.cdNextRound(1, 2) === 3 && R.cdNextRound(1, 3) === 4 && R.cdNextRound(4, 0) === 4
+    && (() => { let cd = 3, r = 1; while (cd > 0) { r++; cd = R.cdTick(cd); } return r === 4; })() && R.cdTick(0) === 0 && R.cdTick(-1) === 0);
+}
+
 process.exitCode = done() ? 1 : 0;

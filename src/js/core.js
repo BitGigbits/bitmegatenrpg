@@ -309,7 +309,7 @@ function normalizeChar(c) {
   { const used = { arma: 0, armadura: 0, acessorio: 0 }; c.equip.forEach(e => { if (!e.equipped) return; const k = equipSlot(e); if (!k || used[k] >= EQUIP_LIMITS[k]) e.equipped = false; else used[k]++; }); }
   c.atmaDelta = Object.assign(blankAttrs(0), c.atmaDelta || {}); c.atmaForm = !!c.atmaForm;
   // estado das ferramentas de linhagem (recargas, contadores, bênçãos); ver lineage.js
-  c.lin = Object.assign({ elCd: 0, boltCd: 0, gaze: null, gazeCd: 0, keyOn: '', atmaRounds: 0, atmaImmune: 0, atmaHp: 0, atmaMp: 0, sanDay: 0, mantraOn: '', blessings: [], temp: null, raceTraits: '' }, c.lin || {});
+  c.lin = Object.assign({ elCd: 0, boltCd: 0, gaze: null, gazeCd: 0, keyOn: '', atmaRounds: 0, atmaImmune: 0, atmaHp: 0, atmaMp: 0, sanDay: 0, apDay: 0, sanClock: 0, mantraOn: '', blessings: [], temp: null, raceTraits: '' }, c.lin || {});
   c.dtraits = Array.isArray(c.dtraits) ? c.dtraits : [];
   if (!Array.isArray(c.keys)) c.keys = []; c.keys = c.keys.filter(k => k && typeof k === 'object');
   c.keys.forEach(k => { k.id = k.id || uid(); k.traits = k.traits || []; k.skills = (k.skills || []).map(s => ({ name: s.name, magn: num(s.magn), learned: !!s.learned })); k.dupes = num(k.dupes); k.lv = num(k.lv, 1); });

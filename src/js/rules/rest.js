@@ -13,3 +13,24 @@ function restGain(cur, max, p) {
   if (p >= 1) return Math.max(c, m);
   return Math.max(c, Math.min(m, c + Math.ceil(m * p)));
 }
+
+// ═══ Atma: Sanidade passiva (livro: Atma Avatar → Sanidade) ═══
+// Relógio: horas sem devorar; ao passar de 24 começa a perda. Ativo: o relógio anda 1:1 e perde 5/h.
+// Parado (acordado, sem fazer nada): o relógio anda à metade (2 h reais = 1 h) e perde 2/h.
+// Dormindo: o relógio anda 1:1 (as horas de sono contam para as 24 h), mas NÃO perde Sanidade.
+const ATMA_SAN_TRIGGER = 24;
+const ATMA_PASSIVE = { ativo: { clock: 1, loss: 5 }, parado: { clock: 0.5, loss: 2 }, sono: { clock: 1, loss: 0 } };
+function atmaPassive(clock, hours, mode = 'ativo') {
+  const m = ATMA_PASSIVE[mode] || ATMA_PASSIVE.ativo; const c0 = Math.max(0, rNum(clock)), h = Math.max(0, rNum(hours));
+  const before = Math.max(0, ATMA_SAN_TRIGGER - c0) / m.clock; // horas reais até o gatilho
+  const over = Math.max(0, h - before);                          // horas reais depois do gatilho
+  return { clock: c0 + h * m.clock, loss: Math.floor(over * m.loss) };
+}
+// AP comprado com 100 MAGn: no máximo 1 por nível de Atma (nível do personagem) por dia
+const atmaApDayMax = level => Math.max(1, Math.floor(rNum(level, 1)));
+
+// ═══ Tempo de Recarga (contagem inclusiva) ═══
+// Recarga N: usada na rodada R, volta na rodada R + N. 1 = uma vez por rodada; 2 = rodadas alternadas;
+// 3 = duas rodadas sem uso. O contador começa em N e cai 1 no início de cada rodada; com 0 está pronto.
+const cdNextRound = (useRound, cd) => rNum(useRound) + Math.max(0, rNum(cd));
+const cdTick = cd => Math.max(0, rNum(cd) - 1);

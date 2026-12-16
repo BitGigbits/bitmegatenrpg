@@ -121,13 +121,21 @@ function renderTop() {
     res += `<span class="chip" title="Macca"><span class="macca">ћ</span> <b class="ye">${fmt(c.macca)}</b></span>`;
   }
   document.getElementById('topbar').innerHTML = `
-    <div class="brand">COMP // OS ${APP_VERSION}<b>MEGAMI TENSEI SYSTEM</b></div>
+    ${brandJP()}<div class="brand">COMP // OS ${APP_VERSION}<b>MEGAMI TENSEI SYSTEM</b></div>
     <div class="grow"></div>
     ${S.chars.length ? `<select class="charsel" data-act-change="pick-char" aria-label="Personagem ativo">${opts}</select>` : ''}
     <div class="chips">${res}</div>
     ${radioChip()}<button class="chip lockchip ${isMaster() ? 'on' : ''}" data-act="${isMaster() ? 'master-logout' : 'master-ask'}" title="${isMaster() ? 'Modo mestre ligado (clique para sair)' : 'Entrar como mestre'}">${isMaster() ? '🔓 MESTRE' : '🔒'}</button>
     <div class="moon" title="Fase real da lua hoje"><canvas id="mooncv"></canvas><div>${a}<br>${b}</div></div>`;
   drawMoon(document.getElementById('mooncv'), p); radioSync();
+}
+// título da franquia em japonês (女神転生) no alto e o pentagrama como ícone da aba
+const uiAsset = k => (typeof MT_ASSETS !== 'undefined' && MT_ASSETS?.ui?.[k]) || '';
+function brandJP() {
+  if (uiAsset('favicon') && !document.querySelector('link[rel=icon]')) {
+    const l = document.createElement('link'); l.rel = 'icon'; l.type = 'image/png'; l.href = uiAsset('favicon'); document.head.appendChild(l);
+  }
+  return uiAsset('kanji') ? `<img class="brand-jp" src="${uiAsset('kanji')}" alt="女神転生" title="女神転生 · Megami Tensei" lang="ja">` : '';
 }
 function renderNav() {
   document.getElementById('cmdbar').innerHTML = NAV.map(([k, n]) => `<button class="cmd ${UI.screen === k ? 'on' : ''}" data-act="go" data-arg="${k}">${n}${k === 'gm' && !isMaster() ? ' 🔒' : ''}</button>`).join('');

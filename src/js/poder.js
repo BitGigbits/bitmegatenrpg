@@ -135,7 +135,9 @@ function puStep(s, ctx) {
     const heal = s.t === 'cura'; const buff = m.cat === 'Física' ? num(x?.buffs?.taru) : num(x?.buffs?.maka);
     const r = rollDamage(o, s.f, puName(o), { heal, crit: !heal && !!hit.crit, mult: heal ? 1 : 1 + 0.25 * buff });
     if (heal) tg.forEach(y => healTarget(y, r.total));
-    else tg.forEach(y => applyDamageEls(x, y, r.total, s.el ? [s.el] : skillDamageEls('', s.f, DAMAGE_ELS), { half: hit.half && y === t, crit: !!hit.crit }));
+    const els = s.el ? [s.el] : skillDamageEls('', s.f, DAMAGE_ELS);
+    if (!heal) tg.forEach(y => { const res = applyDamageEls(x, y, r.total, els, { half: hit.half && y === t, crit: !!hit.crit });
+      if (y === t && !ctx.res) ctx.res = res; }); // o primeiro dano no alvo decide o Mais Um!
     return r.total > 0;
   }
   if (s.t === 'buff' && !tg.length) { logLine(`${L_c(puName(o))}: ${esc(puStepText(s))}.`); return true; }
@@ -164,14 +166,15 @@ function puRun(o, x = null, t = null, { def = 'esq', bonus = 0 } = {}) {
   const m = puMacro(o); if (!m.steps.length) return false;
   if (!puCan(o)) { toast(`MP/HP insuficiente para ${puName(o)}.`, 'bad'); return false; }
   o.mp.cur = num(o.mp.cur) - num(m.mp); o.hp.cur = num(o.hp.cur) - num(m.hp);
-  logLine(`${L_ok('Poder Único')} ${L_c(puName(o))} de ${L_nm(o.name)}${t ? ` em ${L_nm(cmbName(t))}` : ''}.`);
+  logLine(`${L_ok('Poder Único')} ${L_c(puName(o))} de ${L_nm(x ? cmbName(x) : o.name)}${t ? ` em ${L_nm(cmbName(t))}` : ''}.`);
   const hit = m.steps.some(s => s.se === 'acerto') ? puHit(o, x, t, m, def, bonus) : { ok: true };
   if (!hit.ok) logLine(`${L_c(puName(o))} ${L_no('errou')}: os passos que dependem do acerto não acontecem.`);
-  let prev = true;
+  let prev = true; const ctx = { o, x, t, m, hit, res: null };
   m.steps.forEach(s => {
     const go = s.se === 'acerto' ? hit.ok : s.se === 'anterior' ? prev : true;
-    prev = go ? !!puStep(s, { o, x, t, m, hit }) : false;
+    prev = go ? !!puStep(s, ctx) : false;
   });
+  if (x && t && ctx.res) omGrant(cmbState(), x, t, { category: m.cat }, num(m.mp), omWhy(x, ctx.res, !!hit.crit)); // Mais Um! (maisum.js)
   saveState(); return true;
 }
 ACT['pu-use'] = () => { const c = activeChar(); if (!c) return; if (document.querySelector('.modal')) closeModal(); puRun(c); refresh(); };

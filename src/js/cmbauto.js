@@ -41,7 +41,8 @@ function aiHits(st, x, i, sk) {
     const m = aiRel(sk, t); if (m < 0) return null;
     const d = avg * m, hp = Math.max(1, num(cmbStats(t).hp.cur));
     // dano útil (não conta o que passa do HP), bônus por derrubar e por acertar fraqueza; MP gasto pesa um pouco
-    return { i, t, sk, score: Math.min(d, hp) + (d >= hp ? 15 : 0) + (m > 1 ? 8 : 0) - mp * 0.15 };
+    // fraqueza vale mais quando ainda dá Mais Um! (uma vez por inimigo por rodada)
+    return { i, t, sk, score: Math.min(d, hp) + (d >= hp ? 15 : 0) + (m > 1 ? (omUsed(st, t) ? 4 : 14) : 0) - mp * 0.15 };
   }).filter(Boolean);
 }
 // todas as opções com nota: ataque básico, skills de dano, cura, Kaja/Nda e efeitos
@@ -91,7 +92,31 @@ async function autoStep(st, x) {
   await aiSleep(AUTO_MS.say); if (!AUTO.on) return;
   runAct(() => aiDo(x, z)); await aiDiceWait(); await aiSleep(AUTO_MS.after);
   if (!AUTO.on) return;
+  await autoOneMore(st);
+  if (!AUTO.on) return;
   runAct(ACT['cmb-next']); await aiSleep(AUTO_MS.next);
+}
+// Mais Um!: usa a ação extra; passa o bastão quando um aliado tem uma jogada bem melhor (ex.: acertar a fraqueza que ainda dá Mais Um!)
+function aiOneMore(st) {
+  const h = omHolder(st); if (!h || !btAlive(h) || autoOver(st)) return null;
+  const mine = aiPlan(st, h); let best = { who: h, z: mine };
+  if (st.oneMore.pass) return best.z ? best : null;
+  aiPals(st, h).filter(y => y !== h).forEach(y => {
+    const z = aiPlan(st, y); if (z && z.score > (best.z?.score || 0) * 1.3 + 3) best = { who: y, z };
+  });
+  return best.z ? best : null;
+}
+async function autoOneMore(st) {
+  for (let n = 0; n < 8 && AUTO.on; n++) {
+    const p = aiOneMore(st); if (!p) return;
+    if (p.who !== omHolder(st)) {
+      autoSay(`${cmbName(omHolder(st))} passa o bastão para ${cmbName(p.who)}!`); runAct(() => ACT['om-pass']({ dataset: { arg: p.who.id } }));
+      await aiSleep(AUTO_MS.say);
+    }
+    UI.btT = p.z.t.id; btFxStart(p.who, p.z.t, p.z.sk); autoSay(`MAIS UM! ${cmbName(p.who)} usa ${p.z.sk.name} em ${cmbName(p.z.t)}…`);
+    await aiSleep(AUTO_MS.say); if (!AUTO.on) return;
+    runAct(() => aiDo(p.who, p.z)); await aiDiceWait(); await aiSleep(AUTO_MS.after);
+  }
 }
 async function autoRun() {
   AUTO.on = true; let n = 0;

@@ -1,10 +1,10 @@
 // ═══ Rolagens: testes de d50, acerto, efeitos (d100), dano e a tela DADOS ═══
 
-function subjectName(o) { return o?.name || 'Alguém'; }
+function subjectName(o) { return o?.cmbNm || o?.name || 'Alguém'; } // cmbNm: nome numerado na luta (Kobold 2)
 function critFromOf(o) { return o && o.bonus ? derived(o).critFrom : 50; }
 // teste de d50: mod já somado; extra = rolagens extras (fica com a maior)
 function rollTest(o, { label = 'Teste', mod = 0, extra = 0, diff = null, quiet = false } = {}) {
-  const g = diceGroup(`${label}${o?.name ? ' · ' + o.name : ''}`);
+  const g = diceGroup(`${label}${o?.name ? ' · ' + subjectName(o) : ''}`);
   const ak = ATTR_RE.exec(label); if (ak) attrUse(o, ak[1] || ak[2]); // conta o uso do atributo (subida de nível inteligente)
   const { best, all } = rollBest(50, extra); const tot = roundMT(best + mod);
   const crit = best >= critFromOf(o), fumble = best === 1;
@@ -70,7 +70,7 @@ function useSkill(o, s, { target = null } = {}) {
   const { mp: mpCost, hp: hpCost } = skillCost(o, s);
   if (mpCost && num(o.mp.cur) < mpCost) { toast(`MP insuficiente para ${s.name} (${mpCost}).`, 'bad'); return null; }
   o.mp.cur = num(o.mp.cur) - mpCost; o.hp.cur = num(o.hp.cur) - hpCost;
-  logLine(`${L_ok('Executando')} ${L_c(s.name)} de ${L_nm(o.name)}${mpCost || hpCost ? ` <span class="mut">(−${[mpCost ? mpCost + ' MP' : '', hpCost ? hpCost + ' HP' : ''].filter(Boolean).join(', ')})</span>` : ''}.`);
+  logLine(`${L_ok('Executando')} ${L_c(s.name)} de ${L_nm(subjectName(o))}${mpCost || hpCost ? ` <span class="mut">(−${[mpCost ? mpCost + ' MP' : '', hpCost ? hpCost + ' HP' : ''].filter(Boolean).join(', ')})</span>` : ''}.`);
   const out = { mpCost };
   if (s.category === 'Efeito') { out.effect = rollEffectFor(o, s, target); }
   else {
@@ -79,7 +79,7 @@ function useSkill(o, s, { target = null } = {}) {
       const extraHit = num(s.desc.match(/\+(\d+) de acerto/)?.[1]) - num(s.desc.match(/(?:sacrifica|possui) -?(\d+) de acerto/i)?.[1]);
       const mod = attrMod((isChar ? d.attrs : o.attrs)[at]) + (isChar ? d.hit : 4 * num(o.buffs?.suku)) + extraHit;
       out.hit = rollTest(o, { label: `Acerto (${at})`, mod, diff: target ? num(target.coef) : null });
-      if (out.hit.crit && mpCost && s.category === 'Mágica') { const back = Math.floor(mpCost * 0.25); o.mp.cur += back; logLine(`<span class="crit">Mais Um!</span> ${L_nm(o.name)} recupera ${back} MP (25% do custo).`); }
+      if (out.hit.crit && mpCost && s.category === 'Mágica') { const back = Math.floor(mpCost * 0.25); o.mp.cur += back; logLine(`<span class="crit">Mais Um!</span> ${L_nm(subjectName(o))} recupera ${back} MP (25% do custo).`); }
     }
     if (s.formula && (!out.hit || out.hit.ok !== false)) {
       const buffMult = s.category === 'Física' ? 1 + 0.25 * num(o.buffs?.taru) : s.category === 'Mágica' ? 1 + 0.25 * num(o.buffs?.maka) : 1;

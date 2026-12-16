@@ -6,6 +6,8 @@
 // · Nomes repetidos ganham número na escolha do alvo: Pixie 1, Pixie 2...
 
 // nome do combatente com número quando há outros com o mesmo nome
+// cópias do mesmo demônio (Kobold 1, Kobold 2…): o número vai para a ficha da luta, e os dados e o registro usam esse nome
+function cmbTagNames(st = cmbState()) { st.list.forEach(x => { if (x.kind === 'npc') x.cmbNm = cmbName(x, st); }); }
 function cmbName(x, st = cmbState()) {
   const n = cmbStats(x).name; const same = st.list.filter(y => cmbStats(y).name === n);
   return same.length > 1 ? `${n} ${same.indexOf(x) + 1}` : n;

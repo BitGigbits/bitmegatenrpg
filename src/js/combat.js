@@ -41,7 +41,7 @@ SCREENS.combat = {
       return `<tr class="${i === st.turn ? 'on' : ''}" style="${i === st.turn ? 'outline:2px solid var(--sel)' : ''}" data-scope="cmb:${esc(x.id)}">
         <td>${i === st.turn ? '▶' : ''}</td>
         <td><input type="number" class="w40" data-bind="init" value="${x.init ?? ''}" aria-label="iniciativa"></td>
-        <td><span class="px ${x.side === 'foe' ? 'rd' : 'cy'}" style="font-size:9px">${esc(s.name)}</span><div class="tiny dim">${x.kind === 'npc' ? 'inimigo' : x.kind === 'char' ? 'personagem' : 'demônio'} · Nv ${s.level}</div></td>
+        <td><span class="px ${x.side === 'foe' ? 'rd' : 'cy'}" style="font-size:9px">${esc(cmbName(x))}</span><div class="tiny dim">${x.kind === 'npc' ? 'inimigo' : x.kind === 'char' ? 'personagem' : 'demônio'} · Nv ${s.level}</div></td>
         <td style="min-width:150px">${hpBar(hp, mx)}<span class="tiny">${fmt(hp)}/${fmt(mx)} HP${down ? ' <span class="rd">CAÍDO</span>' : ''}</span><div class="bar mp"><b style="width:${barPct(num(s.mp.cur), num(s.mp.max))}%"></b></div><span class="tiny">${fmt(num(s.mp.cur))}/${fmt(num(s.mp.max))} MP</span></td>
         <td class="small">ESQ <b class="ye">${fmt(s.esq)}</b><br>DEF <b class="ye">${fmt(s.def)}</b>${x.kind !== 'char' ? `<div class="row" style="gap:2px"><input type="number" class="w40" data-bind="esq" value="${num(x.esq, 25)}" title="ESQ base"><input type="number" class="w40" data-bind="def" value="${num(x.def, 22)}" title="DEF base"></div>` : ''}</td>
         <td class="small">${x.effects.map((e, j) => { const f = effectDef(e.n); return `<span class="tag pk" title="${esc((f?.d || '') + (f?.note ? ' · ' + f.note : ''))}">${fxIcon(e.n)}${esc(e.n)} ${e.rounds == null ? '∞' : e.rounds + 'r'}${f?.noRoll ? '' : ` <span class="tiny" title="Dificuldade para sair agora">CD ${effectDiffNow(e.diff, e.age)}</span> <a href="#" data-act="cmb-fx-try" data-arg="${esc(x.id)}|${j}" title="Tentar se livrar (d50 + ${esc(f?.res || 'VIT')})">↻</a>`} <a href="#" data-act="cmb-fx-del" data-arg="${esc(x.id)}|${j}" aria-label="remover">×</a></span>`; }).join(' ')}
@@ -55,7 +55,8 @@ SCREENS.combat = {
     compVisible().forEach(d => opts.push(cmbOptComp(d, UI.cmbPick)));
     return `${battleView(st)}<div class="win"><div class="row sb"><h2 style="margin:0">PAINEL DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
         <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn ghost" data-act="cmb-exp" title="EXP dos inimigos derrotados, dividido entre os personagens">EXP DA LUTA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
-      ${cur ? `<p class="small">Vez de <b class="ye">${esc(cmbStats(cur).name)}</b>. Ação Padrão · Ação Bônus · Reação. ${cur.guard ? 'Guard ativa.' : ''}</p>` : '<p class="small dim">Adicione combatentes e role a iniciativa (1d20 + mod AGI).</p>'}
+      ${st.list.length ? restBtnsHTML('cmball', '', 'DESCANSO DE TODOS NA LUTA') : ''}
+      ${cur ? `<p class="small">Vez de <b class="ye">${esc(cmbName(cur))}</b>. Ação Padrão · Ação Bônus · Reação. ${cur.guard ? 'Guard ativa.' : ''}</p>` : '<p class="small dim">Adicione combatentes e role a iniciativa (1d20 + mod AGI).</p>'}
       <div class="tscroll"><table class="t cmbt"><thead><tr><th></th><th>INIC.</th><th>NOME</th><th>VIDA</th><th>COEF.</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mut">Ninguém em combate.</td></tr>'}</tbody></table></div></div>
     <div class="grid g2"><div class="win rivet"><h2>ADICIONAR</h2>
         <div class="row"><input id="cmb-q" class="full" placeholder="Pesquisar nome ou raça" value="${esc(UI.cmbQ || '')}" data-act-input="cmb-q" aria-label="Pesquisar"><select id="cmb-pick" class="full">${opts.join('')}</select><label class="row" title="Demônio do compêndio ou NPC: entra neste nível (level up automático)">Nv <input id="cmb-lv" type="number" min="1" max="99" style="width:4.5em" value="${esc(UI.cmbLv || '')}" placeholder="—"></label></div>
@@ -66,8 +67,8 @@ SCREENS.combat = {
           <button class="btn red" data-act="cmb-quick">+ INIMIGO</button></div></div>
       <div class="win"><h2>LEMBRETES</h2><p class="small">• O alvo escolhe ESQ ou DEF <b>antes</b> do dado. Empate com ESQ: a esquiva perde. Empate com DEF: bloqueia 50%, o resto vai para a armadura/arma.<br>
         • Fraqueza: +50% e Mais Um! (uma vez por inimigo por rodada; magia em área só um por rodada). Guard evita o bônus da fraqueza.<br>
-        • Crítico (50): +50% de dano e Mais Um!. Mais Um! devolve 25% do MP da magia e 50% do deslocamento.<br>
-        • Caído: 2d4 de sangramento no início da rodada (+1d4 por rodada caído); teste 1d50 ≥ 26; morre em −HP máximo.<br>
+        • Crítico (50): +50% de dano e Mais Um!. Mais Um! devolve 25% do MP da magia (50% com MAG 28) e 50% do deslocamento. Pode passar o bastão.<br>
+        • Caído (HP 0): fica fora da luta até ser curado. Testes de morte e sangramento ficam fora do simulador por enquanto.<br>
         • Inimigos que fogem: vitória com EXP completa. Fugir do combate: EXP reduzida.</p></div></div>`;
   }
 };
@@ -111,14 +112,14 @@ ACT['cmb-quick'] = () => {
 };
 ACT['cmb-init'] = () => {
   const st = cmbState(); const parts = [];
-  st.list.forEach(x => { const s = cmbStats(x); const g = diceGroup(`Iniciativa · ${s.name}`); const r = die(20); x.init = roundMT(r + s.init); g.total = x.init; x.initTie = s.init; parts.push(`${esc(s.name)} ${r}${sign(s.init)}=${fmt(x.init)}`); });
+  st.list.forEach(x => { const s = cmbStats(x); const g = diceGroup(`Iniciativa · ${cmbName(x)}`); const r = die(20); x.init = roundMT(r + s.init); g.total = x.init; x.initTie = s.init; parts.push(`${esc(s.name)} ${r}${sign(s.init)}=${fmt(x.init)}`); });
   st.list.sort((a, b) => b.init - a.init || b.initTie - a.initTie); st.turn = 0; st.round = 1;
   logLine(`${L_ok('Iniciando')} combate. Iniciativa: ${parts.join(' · ')}`); saveState(); refresh();
 };
 ACT['cmb-next'] = () => {
-  const st = cmbState(); if (!st.list.length) return;
+  const st = cmbState(); if (!st.list.length) return; omTurnEnd(st); // Mais Um! que sobrou se perde; bastão devolve a vez (maisum.js)
   st.turn += 1; if (st.turn >= st.list.length) { st.turn = 0; newRound(st); }
-  const x = st.list[st.turn]; if (x && x.guard) { x.guard = false; logLine(`${L_nm(cmbStats(x).name)} manteve a Guard até o próprio turno: a próxima ação não pode ser reagida (salvo TdC 2 maior).`); }
+  const x = st.list[st.turn]; if (x && x.guard) { x.guard = false; logLine(`${L_nm(cmbName(x))} manteve a Guard até o próprio turno: a próxima ação não pode ser reagida (salvo TdC 2 maior).`); }
   saveState(); refresh();
 };
 ACT['cmb-round'] = () => { const st = cmbState(); st.turn = 0; newRound(st); saveState(); refresh(); };
@@ -127,8 +128,8 @@ function newRound(st) {
   st.list.forEach(x => {
     // efeitos sem limite (Veneno, Adormecer, Possessão, Petrificação) ficam com rounds null e não acabam sozinhos
     const { kept, gone } = effectTick(x.effects); x.effects = kept;
-    if (gone.length) logLine(`${L_nm(cmbStats(x).name)} se livrou de ${gone.join(', ')} (limite de rodadas).`);
-    const bg = buffTick(x); if (bg.length) logLine(`${L_nm(cmbStats(x).name)}: ${bg.join(', ')} acabou (3 rodadas).`);
+    if (gone.length) logLine(`${L_nm(cmbName(x))} se livrou de ${gone.join(', ')} (limite de rodadas).`);
+    const bg = buffTick(x); if (bg.length) logLine(`${L_nm(cmbName(x))}: ${bg.join(', ')} acabou (3 rodadas).`);
     if (x.kind === 'char') { const c = cmbSrc(x); if (c) lineageRound(c); }
   });
   logLine(`${L_c('Rodada ' + st.round)}.`);
@@ -145,7 +146,7 @@ ACT['cmb-fx-del'] = el => { const [id, j] = el.dataset.arg.split('|'); cmbById(i
 ACT['cmb-fx-try'] = el => {
   const [id, j] = el.dataset.arg.split('|'); const x = cmbById(id); const e = x.effects[+j]; if (!e) return; const s = cmbStats(x);
   const aff = effectAffOf(effectDef(e.n), s.o) + (x.kind === 'char' ? vantEffBonus(s.o) : 0); // Conjurador Eficaz: +4
-  const out = rollEscape(e, s.attrs, s.name, s.level, aff); if (out?.ok) x.effects.splice(+j, 1); saveState(); refresh();
+  cmbTagNames(); const out = rollEscape(e, s.attrs, cmbName(x), s.level, aff); if (out?.ok) x.effects.splice(+j, 1); saveState(); refresh();
 };
 // teste para se livrar: d50 + nível do alvo + afinidade dele no elemento + resistência (total) contra a dificuldade da rodada
 function rollEscape(e, attrs, who, level = 0, aff = 0) {
@@ -182,7 +183,7 @@ ACT['cmb-remove'] = el => { const st = cmbState(); st.list = st.list.filter(x =>
 // HP±: dano ou cura direta com afinidade
 ACT['cmb-hp'] = el => {
   const x = cmbById(el.dataset.arg); const s = cmbStats(x);
-  openModal(`<h2>${esc(s.name)} · HP ${fmt(num(s.hp.cur))}/${fmt(num(s.hp.max))}</h2>
+  openModal(`<h2>${esc(cmbName(x))} · HP ${fmt(num(s.hp.cur))}/${fmt(num(s.hp.max))}</h2>${restBtnsHTML('cmb', x.id)}
     <div class="row"><label class="f"><span>VALOR</span><input type="number" id="hx-v" value="10" min="0"></label>
       <label class="f"><span>ELEMENTO</span><select id="hx-el"><option value="">— sem afinidade —</option>${AFFS.map(a => opt(a, '')).join('')}</select></label></div>
     <div class="row" style="margin-top:8px"><button class="btn red" data-act="cmb-hp-ok" data-arg="${esc(x.id)}|dmg">DANO</button><button class="btn grn" data-act="cmb-hp-ok" data-arg="${esc(x.id)}|heal">CURA</button><button class="btn ghost" data-act="cmb-hp-ok" data-arg="${esc(x.id)}|mp">−MP</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
@@ -196,11 +197,10 @@ ACT['cmb-hp-ok'] = el => {
 function healTarget(x, v) {
   btFxHit(x.id, 'heal');
   const s = cmbStats(x); const before = num(s.hp.cur);
-  if (before < 0) s.hp.cur = Math.min(0, before + v); else s.hp.cur = Math.min(num(s.hp.max), before + v);
-  if (x.kind === 'char') { if (before < 0 && s.hp.cur === 0) { s.o.death.stable = true; logLine(`${L_nm(s.name)} chegou a 0 de HP: ${L_ok('estabilizado')}. Outra cura o traz de volta.`); } applyHpState(s.o); }
-  logLine(`${L_nm(s.name)} ${L_ok('recupera')} ${L_n(fmt(s.hp.cur - before))} HP (${fmt(s.hp.cur)}/${fmt(s.hp.max)}).`);
+  s.hp.cur = Math.min(num(s.hp.max), Math.max(0, before) + v); // simulador: sem estabilização nem testes de morte
+  logLine(`${L_nm(cmbName(x))} ${L_ok('recupera')} ${L_n(fmt(s.hp.cur - before))} HP (${fmt(s.hp.cur)}/${fmt(s.hp.max)}).`);
 }
-// dano com relação elemental, Raku e Guard. Retorna {final, oneMore}
+// dano com relação elemental, Raku e Guard. Retorna {final, oneMore, blocked (anulou/absorveu/refletiu), killed (caiu agora)}
 function applyDamage(attacker, x, raw, element, opts = {}) {
   const s = cmbStats(x); let dmg = raw; const notes = []; let oneMore = false;
   const rel = element ? (s.aff[element]?.rel || '') : '';
@@ -208,23 +208,22 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
   if (opts.crit) btFxTag(x.id, 'crit'); btFxTag(x.id, { Fraq: x.guard ? 'guard' : 'weak', Nul: 'block', Abs: 'absorb', Ref: 'reflect' }[rel]);
   if (rel === 'Fraq') { if (x.guard) notes.push('Guard: sem bônus de fraqueza'); else { dmg *= 1.5; oneMore = true; notes.push('FRAQUEZA ×1,5'); } }
   else if (rel === 'Res') { dmg *= 0.5; notes.push('resiste ×0,5'); }
-  else if (rel === 'Nul') { logLine(`${L_nm(s.name)} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0 }; }
-  else if (rel === 'Abs') { healTarget(x, roundMT(raw)); logLine(`${L_nm(s.name)} ${L_c('absorve')} ${esc(element)}. As ações do atacante são canceladas.`); return { final: 0 }; }
+  else if (rel === 'Nul') { logLine(`${L_nm(cmbName(x))} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0, blocked: true }; }
+  else if (rel === 'Abs') { healTarget(x, roundMT(raw)); logLine(`${L_nm(cmbName(x))} ${L_c('absorve')} ${esc(element)}. As ações do atacante são canceladas.`); return { final: 0, blocked: true }; }
   else if (rel === 'Ref') {
-    logLine(`${L_nm(s.name)} ${L_c('reflete')} ${esc(element)} como Almighty!`);
-    if (attacker) applyDamage(null, attacker, raw, 'Almighty'); return { final: 0 };
+    logLine(`${L_nm(cmbName(x))} ${L_c('reflete')} ${esc(element)} como Almighty!`);
+    if (attacker) applyDamage(null, attacker, raw, 'Almighty'); return { final: 0, blocked: true };
   }
   const raku = num(x.buffs?.raku) + (x.kind === 'char' ? num(s.o.buffs?.raku) : 0);
   if (raku) { dmg *= Math.max(0, 1 - 0.25 * raku); notes.push(`Raku ${sign(raku)}`); }
   if (opts.half) { dmg *= 0.5; notes.push('DEF no empate: 50%'); }
   if (x.guard) { const red = dmg * 0.25 + attrMod(s.attrs.VIT); dmg = Math.max(1, dmg - red); x.guard = false; notes.push('Guard'); btFxTag(x.id, 'guard'); }
   dmg = Math.max(1, roundMT(dmg)); // dano causado nunca é menor que 1 (mesmo com fórmula negativa, Raku ou Guard)
-  const before = num(s.hp.cur); s.hp.cur = before - dmg;
-  logLine(`${L_nm(s.name)} recebe ${L_no(fmt(dmg))} de dano${element ? ' de ' + esc(element) : ''}${notes.length ? ' <span class="mut">(' + esc(notes.join(', ')) + ')</span>' : ''} → HP ${fmt(s.hp.cur)}.${oneMore ? ' <span class="crit">Mais Um!</span>' : ''}`);
-  if (x.kind === 'char') applyHpState(s.o);
+  const before = num(s.hp.cur); s.hp.cur = Math.max(0, before - dmg); // no simulador o HP para em 0 (sem testes de morte)
+  logLine(`${L_nm(cmbName(x))} recebe ${L_no(fmt(dmg))} de dano${element ? ' de ' + esc(element) : ''}${notes.length ? ' <span class="mut">(' + esc(notes.join(', ')) + ')</span>' : ''} → HP ${fmt(s.hp.cur)}.`);
   if (s.hp.cur <= 0 && before > 0) btFxTag(x.id, 'death');
-  if (x.kind !== 'char' && s.hp.cur <= 0 && before > 0) logLine(`${L_nm(s.name)} ${L_no('caiu')}. Um ataque no corpo o executa.`);
-  return { final: dmg, oneMore };
+  const killed = s.hp.cur <= 0 && before > 0; if (killed) logLine(`${L_nm(cmbName(x))} ${L_no('caiu')}.`);
+  return { final: dmg, oneMore, killed };
 }
 
 // dano de mais de um elemento: cada parte (metade/metade) passa pela relação do alvo naquele elemento
@@ -233,9 +232,9 @@ function applyDamageEls(attacker, x, total, els, opts = {}) {
   if (els.length < 2) return applyDamage(attacker, x, total, els[0] || '', opts);
   if (num(total) < els.length) return applyDamage(attacker, x, total, els[0], opts); // pouco dano: não dá para dividir
   logLine(`Dano dividido: ${damageSplit(total, els).map(p => `${fmt(p.v)} de ${esc(p.el)}`).join(' + ')}.`);
-  const out = { final: 0, oneMore: false };
+  const out = { final: 0, oneMore: false, blocked: false, killed: false };
   damageSplit(total, els).forEach(p => {
-    const r = applyDamage(attacker, x, p.v, p.el, opts); out.final += num(r.final); out.oneMore = out.oneMore || !!r.oneMore;
+    const r = applyDamage(attacker, x, p.v, p.el, opts); out.final += num(r.final); out.oneMore ||= !!r.oneMore; out.blocked ||= !!r.blocked; out.killed ||= !!r.killed;
   });
   return out;
 }
@@ -257,7 +256,7 @@ ACT['cmb-act'] = el => {
     <div class="row" style="margin-top:8px"><button class="btn big grn" data-act="cmb-act-ok" ${targets.length ? '' : 'disabled'}>RESOLVER</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
 };
 ACT['cmb-act-ok'] = () => {
-  const st = cmbState(); const x = cmbById(UI.cact.from); const s = cmbStats(x);
+  const st = cmbState(); cmbTagNames(st); const x = cmbById(UI.cact.from); const s = cmbStats(x); omSpend(st, x);
   const g = id => document.getElementById(id).value;
   const t = cmbById(g('ca-t')); const ts = cmbStats(t); const defMode = g('ca-def'); const skI = +g('ca-sk'); const bonus = num(g('ca-b'));
   const basicF = g('ca-basic'), resT = num(g('ca-res'));
@@ -270,14 +269,15 @@ ACT['cmb-act-ok'] = () => {
     const o = s.o; const ef = effectDef(effectOfSkill(sk)?.n); const res = resT || (ef ? effectResistVal(ef, ts.attrs) : 0);
     const out = useSkill(o, sk, { target: { resist: res, aff: effectAffOf(ef, ts.o) } });
     btFxHit(t.id, out?.effect?.ok ? 'fx' : 'miss');
-    if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o)))); }
+    if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o))));
+      if (omEffectWeak(effectDef(name), t)) omGrant(st, x, t, sk, 0, 'alvo fraco ao efeito'); }
     saveState(); refresh(); return;
   }
   if (sk.category === 'Suporte' || sk.heal) {
     const o = s.o; const mp = skillCost(o, sk).mp; if (mp && num(o.mp.cur) < mp) { toast('MP insuficiente.', 'bad'); return; }
     o.mp.cur = num(o.mp.cur) - mp;
     if (sk.heal && sk.formula) { const r = rollDamage(o, sk.formula, sk.name, { heal: true }); healTarget(t, r.total); }
-    else { const b = BUFFS.find(b => sk.name.startsWith(b.up) || sk.name.startsWith(b.down)); if (b) buffApply(t, b.k, sk.name.startsWith(b.up) ? 1 : -1, o); logLine(`${L_c(sk.name)} de ${L_nm(s.name)} em ${L_nm(ts.name)}${b ? ` (${b.n} ${sign(t.buffs[b.k])})` : ''}.`); }
+    else { const b = BUFFS.find(b => sk.name.startsWith(b.up) || sk.name.startsWith(b.down)); if (b) buffApply(t, b.k, sk.name.startsWith(b.up) ? 1 : -1, o); logLine(`${L_c(sk.name)} de ${L_nm(cmbName(x))} em ${L_nm(cmbName(t))}${b ? ` (${b.n} ${sign(t.buffs[b.k])})` : ''}.`); }
     saveState(); refresh(); return;
   }
   // custo
@@ -297,13 +297,11 @@ ACT['cmb-act-ok'] = () => {
     else if (defMode === 'def' || defMode === 'body') { if (r.total > ts.def) hit = true; else if (r.total === ts.def) half = true; else { hit = defMode === 'body'; half = defMode === 'body'; } }
   }
   if (!hit) btFxHit(t.id, 'miss');
-  if (!hit) { logLine(`${L_nm(ts.name)} ${defMode === 'esq' ? 'esquivou' : 'bloqueou'} (${fmt(r.total)} vs ${defMode === 'esq' ? 'ESQ ' + fmt(ts.esq) : 'DEF ' + fmt(ts.def)}).${fumble ? ' Falha automática: o mestre decide a punição.' : ''}`); saveState(); refresh(); return; }
-  if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(ts.name)}.`); saveState(); refresh(); return; }
+  if (!hit) { logLine(`${L_nm(cmbName(t))} ${defMode === 'esq' ? 'esquivou' : 'bloqueou'} (${fmt(r.total)} vs ${defMode === 'esq' ? 'ESQ ' + fmt(ts.esq) : 'DEF ' + fmt(ts.def)}).${fumble ? ' Falha automática: o mestre decide a punição.' : ''}`); saveState(); refresh(); return; }
+  if (!sk.formula) { logLine(`${L_c(sk.name)} acertou ${L_nm(cmbName(t))}.`); saveState(); refresh(); return; }
   const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
   const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult });
   const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit });
-  if (crit || res.oneMore) logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(s.name)} ganha uma Ação Padrão extra${sk.category === 'Mágica' && mp ? ` e recupera ${Math.floor(mp * 0.25)} MP` : ''}. Pode passar o bastão para um aliado.`);
-  if (crit && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
-  else if (res.oneMore && sk.category === 'Mágica' && mp) o.mp.cur += Math.floor(mp * 0.25);
+  omGrant(st, x, t, sk, mp, omWhy(x, res, crit)); // Mais Um!: crítico, fraqueza ou derrubada (maisum.js)
   saveState(); refresh();
 };

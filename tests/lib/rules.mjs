@@ -6,7 +6,7 @@ import vm from 'vm';
 import { ROOT } from './paths.mjs';
 
 export const RULES_DIR = path.join(ROOT, 'src', 'js', 'rules');
-export const RULE_FILES = ['costs.js', 'effects.js', 'fusion.js', 'levelai.js'];
+export const RULE_FILES = ['costs.js', 'effects.js', 'fusion.js', 'levelai.js', 'rest.js'];
 
 export function loadRules() {
   const code = RULE_FILES.map(f => fs.readFileSync(path.join(RULES_DIR, f), 'utf8')).join('\n');

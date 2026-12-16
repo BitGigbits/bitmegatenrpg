@@ -93,7 +93,7 @@ function battleView(st) {
       ${G.map((g, i) => btFoe(g, i, G.length, tgt)).join('')}
       <div class="bt-cmd">${cmd.map(([k, n, t]) => `<button class="bt-c" data-act="${k}" title="${t}"
         ${cur && (!auto || k === 'bt-auto') ? '' : 'disabled'}>${auto && k === 'bt-auto' ? 'PARAR' : n}</button>`).join('')}</div></div>
-    ${btMessage(st, cur)}
+    ${btMessage(st, cur)}${omBarHTML(st)}
     <div class="bt-party">${pans}</div>
     ${tgt ? `<p class="tiny dim bt-tgt">Alvo: <b class="ye">${esc(cmbName(tgt))}
       </b> · toque num inimigo, numa pessoinha ou num painel para trocar.</p>` : ''}</div>`;

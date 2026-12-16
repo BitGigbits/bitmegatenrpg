@@ -18,7 +18,9 @@ function gmTools() {
   {
     const g = UI.gm || (UI.gm = { foes: [{ name: 'Demônio', init: 1, max: 2, n: 1 }], diff: 0, players: 3 });
     const sum = expTotal(g);
-    return `<div class="grid g2"><div class="win rivet"><h2>CALCULADORA DE EXP</h2>
+    return `<div class="win rivet"><h2>DESCANSO DO GRUPO</h2><p class="tiny dim">Todos os personagens, NPCs e os demônios deles recuperam HP e MP (livro: Combate → Descanso).</p>
+      ${restBtnsHTML('party')}</div>
+      <div class="grid g2"><div class="win rivet"><h2>CALCULADORA DE EXP</h2>
         <p class="tiny dim">EXP base pelo nível inicial do demônio × bônus do nível máximo (diferença 2: +25%, 3+: +50%) × dificuldade do combate.</p>
         <table class="t"><thead><tr><th>DEMÔNIO</th><th>NV INI.</th><th>NV MÁX.</th><th>QTD</th><th>EXP</th><th></th></tr></thead><tbody>
           ${g.foes.map((f, i) => `<tr><td><input type="text" value="${esc(f.name)}" data-act-change="gm-foe" data-arg="${i}|name"></td><td><input type="number" class="w40" min="1" max="20" value="${f.init}" data-act-change="gm-foe" data-arg="${i}|init"></td>

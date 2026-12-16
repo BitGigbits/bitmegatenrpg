@@ -303,7 +303,7 @@ await shot('17-system-clean');
 await click('[data-act=go][data-arg=status]');
 await shot('18-status-clean');
 await ev(`(() => { MT.S.settings.font = 'retro'; saveState(); renderAll(); return true; })()`);
-check('textos com acento e símbolo não quebram a tela', await ev(`(() => { const c = activeChar(); c.name = '<img src=x onerror=alert(1)> "Ä"'; saveState(); renderAll(); return !document.querySelector('#screen img:not(.ai):not(.thumb):not(.pt), #topbar img'); })()`));
+check('textos com acento e símbolo não quebram a tela', await ev(`(() => { const c = activeChar(); c.name = '<img src=x onerror=alert(1)> "Ä"'; saveState(); renderAll(); return !document.querySelector('#screen img:not(.ai):not(.thumb):not(.pt), #topbar img:not(.brand-jp)'); })()`));
 await ev(`(() => { activeChar().name = 'Kaito'; saveState(); renderAll(); return true; })()`);
 
 // celular (390 × 844)

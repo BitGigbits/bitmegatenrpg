@@ -204,6 +204,7 @@ function sheetResumo(c) {
         ${magnOn ? vt('mg', 'MAGn', `<input type="number" class="wide" data-bind="magn.cur" value="${c.magn.cur}" aria-label="Magnetita"> <span class="tiny dim">/ ${fmt(d.magnMax ?? c.magn.max)}</span>`, `<div class="bar mg"><b style="width:${barPct(c.magn.cur, d.magnMax ?? c.magn.max)}%"></b></div>`) : ''}
         ${lineageResHTML(c, d, vt)}
       </div>
+      ${restBtnsHTML('char', c.id)}
       <div class="stline"><span class="px">STATUS</span>${c.effects.length ? '' : '<span class="mut tiny">nenhum efeito</span>'}<span class="grow"></span><button class="btn ghost" data-act="fx-add">+ EFEITO</button>${c.effects.length || lineageTicks(c) ? '<button class="btn ghost" data-act="fx-round" title="Fim da rodada: conta as rodadas dos efeitos e as recargas da linhagem">RODADA ▶</button>' : ''}</div>
       ${effectChipsHTML(c, d.attrs)}
       ${buffSelectsHTML(c)}

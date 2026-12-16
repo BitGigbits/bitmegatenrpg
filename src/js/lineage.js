@@ -230,6 +230,7 @@ function sheetDemons(c) {
         <div class="row" style="margin-top:6px"><span class="tiny dim">EXP ${fmt(num(d.exp))}/${fmt(expToNext(num(d.level)))} · MAGn ${fmt(num(d.magnHeld))} · ћ ${fmt(num(d.macca))}</span><span class="grow"></span>
           ${L.n === LIN_DEVIL ? `<span class="tiny dim" title="MAGn alocada: paga a manutenção primeiro">alocada ${fmt(num(d.alloc))}</span><input type="number" class="w60" id="alloc-${esc(d.id)}" min="0" placeholder="MAGn" aria-label="Alocar MAGn em ${esc(d.name)}"><button class="btn ghost" data-act="dm-alloc" data-arg="${esc(d.id)}">ALOCAR</button>` : ''}
           ${u ? `<button class="btn" data-act="dm-upkeep" data-arg="${esc(d.id)}" title="Manutenção a cada ${u.every}">PAGAR ${u.every.toUpperCase()} · ${upkeepTxt(u)}</button>` : ''}</div>` : ''}
+      ${restBtnsHTML('demon', d.id, '')}
       ${over(d) && isMaster() ? `<label class="row tiny" style="margin-top:4px"><input type="checkbox" ${d.gmOk ? 'checked' : ''} data-act-change="dm-gmok" data-arg="${esc(d.id)}"> Mestre deixou (história especial ou o demônio subiu antes)</label>` : ''}</div>`; };
   return `<div class="win rivet"><div class="row sb"><h2 style="margin:0">DEMÔNIOS · ${esc(L.n.toUpperCase())}</h2>
       <span class="row"><span>Invocados <b class="${summ.length > dl.summoned ? 'rd' : 'ye'}">${summ.length}/${dl.summoned}</b> · ${L.n === LIN_STAR ? 'Espectro' : 'Corpo'} <b class="${c.demons.length > dl.stock ? 'rd' : 'ye'}">${c.demons.length}/${dl.stock}</b></span>

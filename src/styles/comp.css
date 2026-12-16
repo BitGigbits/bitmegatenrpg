@@ -63,6 +63,7 @@ a { color: var(--lg); }
 .topbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .brand { font-family: var(--px); font-size: 11px; color: var(--lg); text-shadow: 0 0 6px rgba(141,255,158,.5); line-height: 1.6; }
 .brand b { color: var(--txt); font-size: 13px; display: block; }
+.brand-jp { height: 42px; width: auto; flex: none; filter: drop-shadow(0 0 6px rgba(255, 40, 40, .45)); }
 .topbar .grow { flex: 1; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 2px solid var(--edge2); background: rgba(2,14,8,.75); border-radius: 6px; font-size: var(--fs-s); }
@@ -817,7 +818,8 @@ tr.stored td { opacity: .6; }
   .cmdbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; overflow: visible; margin-left: 0; margin-right: 0; padding: 0; }
   .cmd { font-size: 8px; padding: 10px 2px 9px; white-space: normal; line-height: 1.35; text-align: center; min-height: 40px; }
   .topbar { gap: 6px; }
-  .topbar .brand { flex: 1 1 100%; }
+  .topbar .brand { flex: 1 1 0; min-width: 0; }
+  .brand-jp { height: 32px; }
   .topbar .grow { display: none; }
   select.charsel { max-width: 46vw; }
   .tabs { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -981,6 +983,13 @@ tr.stored td { opacity: .6; }
 /* mensagem e grupo */
 .bt-msg { margin-top: 6px; padding: 6px 10px; min-height: 46px; background: #44575d; border: 2px solid #6f8a91; color: #fff; font-size: 13px; }
 .bt-msg .bt-turn { color: #ffd86b; font-size: 12px; }
+.bt-om { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; padding: 6px 10px; background: #3a2a12; border: 2px solid #ffd84a;
+  color: #fff; font-size: 15px; animation: btIn .3s ease-out; }
+.bt-om select { font-size: 14px; }
+/* botões de descanso (rest.js) */
+.rest-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 8px; }
+.rest-row .btn.rest-b { min-height: 0; padding: 5px 8px 4px; font-size: 9px; }
+.rest-row .btn.rest-b .tiny { font-size: inherit; opacity: .75; }
 .bt-party { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
 .bt-pan { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; gap: 0 6px; text-align: left; padding: 5px 8px;
   background: linear-gradient(#5d7178, #3e4f55); border: 2px solid #1f2b2f; color: #fff; cursor: pointer; font: inherit; min-height: 62px; }

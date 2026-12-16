@@ -142,4 +142,13 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
   check('subida: preferência do arquétipo desempata', same(pick({ attrs: flat, prefer: { CAR: 2 } }), ['CAR']));
 }
 
+// ═══ descanso (rules/rest.js) ═══
+{
+  check('descanso: horas → 25% (1–2h), 50% (3–5h), 75% (6h), 100% (7h+)', [1, 2, 3, 5, 6, 7, 12].map(R.restPct).join() === '0.25,0.25,0.5,0.5,0.75,1,1' && R.restPct(0.5) === 0);
+  check('descanso: soma a porcentagem do máximo, arredondada para cima', R.restGain(0, 17, 0.25) === 5 && R.restGain(2, 17, 0.5) === 11);
+  check('descanso: nunca passa do máximo e não baixa quem está acima', R.restGain(16, 17, 0.75) === 17 && R.restGain(20, 17, 0.25) === 20 && R.restGain(20, 17, 1) === 20);
+  check('descanso: longo enche até de HP negativo', R.restGain(-8, 30, 1) === 30 && R.restGain(-8, 30, 0.25) === 0);
+  check('descanso: quatro botões, do curto ao longo', R.REST_OPTS.map(o => o.p).join() === '0.25,0.5,0.75,1');
+}
+
 process.exitCode = done() ? 1 : 0;

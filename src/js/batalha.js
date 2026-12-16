@@ -82,7 +82,7 @@ function battleView(st) {
   const cmd = [['bt-fight', 'FIGHT', 'Atacar ou usar habilidade'], ['bt-talk', 'TALK', 'Negociar com um demônio'],
     ['bt-auto', 'AUTO', 'Todos agem sozinhos, um passo de cada vez, até você parar']];
   const auto = typeof AUTO !== 'undefined' && AUTO.on;
-  return `<div class="bt">
+  return `<div class="bt">${auto ? autoBarHTML() : ''}
     <div class="bt-scene ${bgSceneStyle(env) ? 'env-custom' : 'env-' + env}"
       style="--n:${Math.max(1, G.length)};${esc(bgSceneStyle(env))}"><div class="bt-far"></div><div class="bt-wall l"></div>
       <div class="bt-wall r"></div><div class="bt-floor"></div>

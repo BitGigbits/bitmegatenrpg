@@ -32,7 +32,7 @@ check('demônio: não confirma sem rolar HP/MP; sem campos para digitar', await 
   const blocked = document.querySelector('[data-act=dlv-ok]').disabled && !document.getElementById('dlv-hp');
   __q.push(1, 3); runAct(ACT['dlv-hpmp']); const open = !document.querySelector('[data-act=dlv-ok]').disabled;
   const ones = !!document.querySelector('[data-act=dlv-ones]'); __q.length = 0; hideDice();
-  const hp0 = d.hp.max; ACT['dlv-ok'](); return blocked && open && ones && d.hp.max === hp0 + UI.dlv.hp && d.level === num(src.level) + 1; })()`));
+  const hp0 = d.hp.max; ACT['dlv-ok'](); return blocked && open && ones && d.hp.max === hp0 + UI.dlv.hp + num(d.history.at(-1).hpRetro) && d.level === num(src.level) + 1; })()`));
 
 // ── contrato acima do nível inicial: sobe sozinho ──
 check('pedir Prinny no Nv 10: sobe do inicial até 10 com atributos, HP e MP, e valida', await ev(`(() => {

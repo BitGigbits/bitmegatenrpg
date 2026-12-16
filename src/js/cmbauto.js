@@ -1,9 +1,16 @@
 // ═══ AUTO: cada combatente (personagem, demônio, NPC ou inimigo) escolhe sozinho o que fazer, um passo de cada vez na tela ═══
 // 1) anuncia quem age, com o quê e em quem (o alvo fica marcado); 2) resolve pela mesma janela de ação do FIGHT (dados na bandeja);
 // 3) espera os dados pararem e dá tempo de ler; 4) passa a vez. Clicar em PARAR encerra depois do passo atual.
-const AUTO = { on: false, say: '' };
+// No topo da luta, durante o AUTO: PAUSAR/RETOMAR (para ler o registro com calma) e a velocidade 1x → 2x → 0,5x → 1x.
+const AUTO = { on: false, say: '', paused: false, spd: 0 };
 const AUTO_MS = { say: 1300, after: 1500, next: 600 };
-const aiSleep = ms => new Promise(r => setTimeout(r, ms * (UI.autoFast ? 0.15 : 1)));
+const AUTO_SPEEDS = [{ k: 1, n: '1x' }, { k: 2, n: '2x' }, { k: 0.5, n: '0,5x' }];
+const autoSpeed = () => AUTO_SPEEDS[AUTO.spd] || AUTO_SPEEDS[0];
+// espera o tempo do passo (na velocidade escolhida) e, se estiver pausado, fica parado aqui até retomar ou parar
+async function aiSleep(ms) {
+  await new Promise(r => setTimeout(r, ms * (UI.autoFast ? 0.15 : 1) / autoSpeed().k));
+  while (AUTO.on && AUTO.paused) await new Promise(r => setTimeout(r, 100));
+}
 const aiFoes = (st, x) => st.list.filter(y => y.side !== x.side && btAlive(y));
 const aiPals = (st, x) => st.list.filter(y => y.side === x.side && btAlive(y));
 const aiHpPct = y => { const h = cmbStats(y).hp; return num(h.cur) / Math.max(1, num(h.max)); };
@@ -127,10 +134,21 @@ async function autoRun() {
       await autoStep(st, x);
     }
   } catch (e) { console.error(e); toast('AUTO parou: ' + e.message, 'bad'); }
-  AUTO.on = false; AUTO.say = ''; refresh();
+  AUTO.on = false; AUTO.paused = false; AUTO.say = ''; refresh();
 }
+// botões pequenos do topo da luta (só com o AUTO ligado)
+function autoBarHTML() {
+  if (!AUTO.on) return '';
+  const sp = autoSpeed(), next = AUTO_SPEEDS[(AUTO.spd + 1) % AUTO_SPEEDS.length];
+  return `<div class="bt-autobar" role="group" aria-label="Controles do AUTO">
+    <button class="btn ${AUTO.paused ? 'grn' : 'ylw'}" data-act="bt-auto-pause">${AUTO.paused ? '▶ RETOMAR' : '❚❚ PAUSAR'}</button>
+    <button class="btn" data-act="bt-auto-speed" title="Velocidade do AUTO (próxima: ${next.n})">VELOCIDADE ${sp.n}</button>
+    ${AUTO.paused ? '<span class="tiny or">PAUSADO: leia o registro com calma.</span>' : ''}</div>`;
+}
+ACT['bt-auto-pause'] = () => { if (!AUTO.on) return; AUTO.paused = !AUTO.paused; refresh(); };
+ACT['bt-auto-speed'] = () => { AUTO.spd = (AUTO.spd + 1) % AUTO_SPEEDS.length; refresh(); };
 ACT['bt-auto'] = () => {
-  if (AUTO.on) { AUTO.on = false; toast('AUTO para depois deste passo.', 'info'); return; }
+  if (AUTO.on) { AUTO.on = false; AUTO.paused = false; toast('AUTO para depois deste passo.', 'info'); return; }
   if (!cmbState().list.length) return;
   autoRun();
 };

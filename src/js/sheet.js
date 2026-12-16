@@ -401,12 +401,12 @@ function deathBox(c) {
   if (D.dead) return `<div class="win slate" style="margin-top:10px"><h3 class="rd">☠ MORTO</h3><p class="small">Chegou a −${c.hp.max} de HP. Só magias de ressurreição usadas de imediato podem trazê-lo de volta.</p><button class="btn ghost" data-act="death-reset">LIMPAR ESTADO</button></div>`;
   const fort = perLvl(c, 'Fortitude');
   return `<div class="win slate" style="margin-top:10px"><h3 class="rd">✚ CAÍDO ${D.stable ? '<span class="gr">· ESTABILIZADO</span>' : ''}</h3>
-    <p class="small">Morre em <b class="rd">−${c.hp.max}</b> de HP. Rodadas caído: ${D.rounds}. Quedas nas últimas 24 h: ${D.falls}.</p>
+    <p class="small">Morre em <b class="rd">−${c.hp.max}</b> de HP. Turnos caído: ${D.rounds}. Quedas nas últimas 24 h: ${D.falls}.</p>
     <div class="row"><span class="gr">Sucessos ${'■'.repeat(D.succ)}${'□'.repeat(Math.max(0, 3 - D.succ))}</span>
       <span class="rd">Falhas ${'■'.repeat(D.fail)}${'□'.repeat(Math.max(0, 3 - D.fail))}</span></div>
     ${D.noSelf ? '<p class="small or">Não pode mais se auto-estabilizar: precisa de cura ou da perícia Cura.</p>' : ''}
     <div class="row" style="margin-top:6px">
-      ${!D.stable ? `<button class="btn" data-act="death-round" title="Início da rodada: teste (1d50${fort ? ' +' + fort : ''} ≥ 26) e depois o sangramento">INÍCIO DA RODADA</button>
+      ${!D.stable ? `<button class="btn" data-act="death-round" title="Início do turno dele: teste (1d50${fort ? ' +' + 2 * fort : ''} ≥ 26) e depois o sangramento">INÍCIO DO TURNO</button>
       <button class="btn ghost" data-act="death-aid" title="Perícia Cura de um aliado substitui o teste">PRIMEIROS SOCORROS</button>` : ''}
       <button class="btn ghost" data-act="death-reset">LEVANTAR / LIMPAR</button></div></div>`;
 }
@@ -433,7 +433,8 @@ ACT['death-round'] = () => {
   const c = activeChar(), D = c.death; if (D.dead || D.stable) return;
   D.rounds += 1; let msg = '';
   if (!D.noSelf && D.succ < 3 && D.fail < 3) {
-    const fort = perLvl(c, 'Fortitude'); const r = d50(); const tot = r + fort; const ok = tot >= 26;
+    // Fortitude soma 2 por nível, como toda perícia (livro: Perícias)
+    const fort = 2 * perLvl(c, 'Fortitude'); const r = d50(); const tot = r + fort; const ok = tot >= 26;
     if (ok) D.succ++; else D.fail++;
     msg += `Teste de morte ${ok ? L_ok('Sucesso') : L_no('Falha')} ${L_n(r)}${fort ? '+' + fort : ''}=${tot} (precisa 26). `;
     if (D.succ >= 3) { D.stable = true; msg += L_ok('Estabilizado.'); logLine(`${L_nm(c.name)}: ${msg}`); saveState(); refresh(); return; }
@@ -448,7 +449,7 @@ ACT['death-round'] = () => {
 };
 ACT['death-aid'] = () => {
   const c = activeChar(), D = c.death;
-  openModal(`<h2>PRIMEIROS SOCORROS</h2><p class="small">Um personagem treinado em Cura faz o teste no lugar do caído. Se passar, conta um sucesso e ${esc(c.name)} não sangra nesta rodada. Falhar não conta como falha.</p>
+  openModal(`<h2>PRIMEIROS SOCORROS</h2><p class="small">Um personagem treinado em Cura faz o teste no lugar do caído. Se passar, conta um sucesso e ${esc(c.name)} não sangra neste turno. Falhar não conta como falha.</p>
     <div class="row"><label class="f"><span>MOD. INT DO CURADOR</span><input type="number" id="aid-int" value="0"></label>
     <label class="f"><span>NÍVEL EM CURA</span><input type="number" id="aid-lv" value="1" min="1" max="4"></label>
     <label class="f"><span>DIFICULDADE</span><input type="number" id="aid-diff" value="${26 + 6 * Math.max(0, D.falls - 1)}"></label></div>

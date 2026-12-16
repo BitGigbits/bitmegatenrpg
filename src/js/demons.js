@@ -425,7 +425,8 @@ const dlvNeedD4 = z => mutNeedsD4(z.random) && !z.d4;
 function renderDemonLevel() {
   const z = UI.dlv, d = findDemon(z.id); const ri = raceInfo(d.sub); const mutN = dlvMutN(z);
   // como vai ficar: atributos (3 aleatórios + o escolhido + mutação 2), HP/MP e coeficientes
-  const x = deep(d); [...z.random, z.pick].filter(Boolean).forEach(k => { x.attrs[k] = Math.min(ATTR_MAX, num(x.attrs[k]) + 1); }); x.level = d.level + 1; x.hp.max += num(z.hp); x.mp.max += num(z.mp);
+  const rt = z.hpR ? dlvRetroOf(d, z) : { hp: 0, mp: 0 };
+  const x = deep(d); x.attrs = dlvRollAttrs(d, z); x.level = d.level + 1; x.hp.max += num(z.hp) + rt.hp; x.mp.max += num(z.mp) + rt.mp;
   z.muts.filter(m => mutReady(m, x)).forEach(m => mutApply(x, deep(m)));
   const c0 = demonCoef(d), c1 = demonCoef(x);
   const ready = z.random.length && z.pick && z.hpR && !dlvNeedD4(z) && z.muts.length >= mutN && z.muts.every(m => mutReady(m, d));
@@ -433,10 +434,10 @@ function renderDemonLevel() {
     <h3>3 ATRIBUTOS ALEATÓRIOS (3d8)</h3>
     <div class="row">${z.random.length ? z.random.map(k => `<span class="tag lg big">${k}</span>`).join('') : `<button class="btn" data-act="dlv-roll">ROLAR 3d8</button>`}
       ${dlvD4HTML(z, mutN)}</div>
-    ${mutN ? `${z.muts.map((m, i) => mutHTML(d, m, 'dlv', i, { hp: z.hp, mp: z.mp })).join('')}${z.muts.length < mutN ? `<div class="row" style="margin-top:6px"><button class="btn ylw" data-act="dlv-mut">ROLAR MUTAÇÃO (1d6)${mutN === 2 ? ` · ${z.muts.length + 1} de 2` : ''}</button></div>` : ''}` : ''}
+    ${mutN ? `${z.muts.map((m, i) => mutHTML(d, m, 'dlv', i, { hp: z.hp + rt.hp, mp: z.mp + rt.mp })).join('')}${z.muts.length < mutN ? `<div class="row" style="margin-top:6px"><button class="btn ylw" data-act="dlv-mut">ROLAR MUTAÇÃO (1d6)${mutN === 2 ? ` · ${z.muts.length + 1} de 2` : ''}</button></div>` : ''}` : ''}
     <h3 style="margin-top:10px">1 ATRIBUTO À ESCOLHA</h3><div class="row">${dlvPickBtns(d, z)}</div>
     <h3 style="margin-top:10px">HP E MP</h3><p class="tiny dim">${ri?.hp ? `Raça ${esc(d.sub)}: ${esc(ri.hp)} de HP e ${esc(ri.mp || '?')} de MP por nível.` : 'O livro não define o crescimento desta raça: combine com o mestre.'}</p>
-    ${dlvHpHTML(z, ri)}
+    ${dlvHpHTML(z, ri)}${z.hpR ? lvRetroHTML(d.attrs, mutAttrsAfter(dlvRollAttrs(d, z), z.muts), d.level + 1, rt) : ''}
     ${lvDiffHTML(d, x, [['HP máx.', num(d.hp.max), num(x.hp.max)], ['MP máx.', num(d.mp.max), num(x.mp.max)], ['DEF', c0.def, c1.def], ['ESQ', c0.esq, c1.esq], ['PP', c0.pp, c1.pp]])}
     <hr class="sep"><div class="row"><button class="btn big grn" data-act="dlv-ok" ${ready ? '' : 'disabled'}>CONFIRMAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button>
       ${ready ? '' : `<span class="tiny dim">Falta: ${[!z.random.length && '3d8', dlvNeedD4(z) && 'rolar o 1d4 da mutação', !z.pick && 'atributo à escolha', !z.hpR && 'rolar HP e MP', z.muts.length < mutN && 'rolar a mutação', z.muts.some(m => !mutReady(m, d)) && 'escolhas da mutação'].filter(Boolean).join(', ')}</span>`}</div>`);
@@ -461,39 +462,67 @@ function dlvHpHTML(z, ri) {
 }
 ACT['dlv-hpmp'] = () => {
   const z = UI.dlv; if (z.hpR) return; const d = findDemon(z.id); const ri = raceInfo(d.sub);
-  z.hpR = growRoll(d, ri?.hp || '1d10 + VIT', 'Crescimento de HP'); z.mpR = growRoll(d, ri?.mp || '1d10 + MAG', 'Crescimento de MP');
+  // o VIT/MAG que sobe neste nível já entra na rolagem (os atributos rolados e o escolhido até agora)
+  z.rollAttrs = dlvRollAttrs(d, z); const sub = { ...d, attrs: z.rollAttrs };
+  z.hpR = growRoll(sub, ri?.hp || '1d10 + VIT', 'Crescimento de HP'); z.mpR = growRoll(sub, ri?.mp || '1d10 + MAG', 'Crescimento de MP');
   z.hp = z.hpR.total; z.mp = z.mpR.total; renderDemonLevel();
 };
 ACT['dlv-ones'] = () => { const z = UI.dlv; growRerollOnes(z.hpR); growRerollOnes(z.mpR); z.hp = z.hpR.total; z.mp = z.mpR.total; renderDemonLevel(); };
 ACT['dlv-ok'] = () => {
   if (diceBusy()) return; const z = UI.dlv, d = findDemon(z.id); if (!z.hpR) return; const hp = num(z.hp), mp = num(z.mp);
   d.exp = Math.max(0, num(d.exp) - expToNext(num(d.level, 1))); // gasta o EXP do nível, como no personagem
-  const { mutTxt, learned, evolving } = dlvApply(d, z, hp, mp);
+  const b = lvSnap(d); const r = dlvApply(d, z, hp, mp); const { evolving } = r;
   closeModal(); lineageDemonLevel(d); saveState();
-  logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(d.name)} → Nv ${L_n(d.level)}: +1 ${[...z.random, z.pick].join(', +1 ')}.${mutTxt.length ? ' Mutação ' + esc(mutTxt.join(' / ')) + '.' : ''}${learned.length ? ' Aprende: ' + L_c(learned.join(', ')) + '.' : ''}${d.level === num(d.lvMax) ? ' Aprendeu a última habilidade (continua subindo até o Nv ' + LEVEL_CAP + ').' : ''}${evolving ? ' ' + L_ok('EVOLUÇÃO!') + ' O mestre define em qual demônio ele evolui.' : ''}`);
+  logLine(lvLogHTML(`<span class="crit">LEVEL UP!</span> ${L_nm(d.name)} chegou ao nível ${L_n(d.level)}.`, dlvLogRows(b, d, z, r)));
   if (evolving) toast(`${d.name} evolui agora (mutação 6): o mestre define em qual demônio.`, 'ok');
   refresh();
 };
 // aplica uma subida já escolhida (z: 3 aleatórios + 1 escolhido + mutações) com o HP/MP dado
 function dlvApply(d, z, hp, mp) {
+  const rt = dlvRetroOf(d, z); // antes de mexer nos atributos
   [...z.random, z.pick].forEach(k => { d.attrs[k] = Math.min(ATTR_MAX, num(d.attrs[k]) + 1); });
-  d.level = Math.min(LEVEL_CAP, num(d.level, 1) + 1); d.hp.max += hp; d.hp.cur += hp; d.mp.max += mp; d.mp.cur += mp;
+  d.level = Math.min(LEVEL_CAP, num(d.level, 1) + 1); const hpUp = hp + rt.hp, mpUp = mp + rt.mp;
+  d.hp.max += hpUp; d.hp.cur += hpUp; d.mp.max += mpUp; d.mp.cur += mpUp;
   const evolving = num(d.evolveAt) === d.level; // mutação 6 de 2 níveis atrás
   const mutTxt = z.muts.map(m => `${m.r} (${mutApply(d, m)})`);
-  d.history.push({ t: Date.now(), level: d.level, attrs: [...z.random, z.pick], hp, mp, mut: z.muts.map(m => m.r), mutData: z.muts.map(m => ({ r: m.r, hp: m.hp, mp: m.mp, attrs: m.r === 2 ? m.attrs : undefined, aff: m.aff, skill: m.skillBase, from: m.fromName, to: m.toName })) });
+  d.history.push({ t: Date.now(), level: d.level, attrs: [...z.random, z.pick], hp, mp, hpRetro: rt.hp || undefined, mpRetro: rt.mp || undefined, mut: z.muts.map(m => m.r), mutData: z.muts.map(m => ({ r: m.r, hp: m.hp, mp: m.mp, attrs: m.r === 2 ? m.attrs : undefined, aff: m.aff, skill: m.skillBase, from: m.fromName, to: m.toName })) });
   const learned = d.skills.filter(s => num(s.learn) === d.level).map(s => s.name);
-  return { mutTxt, learned, evolving };
+  return { mutTxt, learned, evolving, gain: { roll: { hp, mp }, rt } };
+}
+// atributos da rolagem de HP/MP: os 3 aleatórios e o escolhido (os que já houver)
+function dlvRollAttrs(d, z) {
+  const a = { ...d.attrs }; [...(z.random || []), z.pick].filter(Boolean).forEach(k => { a[k] = Math.min(ATTR_MAX, num(a[k]) + 1); });
+  return a;
+}
+// HP/MP retroativo do demônio (mesma regra do personagem; rules/progress.js)
+const dlvRetroOf = (d, z) => {
+  const now = dlvRollAttrs(d, z); return lvRetro(d.attrs, z.rollAttrs || now, mutAttrsAfter(now, z.muts), num(d.level, 1) + 1);
+};
+// registro completo da subida do demônio (levelup.js: lvLogHTML)
+function dlvLogRows(b, d, z, r) {
+  const c0 = demonCoef(b), c1 = demonCoef(d), g = r.gain;
+  const last = d.level === num(d.lvMax) ? `aprendeu a última habilidade (continua subindo até o Nv ${LEVEL_CAP})` : '';
+  const evo = r.evolving ? 'EVOLUÇÃO! O mestre define em qual demônio ele evolui' : '';
+  return [
+    ['Atributos', `${lvAttrsTxt(b.attrs, d.attrs)} (aleatórios ${z.random.join(', ')}; escolhido ${z.pick})`],
+    ['HP', lvPoolTxt('HP', b.hp.max, d.hp.max, [['dado', g.roll.hp], ['retroativo', g.rt.hp]])],
+    ['MP', lvPoolTxt('MP', b.mp.max, d.mp.max, [['dado', g.roll.mp], ['retroativo', g.rt.mp]])],
+    ['Coeficientes', lvPairsTxt([['DEF', c0.def, c1.def], ['ESQ', c0.esq, c1.esq], ['PP', c0.pp, c1.pp]])],
+    ['Afinidade', lvAffTxt(b.aff, d.aff)], ['Mutação', r.mutTxt.join(' / ')],
+    ['Aprende', r.learned.join(', ')], ['Habilidades novas ou melhoradas', lvSkillsTxt(b.skills, d.skills)], ['Também', [last, evo].filter(Boolean).join('; ')]
+  ];
 }
 // sobe o demônio até o nível pedido sem janelas: 3d8 aleatórios, o maior atributo como escolha, HP/MP pela raça,
 // mutações com as escolhas do AUTOMÁTICO (sem a 6, que é evolução e fica para o mestre). Devolve quantos níveis subiu.
 function demonAutoLevel(d, target) {
   const to = clamp(num(target), 1, LEVEL_CAP); let n = 0; const ri = raceInfo(d.sub);
-  const grow = f => growAuto(d, f, 'Crescimento');
   diceQuiet(() => { while (num(d.level, 1) < to) {
     const z = { random: rollDice(3, 8).map(i => ATTR_KEYS[i - 1]), muts: [] }; if (mutNeedsD4(z.random)) z.d4 = die(4);
     z.pick = smartAttrs(d, 1)[0] || 'VIT'; // base, skills, ataque e uso (levelai.js)
     for (let i = 0; i < dlvMutN(z); i++) { const m = mutRoll(d, { noSix: true }); mutAutoChoose(d, m); z.muts.push(m); }
-    dlvApply(d, z, grow(ri?.hp || '1d10 + VIT'), grow(ri?.mp || '1d10 + MAG')); d.history[d.history.length - 1].auto = true; n++;
+    z.rollAttrs = dlvRollAttrs(d, z); const sub = { ...d, attrs: z.rollAttrs }; // o VIT/MAG deste nível entra na rolagem
+    dlvApply(d, z, growAuto(sub, ri?.hp || '1d10 + VIT', 'Crescimento'), growAuto(sub, ri?.mp || '1d10 + MAG', 'Crescimento'));
+    d.history[d.history.length - 1].auto = true; n++;
   } });
   return n;
 }
@@ -511,7 +540,7 @@ function demonExpected(d) {
   hist.forEach(h => {
     // h.fusion: mutação do acidente de fusão (não é subida de nível)
     if (!h.fusion) { (h.attrs || []).forEach(k => { e.attrs[k] = Math.min(ATTR_MAX, num(e.attrs[k]) + 1); }); e.level = Math.min(LEVEL_CAP, num(e.level) + 1); }
-    e.hp.max += num(h.hp); e.mp.max += num(h.mp);
+    e.hp.max += num(h.hp) + num(h.hpRetro); e.mp.max += num(h.mp) + num(h.mpRetro);
     if ((h.mut || []).length && !h.mutData) blind = true; // subida antiga: sem os detalhes da mutação
     (h.mutData || []).forEach(m => {
       if (m.r === 1) { e.hp.max += num(m.hp); e.mp.max += num(m.mp); ['defBase', 'esqBase', 'ppBase'].forEach(k => { e[k] = num(e[k], { defBase: 22, esqBase: 25, ppBase: 24 }[k]) + 1; }); }

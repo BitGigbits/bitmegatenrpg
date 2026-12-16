@@ -27,3 +27,14 @@ function mutCount(random, d4) {
   if (r === 2) return rNum(d4) >= MUT_D4_MIN ? 1 : 0;
   return 0;
 }
+
+// HP/MP retroativo (livro: Aumentando de nível). O modificador de VIT (HP) ou MAG (MP) que sobe neste nível
+// já entra na rolagem deste nível e vale também para cada nível já passado (nível novo − 1), com frações.
+// before = modificador antes da subida; roll = o usado na rolagem deste nível; final = o de depois (com mutação);
+// o que subiu depois da rolagem (mutação 2, ponto escolhido depois de rolar) conta também para este nível; o que saiu
+// depois de rolar (ponto desfeito) é descontado. Ex.: +1 de MAG no nível 5 = +4 de MP.
+function retroGain(before, roll, final, newLevel) {
+  const past = Math.max(0, Math.round(rNum(newLevel, 1)) - 1);
+  const gain = (rNum(final) - rNum(before)) * past + (rNum(final) - rNum(roll));
+  return Math.round(gain * 100) / 100;
+}

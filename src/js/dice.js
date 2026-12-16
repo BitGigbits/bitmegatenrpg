@@ -84,7 +84,12 @@ function useSkill(o, s, { target = null } = {}) {
       const mod = attrMod((isChar ? d.attrs : o.attrs)[at]) + (isChar ? d.hit : 4 * num(o.buffs?.suku)) + extraHit;
       out.hit = rollTest(o, { label: `Acerto (${at})`, mod, diff: target ? num(target.coef) : null });
       const refund = out.hit.crit && mpCost && s.category === 'Mágica' && !alwaysCrit(s); // "sempre crítico" não devolve MP
-      if (refund) { const back = Math.floor(mpCost * 0.25); o.mp.cur += back; logLine(`<span class="crit">Mais Um!</span> ${L_nm(subjectName(o))} recupera ${back} MP (25% do custo).`); }
+      // a devolução é a do Mais Um! (25%, ou 50% com MAG 28 no personagem), uma vez só (maisum.js: omRateOf)
+      const rate = omRateOf(isChar, (isChar ? d.attrs : o.attrs)?.MAG);
+      if (refund) {
+        const back = Math.floor(mpCost * rate); o.mp.cur += back;
+        logLine(`<span class="crit">Mais Um!</span> ${L_nm(subjectName(o))} recupera ${back} MP (${rate * 100}% do custo).`);
+      }
     }
     if (s.formula && (!out.hit || out.hit.ok !== false)) {
       const buffMult = s.category === 'Física' ? 1 + 0.25 * num(o.buffs?.taru) : s.category === 'Mágica' ? 1 + 0.25 * num(o.buffs?.maka) : 1;

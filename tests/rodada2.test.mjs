@@ -46,7 +46,7 @@ check('demônio: subida mostra RESULTADO FINAL e a mutação 2 pede 3 atributos 
   const m = document.getElementById('modal-root'); const res = /RESULTADO FINAL/.test(m.textContent) && m.querySelectorAll('[data-act-change=mut-attr]').length === 3; const blocked = m.querySelector('[data-act=dlv-ok]').disabled;
   UI.dlv.muts[0].attrs = ['TEC', 'TEC', 'INT']; renderDemonLevel(); const open = !document.querySelector('[data-act=dlv-ok]').disabled;
   const a0 = { ...d.attrs }, h0 = d.hp.max; ACT['dlv-ok']();
-  return res && blocked && open && d.attrs.FOR === Math.min(50, a0.FOR + 2) && d.attrs.TEC === Math.min(50, a0.TEC + 2) && d.attrs.INT === Math.min(50, a0.INT + 1) && d.hp.max === h0 + 5 && d.history.at(-1).mutData[0].r === 2; })()`));
+  return res && blocked && open && d.attrs.FOR === Math.min(50, a0.FOR + 2) && d.attrs.TEC === Math.min(50, a0.TEC + 2) && d.attrs.INT === Math.min(50, a0.INT + 1) && d.hp.max === h0 + 5 + num(d.history.at(-1).hpRetro) && d.history.at(-1).mutData[0].r === 2; })()`));
 check('demônio: dois atributos iguais pedem o 1d4; 1 ou 2 não muta, 3 ou 4 muta', await ev(`(() => { const d = activeChar().demons.at(-1);
   ACT['dm-level']({ dataset: { arg: d.id } }); const z = UI.dlv; z.random = ['MAG', 'MAG', 'SOR']; z.pick = 'AGI'; z.hp = 1; z.mp = 1; z.hpR = { total: 1, text: '' }; z.mpR = { total: 1, text: '' }; renderDemonLevel();
   const ask = !!document.querySelector('[data-act=dlv-d4]') && document.querySelector('[data-act=dlv-ok]').disabled;

@@ -194,6 +194,17 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
   check('EXP base: próximo nível ÷ 6 arredondado a 10 (níveis 1–3: ÷2, ÷3, ÷4), até o 30',
     [1, 2, 3, 4, 10, 20, 21, 30].map(R.expBaseOf).join() === '50,120,230,350,5170,41670,58330,208330');
   check('EXP base: ~6 demônios do mesmo nível por nível, do 4 ao 30', Array.from({ length: 27 }, (_, i) => i + 4).every(lv => Math.abs(R.expNextOf(lv) / R.expBaseOf(lv) - 6) < 0.05));
+  check('HP/MP retroativo: +1 de modificador no nível 5 = +4; +0,5 = +2; sem subida = 0',
+    R.retroGain(5, 6, 6, 5) === 4 && R.retroGain(5, 5.5, 5.5, 5) === 2 && R.retroGain(3, 3, 3, 12) === 0);
+  check('Devil Summoner: demônio invocado age logo depois do dono, sem iniciativa própria', (() => {
+    const L = [{ id: 'a' }, { id: 'd1', o: 's' }, { id: 'b' }, { id: 's' }, { id: 'd2', o: 's' }, { id: 'x', o: 'fora' }];
+    return R.followOwners(L, x => x.o || null).map(x => x.id).join() === 'a,b,s,d1,d2,x';
+  })());
+  check('cura em HP negativo vai no máximo a 0 e estabiliza; com HP ≥ 0 cura normal até o máximo',
+    R.healFromDown(-8, 20, 30).hp === 0 && R.healFromDown(-8, 20, 30).stable && R.healFromDown(-8, 5, 30).hp === -3
+    && R.healFromDown(0, 50, 30).hp === 30 && !R.healFromDown(4, 5, 30).stable && R.PRONE_PEN === 4);
+  check('HP/MP retroativo: subida depois da rolagem (mutação 2) conta também para o nível atual',
+    R.retroGain(5, 5, 5.5, 5) === 2.5 && R.retroGain(0, 0, 1, 1) === 1);
 }
 
 process.exitCode = done() ? 1 : 0;

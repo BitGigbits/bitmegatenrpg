@@ -5,6 +5,8 @@
 // atingido na mesma rodada. Nulificar, absorver ou refletir cancela. Com FOR 35 e TEC 35, derrubar um inimigo também dá.
 // Passar o bastão: a ação extra vai para um aliado; depois dele a vez volta a seguir a ordem normal.
 const OM_MAG = 28, OM_KILL = 35;
+// quanto do custo da magia volta no Mais Um! (o crítico com magia devolve só por aqui: as duas devoluções não somam)
+const omRateOf = (isChar, mag) => (isChar && num(mag) >= OM_MAG ? 0.5 : 0.25);
 
 // ids de quem já deu um Mais Um! nesta rodada
 function omIds(st) {
@@ -30,7 +32,7 @@ function omGrant(st, x, t, sk, mp, why) {
   if (!why) return false;
   if (omUsed(st, t)) { logLine(`<span class="mut">${esc(cmbName(t))} já deu um Mais Um! nesta rodada.</span>`); return false; }
   omIds(st).push(t.id); st.oneMore = { id: x.id };
-  const o = cmbStats(x).o; const rate = x.kind === 'char' && omAttr(x, 'MAG') >= OM_MAG ? 0.5 : 0.25;
+  const o = cmbStats(x).o; const rate = omRateOf(x.kind === 'char', omAttr(x, 'MAG'));
   // "sempre causa dano crítico" nunca devolve MP
   const back = sk?.category === 'Mágica' && mp && !alwaysCrit(sk) ? Math.floor(mp * rate) : 0; if (back) o.mp.cur = num(o.mp.cur) + back;
   logLine(`<span class="oneup">MAIS UM!</span> ${L_nm(cmbName(x))} (${esc(why)}) ganha uma Ação Padrão extra${back ? ` e recupera ${back} MP` : ''}.`

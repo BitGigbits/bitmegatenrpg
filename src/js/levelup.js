@@ -85,12 +85,42 @@ ACT.levelup = () => {
   renderLevelModal();
 };
 const lvAfter = (c, z) => { const a = { ...c.attrs }; [...z.chosen, ...z.random].forEach(k => { a[k] = Math.min(ATTR_MAX, num(a[k]) + 1); }); return a; };
+// ── HP/MP retroativo (rules/progress.js): o VIT/MAG que sobe nesta subida vale também para os níveis já passados ──
+// atributos depois das mutações 2 já escolhidas (Bênção de Elysium ou mutação de demônio)
+function mutAttrsAfter(a, muts) {
+  const x = { ...a };
+  (muts || []).filter(m => m.r === 2 && m.attrs.every(Boolean)).forEach(m => m.attrs.forEach(k => { x[k] = Math.min(ATTR_MAX, num(x[k]) + 1); }));
+  return x;
+}
+// before: antes da subida; roll: os que entram na rolagem deste nível; final: depois de tudo; nl: nível novo
+function lvRetro(before, roll, final, nl) {
+  const g = k => retroGain(attrMod(before[k]), attrMod(roll[k]), attrMod(final[k]), nl);
+  return { hp: g('VIT'), mp: g('MAG') };
+}
+// a rolagem guarda os atributos que usou (z.rollAttrs): ponto escolhido depois de rolar entra aqui como ajuste
+const lvRetroOf = (c, z) => {
+  const now = lvAfter(c, z); return lvRetro(c.attrs, z.rollAttrs || now, mutAttrsAfter(now, z.muts), c.level + 1);
+};
+// linha do passo 3: quanto vem do retroativo e por quê
+function lvRetroHTML(before, final, nl, rt, hint = false) {
+  const tip = hint ? '<p class="tiny dim">O VIT e o MAG que sobem neste nível já valem para o HP/MP deste nível (se rolar antes, entram como ajuste).</p>' : '';
+  const part = (k, v, n) => (v ? `${n} <b class="gr">+${fmt(v)}</b> (mod ${k} ${sign(attrMod(before[k]))} → ${sign(attrMod(final[k]))})` : '');
+  const t = [part('VIT', rt.hp, 'HP'), part('MAG', rt.mp, 'MP')].filter(Boolean);
+  return tip + (t.length ? `<p class="small">Retroativo: ${t.join(' · ')}: o aumento vale para os ${nl - 1} nível(is) anteriores.</p>` : '');
+}
 // níveis de perícia depois dos pontos escolhidos; erro se passar do máximo ou se os 3 pontos forem na mesma
 function lvPerCheck(c, picks) {
   const cnt = {}; picks.filter(Boolean).forEach(n => { cnt[n] = (cnt[n] || 0) + 1; });
   const list = periciaList(c); const errs = [];
   Object.entries(cnt).forEach(([n, k]) => { const p = list.find(x => x.n === n); if (k > 2) errs.push(`${n}: no máximo 2 pontos na mesma perícia (2+1 ou 1+1+1).`); else if (p && p.lv + k > PERICIA_MAX) errs.push(`${n} passaria do nível ${PERICIA_MAX}.`); });
   return { cnt, errs };
+}
+// cada perícia escolhida: nível atual → nível depois da subida
+function lvPerTransHTML(c, cnt) {
+  const list = periciaList(c);
+  const t = Object.entries(cnt).map(([n, k]) => { const p = list.find(x => x.n === n); if (!p) return '';
+    return `<b>${esc(n)}</b>: Nível ${p.lv} → <b class="gr">Nível ${Math.min(PERICIA_MAX, p.lv + k)}</b>${p.lv ? '' : ' (nova)'}`; }).filter(Boolean);
+  return t.length ? `<p class="small">${t.join(' · ')}</p>` : '';
 }
 function renderLevelModal() {
   const c = activeChar(), z = UI.lv, nl = c.level + 1; const G = levelGains(nl);
@@ -114,7 +144,7 @@ function renderLevelModal() {
     const chk = lvPerCheck(c, z.per); perOk = !chk.errs.length;
     const opts = periciaList(c).filter(p => p.lv < PERICIA_MAX);
     perHTML = `<h3 style="margin-top:10px">PERÍCIAS · +3 PONTOS <span class="tiny dim">(2 numa e 1 noutra, ou 1+1+1)</span></h3>
-      <div class="row">${[0, 1, 2].map(i => `<select data-act-change="lv-per" data-arg="${i}" aria-label="Ponto de perícia ${i + 1}"><option value="">— depois —</option>${opts.map(p => opt(p.n, z.per[i], `${p.n} (Nv ${p.lv})`)).join('')}</select>`).join('')}</div>
+      <div class="row">${[0, 1, 2].map(i => `<select data-act-change="lv-per" data-arg="${i}" aria-label="Ponto de perícia ${i + 1}"><option value="">— depois —</option>${opts.map(p => opt(p.n, z.per[i], `${p.n} (Nv ${p.lv} → ${p.lv + 1})`)).join('')}</select>`).join('')}</div>${lvPerTransHTML(c, chk.cnt)}
       ${chk.errs.map(e => `<p class="small rd">✖ ${esc(e)}</p>`).join('')}${z.per.some(x => !x) && perOk ? '<p class="tiny or">Pontos em "depois" ficam para distribuir na aba PERÍCIAS.</p>' : ''}`;
   }
   // afinidade
@@ -151,7 +181,7 @@ function renderLevelModal() {
     <div class="row">${z.arch ? `<select data-act-change="lv-growth" aria-label="Crescimento do novo arquétipo">${An.growth.map((x, i) => opt(i, z.growth, `${x.hp} + VIT de HP · ${x.mp} + MAG de MP`)).join('')}</select><span class="tiny or">novo arquétipo: escolha o crescimento (vale daqui em diante)</span>`
       : `<span class="small">Crescimento da criação: <b>${esc(g.hp)} + VIT</b> de HP · <b>${esc(g.mp)} + MAG</b> de MP</span>`}
       ${z.hp === null ? `<button class="btn" data-act="lv-hp">ROLAR</button>` : `<span>HP <b class="ye">+${z.hp.total}</b> <span class="tiny dim">${esc(z.hp.text)}</span> · MP <b class="cy">+${z.mp.total}</b> <span class="tiny dim">${esc(z.mp.text)}</span></span>${growOnesBtn('lv-ones', z.hp, z.mp)}`}</div>
-    ${perHTML}${affHTML}${vantHTML}${blessHTML}
+    ${lvRetroHTML(c.attrs, mutAttrsAfter(after, z.muts), nl, lvRetroOf(c, z), true)}${perHTML}${affHTML}${vantHTML}${blessHTML}
     ${lvDiffHTML(c, pv.c, pv.extra)}
     ${newMarcos.length ? `<h3 style="margin-top:10px">MARCOS ALCANÇADOS</h3>${newMarcos.map(m => `<p class="small gr">■ ${esc(m.req)}: ${esc(m.text)}</p>`).join('')}` : ''}
     ${notes.length ? `<h3 style="margin-top:10px">ESTE NÍVEL</h3>${notes.map(n => `<p class="small">• ${esc(n)}</p>`).join('')}` : ''}
@@ -171,7 +201,8 @@ const lvArchOf = (c, z) => (z.arch && MT_BOOK.archetypes.find(a => a.name === z.
 const lvBlessDue = (c, nl) => linIs(c, LIN_ELY) && ELY_BLESS_LEVELS.includes(nl) && !(c.lin?.blessings || []).some(b => b.lv === nl);
 // HP/MP que a subida soma antes da bênção (dado do crescimento + 10% nos níveis 10/20/30)
 function lvHpAdd(c, z, G) {
-  let hp = z.hp ? z.hp.total : 0, mp = z.mp ? z.mp.total : 0;
+  const rt = z.hp ? lvRetroOf(c, z) : { hp: 0, mp: 0 };
+  let hp = z.hp ? z.hp.total + rt.hp : 0, mp = z.mp ? z.mp.total + rt.mp : 0;
   if (G.pct) { hp += Math.round((num(c.hp.max) + hp) * 0.1); mp += Math.round((num(c.mp.max) + mp) * 0.1); }
   return { hp, mp };
 }
@@ -187,7 +218,7 @@ ACT['lv-bless'] = () => { const c = activeChar(); UI.lv.muts = [mutRoll(c, { noS
 function lvRollHp(c, z) {
   const Ag = lvArchOf(c, z); const g = Ag.growth[z.growth] || Ag.growth[0];
   // o modificador entra mesmo negativo depois do nível 1; o mínimo por nível é 1
-  const sub = { attrs: lvAfter(c, z), aff: c.aff };
+  const sub = { attrs: lvAfter(c, z), aff: c.aff }; z.rollAttrs = { ...sub.attrs };
   z.hp = growRoll(sub, g.hp + ' + VIT', 'Crescimento de HP'); z.mp = growRoll(sub, g.mp + ' + MAG', 'Crescimento de MP');
 }
 ACT['lv-hp'] = () => { lvRollHp(activeChar(), UI.lv); renderLevelModal(); };
@@ -244,10 +275,9 @@ function charAutoLevel(c, target) {
 ACT['lv-ok'] = () => {
   if (diceBusy()) return; const c = activeChar(), z = UI.lv; const G = levelGains(c.level + 1);
   if (G.per && lvPerCheck(c, z.per).errs.length) return;
-  const { per, blessTxt, linNotes, oldArch, vantAsk } = lvCommit(c, z);
+  const b = UI.batch ? null : lvSnap(c); const r = lvCommit(c, z); const { vantAsk } = r;
   closeModal(); saveState();
-  const extra = [per.length && `perícias +${per.join(', +')}`, G.aff && z.aff && `afinidade ${z.aff} +1`, G.vant && z.vant && `vantagem ${z.vant}`, G.arch && z.arch && `arquétipo ${oldArch} → ${z.arch}`, G.pct && '+10% HP/MP', ...blessTxt, ...linNotes].filter(Boolean);
-  logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(c.name)} chegou ao nível ${L_n(c.level)}: +1 ${[...z.chosen, ...z.random].join(', +1 ')}; HP +${z.hp.total}, MP +${z.mp.total}${extra.length ? '; ' + esc(extra.join('; ')) : ''}.`);
+  if (b) logLine(lvLogHTML(`<span class="crit">LEVEL UP!</span> ${L_nm(c.name)} chegou ao nível ${L_n(c.level)}.`, lvCharLogRows(b, c, z, r)));
   refresh();
   if (vantAsk) { vantChooseApply(c, vantAsk); return; }
   // EXP para mais um nível: abre o próximo em seguida
@@ -257,11 +287,15 @@ ACT['lv-ok'] = () => {
 // aplica uma subida já escolhida (z) na ficha; auto: sem gastar EXP
 function lvCommit(c, z, auto = false) {
   const need = expToNext(c.level); const G = levelGains(c.level + 1);
-  const linBefore = lineageBeforeLevel(c);
+  const linBefore = lineageBeforeLevel(c); const rt = lvRetroOf(c, z);
   [...z.chosen, ...z.random].forEach(k => { c.attrs[k] = Math.min(ATTR_MAX, num(c.attrs[k]) + 1); });
   c.level += 1; if (!auto) c.exp = Math.max(0, c.exp - need);
-  c.hp.max += z.hp.total; c.hp.cur += z.hp.total; c.mp.max += z.mp.total; c.mp.cur += z.mp.total;
-  if (G.pct) { const hb = Math.round(c.hp.max * 0.1), mb = Math.round(c.mp.max * 0.1); c.hp.max += hb; c.hp.cur += hb; c.mp.max += mb; c.mp.cur += mb; }
+  const hpUp = z.hp.total + rt.hp, mpUp = z.mp.total + rt.mp; const pct = { hp: 0, mp: 0 };
+  c.hp.max += hpUp; c.hp.cur += hpUp; c.mp.max += mpUp; c.mp.cur += mpUp;
+  if (G.pct) {
+    pct.hp = Math.round(c.hp.max * 0.1); pct.mp = Math.round(c.mp.max * 0.1);
+    c.hp.max += pct.hp; c.hp.cur += pct.hp; c.mp.max += pct.mp; c.mp.cur += pct.mp;
+  }
   // Bênção de Elysium feita dentro da subida ("at" = nível em que o HP/MP dela entrou, para o validador)
   const blessTxt = lvBlessDue(c, c.level) ? z.muts.map(m => { const t = mutApply(c, m, { isChar: true }); c.lin.blessings.push({ lv: c.level, r: m.r, at: c.level, t: Date.now(), hp: m.hp, mp: m.mp, attrs: m.r === 2 ? m.attrs.slice() : undefined, aff: m.aff, skill: m.skillName }); return `Bênção de Elysium ${m.r}: ${t}`; }) : [];
   const mx = magnMaxOf(c); if (mx !== null) { c.magn.cur += mx - c.magn.max; c.magn.max = mx; }
@@ -274,8 +308,64 @@ function lvCommit(c, z, auto = false) {
   // o crescimento de HP/MP é o da criação; só muda junto com o arquétipo
   const oldArch = c.archetype; if (G.arch && z.arch) { c.archetype = z.arch; c.growth = num(z.growth); c.bonusChoice = null; }
   const linNotes = lineageOnLevel(c, linBefore);
-  c.history.push({ t: Date.now(), level: c.level, chosen: z.chosen, random: z.random, hp: z.hp.total, mp: z.mp.total, per, aff: G.aff ? z.aff : undefined, vant: G.vant ? z.vant : undefined, arch: G.arch && z.arch ? z.arch : undefined, auto: auto || undefined });
-  return { G, per, blessTxt, linNotes, oldArch, vantAsk };
+  c.history.push({ t: Date.now(), level: c.level, chosen: z.chosen, random: z.random, hp: z.hp.total, mp: z.mp.total,
+    hpRetro: rt.hp || undefined, mpRetro: rt.mp || undefined, per, aff: G.aff ? z.aff : undefined, vant: G.vant ? z.vant : undefined, arch: G.arch && z.arch ? z.arch : undefined, auto: auto || undefined });
+  return { G, per, blessTxt, linNotes, oldArch, vantAsk, gain: { roll: { hp: z.hp.total, mp: z.mp.total }, rt, pct } };
+}
+
+// ═══ Registro completo da subida (personagem, NPC e demônio): tudo o que mudou, antes → depois ═══
+// atributos que mudaram, com o modificador quando ele muda
+function lvAttrsTxt(a0, a1) {
+  return ATTR_KEYS.filter(k => num(a1[k]) !== num(a0[k])).map(k => {
+    const m0 = attrMod(a0[k]), m1 = attrMod(a1[k]);
+    return `${k} ${num(a0[k])} → ${num(a1[k])}${m1 !== m0 ? ` (mod ${sign(m0)} → ${sign(m1)})` : ''}`;
+  }).join(', ');
+}
+// [nome, antes, depois]: só os que mudaram
+const lvPairsTxt = pairs => pairs.filter(([, a, b]) => a !== b).map(([n, a, b]) => `${n} ${fmt(num(a))} → ${fmt(num(b))}`).join(', ');
+// HP ou MP máximo antes → depois e de onde veio cada parte (dado, retroativo, +10%, mutação)
+function lvPoolTxt(n, a, b, parts) {
+  const known = parts.reduce((t, [, v]) => t + num(v), 0); const rest = Math.round((num(b) - num(a) - known) * 100) / 100;
+  const src = [...parts, ['mutação', rest]].filter(([, v]) => v).map(([t, v]) => `${t} ${sign(v)}`).join(', ');
+  return `${n} máx. ${fmt(num(a))} → ${fmt(num(b))}${src ? ` (${src})` : ''}`;
+}
+// afinidades que mudaram (valor e relação)
+function lvAffTxt(a0, a1) {
+  return AFFS.filter(k => num(a1?.[k]?.v) !== num(a0?.[k]?.v) || (a1?.[k]?.rel || '') !== (a0?.[k]?.rel || ''))
+    .map(k => `${affName(k)} ${a0?.[k]?.rel || ''} ${sign(num(a0?.[k]?.v))} → ${a1?.[k]?.rel || ''} ${sign(num(a1?.[k]?.v))}`.replace(/\s+/g, ' ')).join(', ');
+}
+// habilidades novas ou que acordaram (adormecidas que o nível liberou)
+function lvSkillsTxt(s0, s1) {
+  const old = new Map(s0.map(s => [s.name, s]));
+  return s1.filter(s => !old.has(s.name) || (old.get(s.name).dormant && !s.dormant)).map(s => s.name).join(', ');
+}
+const lvLogHTML = (head, rows) => head + rows.filter(r => r && r[1]).map(([t, v]) => `<br>· <b>${esc(t)}:</b> ${esc(v)}`).join('');
+// cópia leve da ficha para comparar antes → depois (sem copiar fotos e o resto que a subida não muda)
+const lvSnap = o => ({ ...o, attrs: { ...o.attrs }, hp: { ...o.hp }, mp: { ...o.mp }, aff: deep(o.aff || {}), pericias: { ...(o.pericias || {}) },
+  pesquisa: deep(o.pesquisa || []), skills: (o.skills || []).map(s => ({ ...s })), vantagens: [...(o.vantagens || [])], bonus: { ...(o.bonus || {}) },
+  defBase: o.defBase, esqBase: o.esqBase, ppBase: o.ppBase });
+// personagem e NPC: b = ficha antes da subida, c = depois, z = escolhas, r = o que lvCommit devolveu
+function lvCharLogRows(b, c, z, r) {
+  const d0 = derived(b), d1 = derived(c), g = r.gain;
+  const p0 = periciaList(b); const per = periciaList(c).map(p => [p, num(p0.find(q => q.n === p.n)?.lv)]).filter(([p, l]) => p.lv !== l)
+    .map(([p, l]) => `${p.n} Nv ${l} → ${p.lv}`).join(', ');
+  const s0 = slotCount(b), s1 = slotCount(c);
+  const slots = ['A', 'P', 'Au'].filter(k => s1[k] !== s0[k]).map(k => `${SLOT_NAMES[k].toLowerCase()} ${s0[k]} → ${s1[k]}`).join(', ');
+  const met = new Set(marcosOf(b).filter(m => m.met).map(m => m.req));
+  const marcos = marcosOf(c).filter(m => m.met && !met.has(m.req)).map(m => `${m.req}: ${m.text}`).join(' · ');
+  const res = lvPairsTxt([['MAGn máx.', magnMaxOf(b), magnMaxOf(c)], ...(linIs(c, LIN_STAR) ? [['Star Power máx.', spMaxOf(b), spMaxOf(c)]] : []),
+    ...(linIs(c, LIN_ELY) ? [['Él máx.', elMaxOf(b), elMaxOf(c)]] : [])].filter(([, x]) => x !== null));
+  const other = [r.G.vant && z.vant && `vantagem ${z.vant}`, r.G.arch && z.arch && `arquétipo ${r.oldArch} → ${z.arch}`, ...r.blessTxt, ...r.linNotes];
+  return [
+    ['Atributos', `${lvAttrsTxt(b.attrs, c.attrs)} (escolhidos ${z.chosen.join(', ')}; aleatórios ${z.random.join(', ')})`],
+    ['HP', lvPoolTxt('HP', b.hp.max, c.hp.max, [['dado', g.roll.hp], ['retroativo', g.rt.hp], ['+10%', g.pct.hp]])],
+    ['MP', lvPoolTxt('MP', b.mp.max, c.mp.max, [['dado', g.roll.mp], ['retroativo', g.rt.mp], ['+10%', g.pct.mp]])],
+    ['Perícias', per], ['Afinidade', lvAffTxt(b.aff, c.aff)],
+    ['Coeficientes', lvPairsTxt([['DEF', d0.def, d1.def], ['ESQ', d0.esq, d1.esq], ['PP', d0.pp, d1.pp], ['Deslocamento', d0.move, d1.move],
+      ['Iniciativa', d0.init, d1.init]])],
+    ['Slots de habilidade', slots], ['Habilidades novas ou liberadas', lvSkillsTxt(b.skills, c.skills)], ['Marcos', marcos], ['Recursos', res],
+    ['Também', other.filter(Boolean).join('; ')]
+  ];
 }
 
 // ═══ Validador de ficha: confere a ficha com as regras, caso a caso por linhagem e arquétipo ═══
@@ -323,7 +413,7 @@ function validateChar(c) {
     // HP e MP: criação + crescimento registrado + 10% nos níveis 10, 20 e 30
     let hp = num(base.hp), mp = num(base.mp);
     const blessAt = lv => (c.lin?.blessings || []).filter(b => (b.at ?? b.lv) === lv && b.hp);
-    hist.forEach(h => { hp += num(h.hp); mp += num(h.mp); if (LV_HPMP_LEVELS.includes(h.level)) { hp += Math.round(hp * 0.1); mp += Math.round(mp * 0.1); } blessAt(h.level).forEach(b => { hp += num(b.hp); mp += num(b.mp); }); });
+    hist.forEach(h => { hp += num(h.hp) + num(h.hpRetro); mp += num(h.mp) + num(h.mpRetro); if (LV_HPMP_LEVELS.includes(h.level)) { hp += Math.round(hp * 0.1); mp += Math.round(mp * 0.1); } blessAt(h.level).forEach(b => { hp += num(b.hp); mp += num(b.mp); }); });
     const formHp = c.atmaForm ? num(c.lin?.atmaHp) : 0, formMp = c.atmaForm ? num(c.lin?.atmaMp) : 0;
     if (hist.every(h => h.hp !== undefined)) {
       const dh = num(c.hp.max) - formHp - hp, dm = num(c.mp.max) - formMp - mp;
@@ -363,7 +453,7 @@ function validateChar(c) {
   if (!A.growth[num(c.growth)]) add('warn', 'Arquétipo', 'Opção de crescimento de HP/MP inválida para este arquétipo.', fx('growth', 'Usar o 1º crescimento de HP/MP do arquétipo', () => { c.growth = 0; }));
   const { lim: LIM, src: limSrc } = archLimits(A);
   if (LIM) {
-    const bad = c.skills.filter(s => s.tier && LIM[s.category] && !s.vant && !s.dormant).map(s => ({ s, need: LIM[s.category][num(s.tier) - 1] })).filter(x => x.need === null || x.need === undefined ? true : c.level < x.need);
+    const bad = c.skills.filter(s => s.tier && LIM[s.category] && !s.vant && !s.dormant).map(s => ({ s, need: LIM[s.category][skillLimTier(c, s) - 1] })).filter(x => x.need === null || x.need === undefined ? true : c.level < x.need);
     const src = limSrc === 'mestre' ? ' (tabela do mestre)' : '';
     if (bad.length) add('bad', 'Habilidades', `Limitação do ${A.name}${src}: ${bad.map(x => `${x.s.name} (${x.s.category} T${x.s.tier}${x.need ? ', só no Nv ' + x.need : ', proibida'})`).join(' · ')}.`,
       fx('skill-tier', `Guardar no depósito: ${bad.map(x => x.s.name).join(', ')}`, () => { bad.forEach(x => { x.s.reserve = true; }); }));

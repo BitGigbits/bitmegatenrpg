@@ -20,7 +20,7 @@ function cmbStats(x) {
   const d = isChar ? derived(o) : null;
   // demônio com ficha do compêndio: base + modificador; inimigo rápido: o valor digitado
   const dc = !isChar && (o.defBase !== undefined || o.esqBase !== undefined) && x.def === undefined ? demonCoef(o) : null;
-  const suku = 2 * num(x.buffs?.suku);
+  const suku = 2 * num(x.buffs?.suku) - (x.prone ? PRONE_PEN : 0); // Caído (no chão): −4 na ESQ e na DEF
   return {
     o, name: o.name, hp: o.hp, mp: o.mp, aff: o.aff || blankAff(), attrs: isChar ? d.attrs : (o.attrs || blankAttrs(10)),
     def: isChar ? d.def : (dc ? dc.def : num(x.def, 22)) + suku, esq: isChar ? d.esq : (dc ? dc.esq : num(x.esq, 25)) + suku,
@@ -45,7 +45,8 @@ SCREENS.combat = {
         <td style="min-width:150px">${hpBar(hp, mx)}<span class="tiny">${fmt(hp)}/${fmt(mx)} HP${down ? ' <span class="rd">CAÍDO</span>' : ''}</span><div class="bar mp"><b style="width:${barPct(num(s.mp.cur), num(s.mp.max))}%"></b></div><span class="tiny">${fmt(num(s.mp.cur))}/${fmt(num(s.mp.max))} MP</span></td>
         <td class="small">ESQ <b class="ye">${fmt(s.esq)}</b><br>DEF <b class="ye">${fmt(s.def)}</b>${x.kind !== 'char' ? `<div class="row" style="gap:2px"><input type="number" class="w40" data-bind="esq" value="${num(x.esq, 25)}" title="ESQ base"><input type="number" class="w40" data-bind="def" value="${num(x.def, 22)}" title="DEF base"></div>` : ''}</td>
         <td class="small">${x.effects.map((e, j) => { const f = effectDef(e.n); return `<span class="tag pk" title="${esc((f?.d || '') + (f?.note ? ' · ' + f.note : ''))}">${fxIcon(e.n)}${esc(e.n)} ${e.rounds == null ? '∞' : e.rounds + 'r'}${f?.noRoll ? '' : ` <span class="tiny" title="Dificuldade para sair agora">CD ${effectDiffNow(e.diff, e.age)}</span> <a href="#" data-act="cmb-fx-try" data-arg="${esc(x.id)}|${j}" title="Tentar se livrar (d50 + ${esc(f?.res || 'VIT')})">↻</a>`} <a href="#" data-act="cmb-fx-del" data-arg="${esc(x.id)}|${j}" aria-label="remover">×</a></span>`; }).join(' ')}
-          ${x.guard ? '<span class="tag gr">GUARD</span>' : ''} ${BUFFS.filter(b => num(x.buffs[b.k])).map(b => `<span class="tag ${x.buffs[b.k] > 0 ? 'gr' : 'rd'}">${b.n}${sign(x.buffs[b.k])}</span>`).join(' ')}</td>
+          ${x.guard ? '<span class="tag gr">GUARD</span>' : ''}${x.prone ? ' <span class="tag rd" title="No chão: −4 ESQ e DEF">CAÍDO (CHÃO)</span>' : ''}
+          ${x.noReact === st.round ? ' <span class="tag mut" title="Acertou quem anula, reflete ou absorve">SEM AÇÕES NA RODADA</span>' : ''} ${BUFFS.filter(b => num(x.buffs[b.k])).map(b => `<span class="tag ${x.buffs[b.k] > 0 ? 'gr' : 'rd'}">${b.n}${sign(x.buffs[b.k])}</span>`).join(' ')}</td>
         <td><div class="row" style="gap:3px"><button class="btn" data-act="cmb-act" data-arg="${esc(x.id)}">AÇÃO</button><button class="btn ghost" data-act="cmb-hp" data-arg="${esc(x.id)}">HP±</button>
           <button class="btn ghost ico" data-act="cmb-more" data-arg="${esc(x.id)}" aria-label="Mais opções">⋯</button></div></td></tr>`;
     }).join('');
@@ -77,7 +78,7 @@ ACT['cmb-add'] = () => {
   UI.cmbPick = v; UI.cmbSide = side; const pin = cmbPin(); const lv = num(document.getElementById('cmb-lv')?.value, 0); UI.cmbLv = lv || '';
   if (cmbAddLeveled(k, id, side, lv, pin)) return;
   if (k === 'compnpc') cmbAddSnap(normalizeDemon(deep(compFind(id))), side, id);
-  else if (k === 'demon') { const dc = demonCoef(findDemon(id)); cmbAdd({ kind: k, ref: id, side, esq: dc.esq, def: dc.def }); }
+  else if (k === 'demon') { const dc = demonCoef(findDemon(id)); cmbAdd({ kind: k, ref: id, side, esq: dc.esq, def: dc.def }); cmbFollow(cmbState()); }
   else cmbAdd({ kind: k, ref: id, side });
   refresh(); pin();
 };
@@ -112,9 +113,11 @@ ACT['cmb-quick'] = () => {
 };
 ACT['cmb-init'] = () => {
   const st = cmbState(); const parts = [];
-  st.list.forEach(x => { const s = cmbStats(x); const g = diceGroup(`Iniciativa · ${cmbName(x)}`); const r = die(20); x.init = roundMT(r + s.init); g.total = x.init; x.initTie = s.init; parts.push(`${esc(s.name)} ${r}${sign(s.init)}=${fmt(x.init)}`); });
-  st.list.sort((a, b) => b.init - a.init || b.initTie - a.initTie); st.turn = 0; st.round = 1;
-  logLine(`${L_ok('Iniciando')} combate. Iniciativa: ${parts.join(' · ')}`); saveState(); refresh();
+  st.list.forEach(x => { if (cmbOwnerId(x, st)) return; const s = cmbStats(x); const g = diceGroup(`Iniciativa · ${cmbName(x)}`); const r = die(20); x.init = roundMT(r + s.init); g.total = x.init; x.initTie = s.init; parts.push(`${esc(s.name)} ${r}${sign(s.init)}=${fmt(x.init)}`); });
+  st.list.sort((a, b) => num(b.init) - num(a.init) || num(b.initTie) - num(a.initTie)); st.turn = 0; st.round = 1; cmbFollow(st);
+  const kids = st.list.filter(x => cmbOwnerId(x, st)).map(x => cmbName(x));
+  logLine(`${L_ok('Iniciando')} combate. Iniciativa: ${parts.join(' · ')}${kids.length ? ` · ${esc(kids.join(', '))} agem logo depois do Devil Summoner` : ''}`);
+  saveState(); refresh();
 };
 ACT['cmb-next'] = () => {
   const st = cmbState(); if (!st.list.length) return; omTurnEnd(st); // Mais Um! que sobrou se perde; bastão devolve a vez (maisum.js)
@@ -162,6 +165,8 @@ ACT['cmb-more'] = el => {
   const x = cmbById(el.dataset.arg); const s = cmbStats(x);
   openModal(`<h2>${esc(s.name)}</h2><div data-scope="cmb:${esc(x.id)}">
     <div class="row"><label class="row"><input type="checkbox" data-bind="guard" ${x.guard ? 'checked' : ''}> Guard (−25% do próximo dano − mod VIT, mín. 1; evita o bônus de fraqueza)</label></div>
+    <div class="row"><label class="row"><input type="checkbox" data-bind="prone" ${x.prone ? 'checked' : ''}>
+      Caído no chão (−${PRONE_PEN} ESQ e −${PRONE_PEN} DEF; levantar custa metade do deslocamento). Não é o HP 0.</label></div>
     <h3 style="margin-top:8px">BUFFS / DEBUFFS</h3><div class="row">${BUFFS.map(b => `<label class="tiny">${b.n} <input type="number" class="w40" min="-2" max="2" data-bind="buffs.${b.k}" value="${num(x.buffs[b.k])}" title="${b.d}"></label>`).join('')}</div>
     <h3 style="margin-top:8px">ADICIONAR EFEITO</h3><div class="row"><select id="cx-fx">${dbEffects().map(e => opt(e.n, '', `${e.n} (${e.g})`)).join('')}</select>
       <label>lançador <select id="cx-from"><option value="">— digitar —</option>${cmbState().list.filter(t => t.id !== x.id).map(t => opt(t.id, '', cmbStats(t).name)).join('')}</select></label>
@@ -197,8 +202,10 @@ ACT['cmb-hp-ok'] = el => {
 function healTarget(x, v) {
   btFxHit(x.id, 'heal');
   const s = cmbStats(x); const before = num(s.hp.cur);
-  s.hp.cur = Math.min(num(s.hp.max), Math.max(0, before) + v); // simulador: sem estabilização nem testes de morte
-  logLine(`${L_nm(cmbName(x))} ${L_ok('recupera')} ${L_n(fmt(s.hp.cur - before))} HP (${fmt(s.hp.cur)}/${fmt(s.hp.max)}).`);
+  // HP negativo: a cura leva no máximo a 0 e estabiliza (livro: Morte; rules/combat.js)
+  const h = healFromDown(before, v, s.hp.max); s.hp.cur = h.hp; if (h.stable && s.o.death) s.o.death.stable = true;
+  logLine(`${L_nm(cmbName(x))} ${L_ok('recupera')} ${L_n(fmt(s.hp.cur - before))} HP (${fmt(s.hp.cur)}/${fmt(s.hp.max)}).`
+    + (h.stable ? ' Estava com HP negativo: a cura para no 0 e ele fica estabilizado.' : ''));
 }
 // redução fixa do alvo: RD (armadura, Resiliência, bônus; RD do demônio) + Aura de Batalha (rules/combat.js)
 function cmbFlat(x) {
@@ -219,8 +226,8 @@ function applyDamage(attacker, x, raw, element, opts = {}) {
   const weak = rel === 'Fraq' && !guarded;
   if (rel === 'Fraq') { if (guarded) notes.push('Guard: sem bônus de fraqueza'); else { oneMore = true; notes.push('FRAQUEZA +50%'); } }
   else if (rel === 'Res') notes.push('resiste ×0,5');
-  else if (rel === 'Nul') { logLine(`${L_nm(cmbName(x))} ${L_c('anula')} ${esc(element)}. As outras ações do atacante são canceladas.`); return { final: 0, blocked: true }; }
-  else if (rel === 'Abs') { healTarget(x, roundMT(raw)); logLine(`${L_nm(cmbName(x))} ${L_c('absorve')} ${esc(element)}. As ações do atacante são canceladas.`); return { final: 0, blocked: true }; }
+  else if (rel === 'Nul') { logLine(`${L_nm(cmbName(x))} ${L_c('anula')} ${esc(element)}.`); return { final: 0, blocked: true }; }
+  else if (rel === 'Abs') { healTarget(x, roundMT(raw)); logLine(`${L_nm(cmbName(x))} ${L_c('absorve')} ${esc(element)}.`); return { final: 0, blocked: true }; }
   else if (rel === 'Ref') {
     logLine(`${L_nm(cmbName(x))} ${L_c('reflete')} ${esc(element)} como Almighty!`);
     if (attacker) applyDamage(null, attacker, raw, 'Almighty'); return { final: 0, blocked: true };
@@ -323,6 +330,7 @@ ACT['cmb-act-ok'] = () => {
   const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult, defer: true }); // os bônus somam no alvo com a fraqueza
   const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit, pct: dmg.pct });
   omGrant(st, x, t, sk, mp, omWhy(x, res, crit)); // Mais Um!: crítico, fraqueza ou derrubada (maisum.js)
+  if (res.blocked) cmbCancelRest(st, x); // anulou, refletiu ou absorveu
   saveState(); refresh();
 };
 
@@ -335,7 +343,8 @@ function cmbEffShield(t, efName) {
 function cmbInstakill(x, t, sk) {
   const s = cmbStats(x), ts = cmbStats(t); const el = canonAff(sk.element) || sk.element; const chance = instakillChance(sk);
   const rel = ts.aff[el]?.rel || '';
-  if (['Nul', 'Ref', 'Abs'].includes(rel)) { btFxHit(t.id, 'block'); logLine(`${L_nm(cmbName(t))} ${L_c('anula')} ${esc(sk.name)}.`); return; }
+  if (['Nul', 'Ref', 'Abs'].includes(rel)) { btFxHit(t.id, 'block'); logLine(`${L_nm(cmbName(t))} ${L_c('anula')} ${esc(sk.name)}.`);
+    cmbCancelRest(cmbState(), x); return; }
   const mod = instakillMod({ sor: s.attrs.SOR, aff: num(s.aff[el]?.v), tsor: ts.attrs.SOR, taff: num(ts.aff[el]?.v), guard: !!t.guard });
   const need = instakillNeed(chance); const g = diceGroup(`${sk.name} · morte instantânea`); const r = die(100); const ok = r + mod >= need;
   g.total = r + mod; g.note = `precisa ${need} · ${ok ? 'MORTE' : 'RESISTIU'}`;
@@ -344,4 +353,24 @@ function cmbInstakill(x, t, sk) {
   if (!ok) { btFxHit(t.id, 'miss'); logLine(`${L_nm(cmbName(t))} ${L_ok('resistiu')}.`); return; }
   btFxHit(t.id, 'fx'); const hs = ts.hp; const before = num(hs.cur); hs.cur = Math.min(before, 0);
   if (before > 0) { btFxTag(t.id, 'death'); logLine(`${L_nm(cmbName(t))} ${L_no('vai a 0 de HP')} (semimorte).`); }
+}
+
+// ── Devil Summoner (livro: Linhagens): os demônios invocados não rolam iniciativa e agem logo depois do turno dele ──
+// id da entrada do summoner na luta, se x for um demônio dele (rules/combat.js: followOwners)
+function cmbOwnerId(x, st = cmbState()) {
+  if (x.kind !== 'demon') return null;
+  const c = S.chars.find(o => (o.demons || []).some(d => d.id === x.ref)); if (!c || !linIs(c, LIN_DEVIL)) return null;
+  return st.list.find(y => y.kind === 'char' && y.ref === c.id)?.id || null;
+}
+// reordena mantendo a vez de quem está agindo; o demônio mostra a iniciativa do dono
+function cmbFollow(st) {
+  const cur = st.list[st.turn]; st.list = followOwners(st.list, x => cmbOwnerId(x, st));
+  st.list.forEach(x => { const o = cmbOwnerId(x, st); if (o) x.init = cmbById(o)?.init ?? x.init; });
+  st.turn = Math.max(0, st.list.indexOf(cur)); saveState();
+}
+// Nulificar, refletir ou absorver (livro: Afinidades Elementais): o atacante perde as ações e reações que ainda tinha
+// nesta rodada, inclusive a ação extra do Mais Um! e o bastão
+function cmbCancelRest(st, x) {
+  st.oneMore = null; x.noReact = st.round;
+  logLine(`<span class="mut">${esc(cmbName(x))} perde as ações e reações que ainda tinha nesta rodada.</span>`);
 }

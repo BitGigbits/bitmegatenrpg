@@ -71,3 +71,23 @@ const tdcAction = base => (rNum(base) >= 4 ? 'Bônus' : rNum(base) < -3 ? 'Duas 
 // ── rolagem extra / vantagem: no máximo 2 rolagens extras; −1 = desvantagem (role 2, fica o menor) ──
 const EXTRA_MAX = 2;
 const extraClamp = v => rClamp(Math.round(rNum(v)), -1, EXTRA_MAX);
+
+// ── Caído (no chão; não é o HP 0): −4 na ESQ e na DEF (escala do d50); levantar custa metade do deslocamento ──
+const PRONE_PEN = 4;
+
+// ── Devil Summoner: os demônios invocados não rolam iniciativa; agem logo depois do turno do summoner ──
+// list já em ordem de iniciativa; ownerOf(x) = id do summoner de x (ou null). Quem não tem dono na lista fica onde está.
+function followOwners(list, ownerOf) {
+  const ids = new Set((list || []).map(x => x.id));
+  const kids = (list || []).filter(x => { const o = ownerOf(x); return !!o && o !== x.id && ids.has(o); });
+  const out = [];
+  (list || []).filter(x => !kids.includes(x)).forEach(x => { out.push(x); kids.filter(k => ownerOf(k) === x.id).forEach(k => out.push(k)); });
+  return out;
+}
+
+// ── Cura em quem está com HP negativo (livro: Morte): leva o HP até no máximo 0 e estabiliza; a próxima cura é normal ──
+function healFromDown(before, amount, max) {
+  const b = rNum(before), v = Math.max(0, rNum(amount));
+  if (b < 0) return { hp: Math.min(0, b + v), stable: true };
+  return { hp: Math.min(rNum(max), b + v), stable: false };
+}

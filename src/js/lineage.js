@@ -14,8 +14,10 @@ const ATMA_PREY = [['Demi-Fiend', 20], ['Atma Avatar', 20], ['Demon Gazer', 10],
 // nível exigido pela limitação do arquétipo (0 = livre, Infinity = proibida)
 function skillTierNeed(c, s) {
   const { lim } = archLimits(archetypeOf(c)); if (!lim || !s.tier || !lim[s.category]) return 0;
-  const n = lim[s.category][num(s.tier) - 1]; return n === null || n === undefined ? Infinity : n;
+  const n = lim[s.category][skillLimTier(c, s) - 1]; return n === null || n === undefined ? Infinity : n;
 }
+// tier que conta para a limitação do arquétipo: o Star Summoner ignora os tiers que a melhoria somou (até o tier 7)
+const skillLimTier = (c, s) => (linIs(c, LIN_STAR) && num(s.up) ? num(s.baseTier ?? s.tier) : num(s.tier));
 const skillCanLearn = (c, s) => c.level >= skillTierNeed(c, s);
 function slotIsFull(c, s) { const k = s.slot || slotOfSkill(s); return c.skills.filter(x => (x.slot || slotOfSkill(x)) === k && inSlot(x)).length >= derived(c).slots[k]; }
 function skillFromName(name) { const b = findSkill(name); return b ? { ...deep(b), slot: slotOfSkill(b) } : { name, category: '', element: '', desc: '', missing: true, slot: 'A' }; }
@@ -367,7 +369,7 @@ ACT['el-menu'] = () => {
     <div class="row" style="margin-top:6px">${b('atma', 2, 'NUM ATMA', 'HP máx. +25% por 5 min; 1 vez ao dia por Atma')}${b('star', 1, 'NUM STAR', 'Empresta uma skill do depósito (máx. 2 guardadas)')}${cd ? '<button class="btn ghost" data-act="el-cd-clear">FIM DA RECARGA</button>' : ''}</div>
     <h3 style="margin-top:10px">RECUPERAR ÉL</h3>
     <div class="row"><label class="tiny">Nível <input type="number" id="el-lv" class="w40" min="1" value="${c.level}"></label><button class="btn ghost" data-act="el-absorb" data-arg="guard" title="Essência de um Guardião: metade do nível">GUARDIÃO (½ nível)</button><button class="btn ghost" data-act="el-absorb" data-arg="ely" title="Essência de um Elysium morto: o nível inteiro">ELYSIUM MORTO (nível)</button></div>
-    ${others.length ? `<h3 style="margin-top:10px">DAR ÉL (até 5, ação básica, ao toque)</h3><div class="row"><select id="el-to">${others.map(x => opt(x.id, '', x.name)).join('')}</select><input type="number" id="el-n" class="w40" min="1" max="5" value="1"><button class="btn ghost" data-act="el-give">DAR</button></div>` : ''}
+    ${others.length ? `<h3 style="margin-top:10px">DAR ÉL (até 5, Ação Padrão, ao toque)</h3><div class="row"><select id="el-to">${others.map(x => opt(x.id, '', x.name)).join('')}</select><input type="number" id="el-n" class="w40" min="1" max="5" value="1"><button class="btn ghost" data-act="el-give">DAR</button></div>` : ''}
     <h3 style="margin-top:10px">CONHECIMENTO DOS QUE SE FORAM · 2 Él</h3><div class="row"><select id="el-dead" class="grow1">${demonOptions(c)}</select><button class="btn ghost" data-act="el-learn" ${c.res.EL < 2 ? 'disabled' : ''}>TOCAR (d${'N'})</button></div>
     <p class="tiny dim">Morto há menos de 24 horas. Rola um dado com o número de habilidades dele. Tier acima do permitido: devolve os 2 Él. Slots cheios e não quer trocar: devolve 1. Habilidades exclusivas de demônios só no nível 15.</p>`);
 };

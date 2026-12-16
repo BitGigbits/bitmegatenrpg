@@ -57,7 +57,7 @@ SCREENS.combat = {
       <div class="tscroll"><table class="t cmbt"><thead><tr><th></th><th>INIC.</th><th>NOME</th><th>VIDA</th><th>COEF.</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mut">Ninguém em combate.</td></tr>'}</tbody></table></div></div>
     <div class="grid g2"><div class="win rivet"><h2>ADICIONAR</h2>
         <div class="row"><input id="cmb-q" class="full" placeholder="Pesquisar nome ou raça" value="${esc(UI.cmbQ || '')}" data-act-input="cmb-q" aria-label="Pesquisar"><select id="cmb-pick" class="full">${opts.join('')}</select><label class="row" title="Demônio do compêndio ou NPC: entra neste nível (level up automático)">Nv <input id="cmb-lv" type="number" min="1" max="99" style="width:4.5em" value="${esc(UI.cmbLv || '')}" placeholder="—"></label></div>
-        <div class="row" style="margin-top:6px"><label class="row"><input type="radio" name="cside" value="ally" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? '' : 'checked'}> aliado</label><label class="row"><input type="radio" name="cside" value="foe" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? 'checked' : ''}> inimigo</label><button class="btn grn" data-act="cmb-add" ${opts.length ? '' : 'disabled'}>+ ADICIONAR</button><button class="btn" data-act="cmb-party" ${c ? '' : 'disabled'} title="O personagem ativo e todos os demônios dele, como aliados">+ PARTY COMPLETA</button></div>
+        <div class="row" style="margin-top:6px"><label class="row"><input type="radio" name="cside" value="ally" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? '' : 'checked'}> aliado</label><label class="row"><input type="radio" name="cside" value="foe" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? 'checked' : ''}> inimigo</label><button class="btn grn" data-act="cmb-add" ${opts.length ? '' : 'disabled'}>+ ADICIONAR</button><button class="btn" data-act="cmb-party" ${c ? '' : 'disabled'} title="O personagem ativo e os demônios invocados dele (até o limite da linhagem), como aliados">+ PARTY COMPLETA</button></div>
         <hr class="sep"><h3>INIMIGO RÁPIDO</h3>
         <div class="row"><input type="text" id="q-name" placeholder="Nome" value="Demônio"><label>Nv <input type="number" id="q-lv" value="1" min="1"></label><label>HP <input type="number" id="q-hp" value="20"></label>
           <label>ESQ <input type="number" id="q-esq" value="25"></label><label>DEF <input type="number" id="q-def" value="22"></label><label>×<input type="number" id="q-n" value="1" min="1" max="12" class="w40"></label>
@@ -85,13 +85,22 @@ function cmbPin() {
 }
 ACT['cmb-side'] = el => { UI.cmbSide = el.value; };
 // o personagem ativo e todos os demônios dele, como aliados (quem já está no combate não entra de novo)
+// demônios que vão para a luta com o personagem: só os invocados, até o limite de invocados da linhagem
+function partyDemons(c) {
+  const on = c.demons.filter(d => d.summoned); const lim = demonLimits(c)?.summoned ?? on.length;
+  return { list: on.slice(0, lim), cut: Math.max(0, on.length - lim), idle: c.demons.length - on.length };
+}
 ACT['cmb-party'] = () => {
   const c = activeChar(); if (!c) return; const st = cmbState(); const pin = cmbPin(); let n = 0;
   const has = ref => st.list.some(x => x.ref === ref);
   if (!has(c.id)) { cmbAdd({ kind: 'char', ref: c.id, side: 'ally' }); n++; }
-  c.demons.filter(d => !has(d.id)).forEach(d => {
+  // party = o personagem + os demônios INVOCADOS (no máximo o limite da linhagem); os do estoque ficam de fora
+  const { list, cut, idle } = partyDemons(c);
+  list.filter(d => !has(d.id)).forEach(d => {
     const dc = demonCoef(d); cmbAdd({ kind: 'demon', ref: d.id, side: 'ally', esq: dc.esq, def: dc.def }); n++; });
-  toast(n ? `${n} aliado(s) entraram no combate.` : 'A party já está toda no combate.', n ? 'ok' : 'info'); refresh(); pin();
+  const why = [cut ? `${cut} invocado(s) acima do limite da linhagem ficaram de fora` : '', idle && !list.length ? 'nenhum demônio invocado (invoque na aba DEMÔNIOS)' : '']
+    .filter(Boolean).join(' · ');
+  toast(`${n ? `${n} aliado(s) entraram no combate.` : 'A party já está toda no combate.'}${why ? ' ' + why + '.' : ''}`, n ? 'ok' : 'info'); refresh(); pin();
 };
 ACT['cmb-quick'] = () => {
   const g = id => document.getElementById(id).value; const n = clamp(num(g('q-n'), 1), 1, 12);

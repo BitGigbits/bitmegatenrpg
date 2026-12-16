@@ -28,7 +28,7 @@ function fuseChartMitama() {
 function fuseChartTriple() {
   const rows = TRIPLE_LD.slice().reverse().map(ld => `<tr><th>${ld}</th>${TRIPLE_LC.slice().reverse().map(lc => {
     const r = fuseTripleOf(ld, lc); return `<td class="${r ? '' : 'no'}">${r ? esc(r) : '—'}</td>`; }).join('')}</tr>`).join('');
-  return `<table class="fchart"><thead><tr><th></th><th>Law</th><th>Neutro</th><th>Chaos</th></tr></thead><tbody>${rows}</tbody></table>`;
+  return `<table class="fchart"><thead><tr><th></th><th>Law</th><th>Neutral</th><th>Chaos</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function fuseChartRef() {
   const subs = FUSE_SUBS; const ab = fuseAbbrevs(subs);
@@ -42,6 +42,6 @@ function fuseChartRef() {
     <div class="tscroll"><table class="fchart tri"><thead><tr><th></th>${head}<th class="gap"></th>${elHead}</tr></thead><tbody>${rows}</tbody></table></div>
     <div class="grid g2" style="margin-top:8px"><div><h3>ELEMENTAL + ELEMENTAL = MITAMA</h3>${fuseChartMitama()}</div>
       <div><h3>FUSÃO TRIPLA (TENDÊNCIA SOMADA)</h3>${fuseChartTriple()}
-        <p class="tiny dim">Light/Law +1, Dark/Chaos −1 de cada um; 2 ou mais vira o lado, senão Neutro. Quatro ou cinco só por receita.</p></div></div>
+        <p class="tiny dim">Light/Law +1, Dark/Chaos −1 de cada um; 2 ou mais vira o lado, senão Neutral. Quatro ou cinco só por receita.</p></div></div>
     <p class="tiny dim">${legend}</p></details>`;
 }

@@ -28,13 +28,20 @@ const ELEMENTALS = [
 const MITAMA_PAIRS = { 'Trovão|Vento': 'Nigi', 'Gelo|Trovão': 'Ara', 'Fogo|Trovão': 'Kusi', 'Gelo|Vento': 'Kusi', 'Fogo|Vento': 'Ara', 'Fogo|Gelo': 'Saki' };
 const mitamaOf = (ka, kb) => (ka === kb ? '' : MITAMA_PAIRS[[ka, kb].sort().join('|')] || '');
 // fusão tripla: tendência somada dos três (+1 Light/Law, −1 Dark/Chaos; ±2 ou mais vira o lado) → sub-raça
-const TRIPLE_LD = ['Dark', 'Neutro', 'Light'], TRIPLE_LC = ['Chaos', 'Neutro', 'Law'];
+// alinhamento sempre em inglês (Law, Chaos, Light, Dark e Neutral); aceita as formas antigas em português ("Neutro", "Caos"…)
+const ALIGN_ALIAS = { neutral: 'Neutral', neutro: 'Neutral', neutra: 'Neutral', neutros: 'Neutral', neutras: 'Neutral', neutralidade: 'Neutral',
+  law: 'Law', lei: 'Law', ordem: 'Law', chaos: 'Chaos', caos: 'Chaos', caotico: 'Chaos', light: 'Light', luz: 'Light',
+  dark: 'Dark', trevas: 'Dark', escuridao: 'Dark', sombra: 'Dark' };
+const alignCanon = v => {
+  const t = String(v || '').trim(); return ALIGN_ALIAS[t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()] || t || 'Neutral';
+};
+const TRIPLE_LD = ['Dark', 'Neutral', 'Light'], TRIPLE_LC = ['Chaos', 'Neutral', 'Law'];
 const FUSE_TRIPLE_DEFAULT = {
-  'Light|Law': 'Amatsu', 'Light|Neutro': 'Megami', 'Light|Chaos': 'Avatar', 'Neutro|Law': 'Kishin', 'Neutro|Neutro': 'Deity',
-  'Neutro|Chaos': 'Fury', 'Dark|Law': 'Vile', 'Dark|Neutro': 'Fiend', 'Dark|Chaos': 'Tyrant'
+  'Light|Law': 'Amatsu', 'Light|Neutral': 'Megami', 'Light|Chaos': 'Avatar', 'Neutral|Law': 'Kishin', 'Neutral|Neutral': 'Deity',
+  'Neutral|Chaos': 'Fury', 'Dark|Law': 'Vile', 'Dark|Neutral': 'Fiend', 'Dark|Chaos': 'Tyrant'
 };
 const ALIGN_V = { Light: 1, Law: 1, Dark: -1, Chaos: -1 };
-const alignSide = (list, k) => { const s = list.reduce((a, x) => a + (ALIGN_V[x.d[k]] || 0), 0); return s >= 2 ? 2 : s <= -2 ? 0 : 1; };
+const alignSide = (list, k) => { const s = list.reduce((a, x) => a + (ALIGN_V[alignCanon(x.d[k])] || 0), 0); return s >= 2 ? 2 : s <= -2 ? 0 : 1; };
 const tripleAlign = list => [TRIPLE_LD[alignSide(list, 'alignLD')], TRIPLE_LC[alignSide(list, 'alignLC')]];
 const FUSE_ACC = ['', 'outra sub-raça', 'outra sub-raça', 'outra sub-raça', 'mutação', 'mutação', 'sem herança', 'demônio aleatório', 'demônio aleatório'];
 const fuseKey = (a, b) => [a, b].sort().join('|');

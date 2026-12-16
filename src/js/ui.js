@@ -37,7 +37,7 @@ const lazyImgs = h => String(h).replace(/<img (?![^>]*\bloading=)/g, '<img loadi
 function renderScreen() {
   const el = document.getElementById('screen'); const sc = SCREENS[UI.screen] || SCREENS.home;
   const same = UI.lastScreen === UI.screen; UI.lastScreen = UI.screen; const kept = same ? saveInnerScroll(el) : [];
-  try { el.innerHTML = lazyImgs(sc.render()); sc.after?.(); restoreInnerScroll(el, kept); }
+  try { el.innerHTML = lazyImgs(sc.render()); sc.after?.(); diceDock(); restoreInnerScroll(el, kept); }
   catch (e) { console.error(e); el.innerHTML = `<div class="win"><h2 class="rd">ERRO NO PROGRAMA</h2><p>${esc(e.message)}</p><p class="dim">Seus dados continuam salvos. Tente outra tela ou recarregue a página.</p></div>`; }
 }
 // redesenha só a tela atual mantendo a rolagem
@@ -184,8 +184,40 @@ function renderLog() {
   document.getElementById('logtoggle').textContent = UI.logOpen ? 'RECOLHER' : 'ABRIR';
   document.getElementById('logwin').classList.toggle('closed', !UI.logOpen);
   if (!UI.logOpen) return;
-  el.innerHTML = S.log.slice(-120).map(l => `<div class="l"><span class="t">${new Date(l.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${l.h}</div>`).join('') || '<div class="l mut">Nenhum registro ainda.</div>';
+  const memo = new Map();
+  el.innerHTML = S.log.slice(-120).map(l => `<div class="l"><span class="t">${new Date(l.t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span>${logAvatar(l.h, memo)}${l.h}</div>`).join('') || '<div class="l mut">Nenhum registro ainda.</div>';
   el.scrollTop = el.scrollHeight;
+}
+// ── quem age em cada linha do registro: o primeiro nome marcado (L_nm) ganha o token ao lado (sem token: o retrato; sem imagem: a inicial) ──
+const LOG_NM_RE = /<span class="nm">([^<]+)<\/span>/;
+const logUnesc = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+const logBase = n => String(n).replace(/\s+(\d+|[A-Z])$/, ''); // "Pixie 2", "Demônio A" → nome da ficha
+// imagem de um nome: quem está no combate, depois fichas, demônios das fichas e o compêndio
+function logActorImg(n) {
+  const b = logBase(n); const hit = d => d.name === n || d.name === b; const list = S.combat?.list || [];
+  const x = list.find(y => { try { return cmbName(y) === n; } catch (e) { return false; } }); if (x) return btTok(x);
+  const c = S.chars.find(hit); if (c) return charTok(c);
+  for (const o of S.chars) { const d = (o.demons || []).find(hit); if (d) return d.token || demonImg(d); }
+  const d = compVisible().find(hit); return d ? d.token || demonImg(d) : '';
+}
+// data: URL grande vira blob: uma vez (a mesma imagem repetida em 120 linhas não pesa)
+const LOG_BLOBS = new Map();
+function logSrc(src) {
+  if (!src || !src.startsWith('data:')) return src || '';
+  if (LOG_BLOBS.has(src)) return LOG_BLOBS.get(src);
+  let url = src;
+  try {
+    const [h, b] = src.split(','); const bin = atob(b); const u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    url = URL.createObjectURL(new Blob([u8], { type: (h.match(/data:([^;,]+)/) || [])[1] || 'image/png' })); } catch (e) { url = src; }
+  LOG_BLOBS.set(src, url); return url;
+}
+function logAvatar(h, memo = new Map()) {
+  const m = String(h).match(LOG_NM_RE); if (!m) return '<span class="lav none"></span>';
+  const n = logUnesc(m[1]); if (!memo.has(n)) memo.set(n, logSrc(logActorImg(n)));
+  const src = memo.get(n);
+  if (src) return `<span class="lav" title="${esc(n)}"><img src="${src}" alt=""></span>`;
+  return `<span class="lav ltr" title="${esc(n)}">${esc(n.charAt(0).toUpperCase())}</span>`;
 }
 // atalhos para escrever no registro com as cores do COMP
 const L_ok = s => `<b class="ok">${esc(s)}</b>`, L_no = s => `<b class="no">${esc(s)}</b>`, L_nm = s => `<span class="nm">${esc(s)}</span>`;
@@ -368,7 +400,7 @@ function wireEvents() {
   document.addEventListener('pointerdown', ev => {
     PTR.down = true;
     // tocar fora da bandeja de dados fecha a bandeja (o toque segue normalmente para o botão)
-    const tray = document.getElementById('dicetray');
+    const tray = diceTray();
     if (tray && tray.classList.contains('show') && !tray.contains(ev.target)) hideDice();
   }, true);
   const up = () => { setTimeout(() => { PTR.down = false; flushRefresh(); }, 0); };

@@ -31,7 +31,12 @@ function elemOfSub(s) {
 }
 function elemShift(k, s) { const v = fuseDb().shift?.[k + '|' + s]; return v ? num(v) : (strHash(k + s) % 2 ? 1 : -1); }
 // fusão tripla: tendência somada (Light/Dark × Law/Chaos) → sub-raça; '' = não funde
-function fuseTripleOf(ld, lc) { const v = fuseDb().triple?.[ld + '|' + lc]; return v !== undefined ? v : FUSE_TRIPLE_DEFAULT[ld + '|' + lc]; }
+function fuseTripleOf(ld, lc) { const k = alignCanon(ld) + '|' + alignCanon(lc); const v = fuseDb().triple?.[k]; return v !== undefined ? v : FUSE_TRIPLE_DEFAULT[k]; }
+// tabela tripla gravada pelo mestre com as chaves antigas ("Neutro|Law") passa para Neutral
+function fuseAlignMigrate() {
+  const t = S.db?.fusion?.triple; if (!t || typeof t !== 'object') return;
+  Object.keys(t).forEach(k => { const n = k.split('|').map(alignCanon).join('|'); if (n !== k) { if (!(n in t)) t[n] = t[k]; delete t[k]; } });
+}
 // cópias de nível do mestre (copyOf) não entram em fusão
 const fuseComp = () => [...S.compendium.filter(d => !d.copyOf), ...compXFuse()];
 const compBySub = s => fuseBySub(fuseComp(), s);
@@ -391,8 +396,8 @@ function gmTriple() {
     <option value="">— não funde —</option>${FUSE_SUBS.map(s => opt(s, fuseTripleOf(ld, lc))).join('')}</select></td>`;
   const rows = TRIPLE_LD.slice().reverse().map(ld => `<tr><th>${ld}</th>${TRIPLE_LC.slice().reverse().map(lc => cell(ld, lc)).join('')}</tr>`).join('');
   return `<div class="win rivet"><h2>FUSÃO TRIPLA</h2><p class="small dim">Some a tendência dos três (Light/Law +1, Dark/Chaos −1; 2 ou mais
-    vira o lado, senão Neutro). O cruzamento dá a sub-raça; o resultado é o primeiro dela com nível ≥ média.</p>
-    <div class="tscroll"><table class="t"><thead><tr><th></th><th>Law</th><th>Neutro</th><th>Chaos</th></tr></thead><tbody>${rows}</tbody></table></div>
+    vira o lado, senão Neutral). O cruzamento dá a sub-raça; o resultado é o primeiro dela com nível ≥ média.</p>
+    <div class="tscroll"><table class="t"><thead><tr><th></th><th>Law</th><th>Neutral</th><th>Chaos</th></tr></thead><tbody>${rows}</tbody></table></div>
     <button class="btn ghost" data-act="gf-tri-reset">TRIPLA AO PADRÃO</button></div>`;
 }
 ACT['gf-tri'] = el => { if (!gfGuard()) return; fuseEditable().triple[el.dataset.arg] = el.value; saveState(); refresh(); };

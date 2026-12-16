@@ -67,7 +67,9 @@ function btPanel(x, cur, tgt) {
 // linhas novas do registro aparecem uma de cada vez (atraso crescente), para dar tempo de entender o que houve
 function btMessage(st, cur) {
   const tail = S.log.slice(-5); let k = 0; const seen = UI.btSeen ? tail.indexOf(UI.btSeen) : tail.length - 1;
-  const last = tail.map((l, i) => (i > seen ? `<div class="nw" style="--d:${(k++) * 0.45}s">${l.h}</div>` : `<div>${l.h}</div>`)).join('');
+  const memo = new Map();
+  const last = tail.map((l, i) => (i > seen ? `<div class="nw" style="--d:${(k++) * 0.45}s">${logAvatar(l.h, memo)}${l.h}</div>`
+    : `<div>${logAvatar(l.h, memo)}${l.h}</div>`)).join('');
   UI.btSeen = tail[tail.length - 1]; const say = typeof AUTO !== 'undefined' && AUTO.say ? `<div class="bt-say">${esc(AUTO.say)}</div>` : '';
   const who = cur ? `<div class="bt-turn">▶ Vez de <b>${esc(cmbName(cur))}</b>${cur.side === 'foe' ? ' (inimigo: o mestre age)' : ''}</div>` : '';
   return `<div class="bt-msg" aria-live="polite">${who}${say}${last || '<div class="mut">Nenhum inimigo à vista. Adicione no painel abaixo.</div>'}</div>`;
@@ -80,6 +82,7 @@ function battleView(st) {
   const [a, b] = moonLabel(moonPhase()); const allies = btAllies(st);
   const pans = Array.from({ length: Math.max(6, Math.ceil(allies.length / 3) * 3) }, (_, i) => btPanel(allies[i], cur, tgt)).join('');
   const cmd = [['bt-fight', 'FIGHT', 'Atacar ou usar habilidade'], ['bt-talk', 'TALK', 'Negociar com um demônio'],
+    ['bt-lin', 'PODER', 'Linhagem (Atma, Él, Gazer) e invocar/retornar demônios do COMP'],
     ['bt-auto', 'AUTO', 'Todos agem sozinhos, um passo de cada vez, até você parar']];
   const auto = typeof AUTO !== 'undefined' && AUTO.on;
   return `<div class="bt">${auto ? autoBarHTML() : ''}
@@ -92,8 +95,9 @@ function battleView(st) {
           ${bgOptions(env)}</select></label>
       ${G.map((g, i) => btFoe(g, i, G.length, tgt)).join('')}
       <div class="bt-cmd">${cmd.map(([k, n, t]) => `<button class="bt-c" data-act="${k}" title="${t}"
-        ${cur && (!auto || k === 'bt-auto') ? '' : 'disabled'}>${auto && k === 'bt-auto' ? 'PARAR' : n}</button>`).join('')}</div></div>
-    ${btMessage(st, cur)}${omBarHTML(st)}
+        ${cur && (!auto || k === 'bt-auto') && (k !== 'bt-lin' || clCan(cur)) ? '' : 'disabled'}
+        >${auto && k === 'bt-auto' ? 'PARAR' : n}</button>`).join('')}</div></div>
+    <div class="bt-dicedock" id="bt-dicedock"></div>${btMessage(st, cur)}${omBarHTML(st)}
     <div class="bt-party">${pans}</div>
     ${tgt ? `<p class="tiny dim bt-tgt">Alvo: <b class="ye">${esc(cmbName(tgt))}
       </b> · toque num inimigo, numa pessoinha ou num painel para trocar.</p>` : ''}</div>`;

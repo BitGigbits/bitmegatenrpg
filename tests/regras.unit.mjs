@@ -125,11 +125,11 @@ check('Elemental + Elemental → a Mitama do par; dois iguais não fundem; sem a
 check('tripla: soma das tendências escolhe a sub-raça; resultado com nível ≥ média; Elemental/Bit não entram', (() => {
   const C3 = COMP.concat([D('Deus Baixo', 'Deity', 3), D('Deus Alto', 'Deity', 12), D('Tirano', 'Tyrant', 20)]);
   const x = (n, lv, ld, lc) => ({ src: 'party', d: D(n, 'Fairy', lv, { alignLD: ld, alignLC: lc }) });
-  const neu = R.fusePlanRule([x('A', 4, 'Neutro', 'Neutro'), x('B', 5, 'Light', 'Chaos'), x('C', 6, 'Dark', 'Law')], ctx({ compendium: C3 }));
-  const dk = R.fusePlanRule([x('A', 4, 'Dark', 'Chaos'), x('B', 5, 'Dark', 'Chaos'), x('C', 6, 'Neutro', 'Neutro')], ctx({ compendium: C3 }));
-  const gm = R.fusePlanRule([x('A', 4, 'Dark', 'Chaos'), x('B', 5, 'Dark', 'Chaos'), x('C', 6, 'Neutro', 'Neutro')], ctx({ compendium: C3, triple: () => 'Deity' }));
+  const neu = R.fusePlanRule([x('A', 4, 'Neutral', 'Neutral'), x('B', 5, 'Light', 'Chaos'), x('C', 6, 'Dark', 'Law')], ctx({ compendium: C3 }));
+  const dk = R.fusePlanRule([x('A', 4, 'Dark', 'Chaos'), x('B', 5, 'Dark', 'Chaos'), x('C', 6, 'Neutral', 'Neutral')], ctx({ compendium: C3 }));
+  const gm = R.fusePlanRule([x('A', 4, 'Dark', 'Chaos'), x('B', 5, 'Dark', 'Chaos'), x('C', 6, 'Neutral', 'Neutral')], ctx({ compendium: C3, triple: () => 'Deity' }));
   const el = R.fusePlanRule([ing('Elemental Ígneo'), x('B', 5, 'Light', 'Law'), x('C', 6, 'Light', 'Law')], ctx({ compendium: C3 }));
-  return neu.kind === 'triple' && same(neu.align, ['Neutro', 'Neutro']) && neu.result.name === 'Deus Alto' && dk.raceRes === 'Tyrant'
+  return neu.kind === 'triple' && same(neu.align, ['Neutral', 'Neutral']) && neu.result.name === 'Deus Alto' && dk.raceRes === 'Tyrant'
     && dk.result.name === 'Tirano' && gm.raceRes === 'Deity' && !el.ok && /tripla/.test(el.err);
 })());
 check('quatro ou cinco só por receita; seis nunca', (() => {
@@ -248,6 +248,28 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
   check('recarga inclusiva: 1 → próxima rodada; 2 → alternadas; 3 → duas sem uso; contador nunca negativo',
     R.cdNextRound(1, 1) === 2 && R.cdNextRound(1, 2) === 3 && R.cdNextRound(1, 3) === 4 && R.cdNextRound(4, 0) === 4
     && (() => { let cd = 3, r = 1; while (cd > 0) { r++; cd = R.cdTick(cd); } return r === 4; })() && R.cdTick(0) === 0 && R.cdTick(-1) === 0);
+}
+
+// ═══ invocar/desinvocar no meio da luta e alinhamentos em inglês ═══
+{
+  const L = ids => ids.map(([id, init, initTie = 0]) => ({ id, init, initTie }));
+  const ids = o => o.list.map(x => x.id).join('');
+  const a = R.initInsert(L([['A', 20], ['B', 15], ['C', 5]]), { id: 'N', init: 10 }, 1);
+  const b = R.initInsert(L([['A', 20], ['B', 15], ['C', 5]]), { id: 'N', init: 18 }, 1);
+  const c = R.initInsert(L([['A', 20], ['B', 15, 3]]), { id: 'N', init: 15, initTie: 1 }, 0);
+  check('invocar: entra pela iniciativa; antes da vez atual só age na próxima rodada e a vez continua com quem agia',
+    ids(a) === 'ABNC' && a.turn === 1 && a.now && ids(b) === 'ANBC' && b.turn === 2 && !b.now && ids(c) === 'ABN' && c.turn === 0
+    && same(R.initInsert([], { id: 'N', init: 3 }, 0).turn, 0));
+  const r1 = R.listRemove(L([['A', 9], ['B', 8], ['C', 7]]), 'A', 2), r2 = R.listRemove(L([['A', 9], ['B', 8], ['C', 7]]), 'C', 2);
+  const r3 = R.listRemove(L([['A', 9], ['B', 8]]), 'X', 1), r4 = R.listRemove(L([['A', 9]]), 'A', 0);
+  check('desinvocar: a vez não pula ninguém nem sai da lista',
+    ids(r1) === 'BC' && r1.turn === 1 && r1.at === 0 && ids(r2) === 'AB' && r2.turn === 1 && r3.gone === null && r3.turn === 1 && r4.turn === 0 && !r4.list.length);
+  check('limite de invocação: 2 por rodada, caído não entra, quem voltou ao COMP só na próxima rodada, já invocado ignora o limite',
+    R.summonBlock({ used: 1 }) === '' && /2 nesta rodada/.test(R.summonBlock({ used: 2 })) && /Caído/.test(R.summonBlock({ downHp: true }))
+    && /próxima/.test(R.summonBlock({ benchedRound: 3, round: 3 })) && R.summonBlock({ benchedRound: 2, round: 3 }) === ''
+    && R.summonBlock({ used: 2, already: true, full: true }) === '' && /Limite/.test(R.summonBlock({ full: true })));
+  check('alinhamento: tudo vira Law/Chaos/Light/Dark/Neutral',
+    ['Neutro', 'neutra', 'NEUTRAL', 'Lei', 'Caos', 'Luz', 'Trevas', 'Escuridão', ''].map(R.alignCanon).join() === 'Neutral,Neutral,Neutral,Law,Chaos,Light,Dark,Dark,Neutral');
 }
 
 process.exitCode = done() ? 1 : 0;

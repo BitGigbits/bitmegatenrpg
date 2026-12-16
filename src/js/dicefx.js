@@ -23,9 +23,19 @@ function dieSVG(s, v, cls = '') {
     <text x="50" y="${sh.y}" font-size="${fs}" dominant-baseline="central" text-anchor="middle" class="v">${esc(txt)}</text></svg><i>d${s}</i></span>`;
 }
 
-let _diceSpin = null;
+let _diceSpin = null, _diceEl = null;
+// a bandeja é sempre o mesmo elemento (guardado aqui): na luta ela mora numa faixa da própria tela e sai do documento a cada redesenho
+const diceTray = () => (_diceEl ||= document.getElementById('dicetray'));
+// na luta (sem janela aberta por cima) a bandeja vai para a faixa entre o cenário e os painéis: não cobre nomes, barras nem animações;
+// fora da luta, ou com uma janela aberta, volta a flutuar no rodapé da tela
+function diceDock() {
+  const t = diceTray(); if (!t) return;
+  const dock = !document.querySelector('.modal-back') && document.getElementById('bt-dicedock');
+  const home = dock || document.body; if (t.parentNode !== home) home.appendChild(t);
+  t.classList.toggle('docked', !!dock);
+}
 function hideDice() {
-  const t = document.getElementById('dicetray'); if (!t) return;
+  const t = diceTray(); if (!t) return;
   clearInterval(_diceSpin); t.classList.remove('show'); t.innerHTML = '';
 }
 // groups: [{ label, dice: [{s, v}], keep: [índices], total, note, crit, fail }]
@@ -33,7 +43,7 @@ function showDice(groups, opts = {}) {
   const mode = S.settings.dice || 'normal'; if (mode === 'off') return;
   const slow = opts.slow ?? (UI.screen === 'create' || mode === 'slow');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const t = document.getElementById('dicetray'); if (!t) return;
+  const t = diceTray(); if (!t) return;
   clearInterval(_diceSpin);
   const list = groups.filter(g => g.dice.length);
   const total = list.reduce((s, g) => s + g.dice.length, 0);
@@ -49,7 +59,9 @@ function showDice(groups, opts = {}) {
     const tot = g.total !== undefined && g.total !== null ? `<span class="dtot" style="--dl:${Math.max(0, k - 1) * stagger + spin}ms">= <b>${esc(fmt(g.total))}</b></span>` : '';
     return `<div class="drow">${g.label ? `<div class="dlab">${esc(g.label)}</div>` : ''}<div class="dset">${dice}${tot}</div>${g.note ? `<div class="dnote" style="--dl:${Math.max(0, k - 1) * stagger + spin}ms">${esc(g.note)}</div>` : ''}</div>`;
   }).join('');
-  t.className = `dicetray show ${slow ? 'slow' : ''} ${many ? 'many' : ''} ${reduce ? 'still' : ''}`;
+  t.className = `dicetray show ${slow ? 'slow' : ''} ${many ? 'many' : ''} ${reduce ? 'still' : ''}`; diceDock();
+  // na faixa da luta: se ela estiver fora da tela, rola só o necessário para aparecer
+  if (t.classList.contains('docked')) { const r = t.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) t.scrollIntoView({ block: 'nearest' }); }
   t.innerHTML = `<div class="dhead"><span>ROLAGEM</span><button class="btn ghost" data-act="dice-hide" aria-label="Fechar">${slow ? 'OK ▶' : '×'}</button></div><div class="dbody">${rows}</div>`;
   // números trocando enquanto os dados "rolam"
   const slots = [...t.querySelectorAll('.dslot')]; const t0 = performance.now();

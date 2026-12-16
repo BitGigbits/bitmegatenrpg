@@ -26,7 +26,7 @@ const foe = (name, extra = '') => `cmbAdd({ kind: 'npc', side: 'foe', name: '${n
 await ev(`(() => { S.combat = null; const c = activeChar(); cmbAdd({ kind: 'char', ref: c.id, side: 'ally' });
   ${foe('Pixie', ", race: 'Fada', sub: 'Fada', magn: { cur: 30, max: 30 }")}; ${foe('Bandido')}; UI.sub.sim = 'lutar'; go('sim'); return true; })()`);
 
-check('comandos: FIGHT, TALK e AUTO (sem ESCAPE)', await ev(`[...document.querySelectorAll('.bt-c')].map(b => b.textContent).join() === 'FIGHT,TALK,AUTO'`));
+check('comandos: FIGHT, TALK, PODER e AUTO (sem ESCAPE)', await ev(`[...document.querySelectorAll('.bt-c')].map(b => b.textContent.trim()).join() === 'FIGHT,TALK,PODER,AUTO'`));
 check('textos maiores: nome do aliado em cima das barras, imagem à esquerda', await ev(`(() => { const p = document.querySelector('.bt-pan:not(.empty)');
   const nm = p.querySelector('.bt-side > .bt-pnm'); const fs = parseFloat(getComputedStyle(nm).fontSize);
   return !!nm && fs >= 18 && p.firstElementChild.classList.contains('bt-pic') && nm.nextElementSibling.classList.contains('bt-bars'); })()`));

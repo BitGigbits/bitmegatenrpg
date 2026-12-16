@@ -37,7 +37,7 @@ function loadState() {
   if (S.combat && (typeof S.combat !== 'object' || !Array.isArray(S.combat.list))) S.combat = null;
   S.settings = Object.assign(fresh.settings, S.settings && typeof S.settings === 'object' ? S.settings : {});
   S.db = S.db && typeof S.db === 'object' ? S.db : {};
-  S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); });
+  S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); }); fuseAlignMigrate();
   S.compendium.forEach(d => compLevelSync(normalizeDemon(d))); compXNormalize();
   seedCompendium(); syncBuiltinData();
   if (typeof applyPack === 'function') applyPack(); // HTML de jogadores: dados do mestre embutidos
@@ -265,7 +265,7 @@ function blankAttrs(v = 0) { const o = {}; ATTR_KEYS.forEach(k => { o[k] = v; })
 function newChar() {
   return normalizeChar({
     id: uid(), name: 'Novo Personagem', player: '', level: 1, exp: 0, lineage: 'Devil Summoner', archetype: 'Polímata',
-    alignLC: 'Neutro', alignLD: 'Neutro', appearance: '', story: '', notes: '', portrait: '', token: '',
+    alignLC: 'Neutral', alignLD: 'Neutral', appearance: '', story: '', notes: '', portrait: '', token: '',
     attrs: blankAttrs(10), hp: { cur: 10, max: 10 }, mp: { cur: 10, max: 10 }, magn: { cur: 0, max: 0 }, macca: 0,
     created: Date.now()
   });
@@ -275,6 +275,7 @@ function normalizeChar(c) {
   c.aff = Object.assign(blankAff(), c.aff || {});
   AFFS.forEach(a => { if (typeof c.aff[a] !== 'object') c.aff[a] = { v: num(c.aff[a]), rel: '' }; });
   ATTR_KEYS.forEach(k => { c.attrs[k] = num(c.attrs[k]); });
+  c.alignLC = alignCanon(c.alignLC); c.alignLD = alignCanon(c.alignLD); // "Neutro" antigo → Neutral
   AFFS.forEach(a => { c.aff[a].v = num(c.aff[a].v); if (!RELATIONS.some(r => r.k === c.aff[a].rel)) c.aff[a].rel = ''; });
   ['hp', 'mp', 'magn'].forEach(k => { const o = c[k] && typeof c[k] === 'object' ? c[k] : {}; c[k] = { ...o, cur: num(o.cur), max: Math.max(0, num(o.max)) }; });
   c.macca = Math.max(0, num(c.macca)); // Macca nunca fica negativa

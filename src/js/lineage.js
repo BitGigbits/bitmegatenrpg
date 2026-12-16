@@ -310,11 +310,15 @@ ACT['gaze-absorb'] = () => {
   addKey(c, d ? keyFromDemon(d) : { id: uid(), name: g.name, lv: 1, traits: [], skills: [], dupes: 0 }); c.lin.gaze = null; saveState(); refresh();
 };
 ACT['gaze-cancel'] = () => { const c = activeChar(); c.lin.gaze = null; c.lin.gazeCd = 4; logLine(`${L_nm(c.name)}: o Gaze fechou sem absorver (4 rodadas de recarga).`); saveState(); refresh(); };
-ACT['bolt'] = () => {
-  const c = activeChar(); if (num(c.lin.boltCd)) { toast(`Gazer Bolt em recarga (${c.lin.boltCd}).`, 'bad'); return; }
+// elementos do Gazer Bolt: os que a ficha resiste + os da chave equipada (ficha e combate: cmblin.js)
+function boltEls(c) {
   const els = DMG_AFFS.filter(a => num(c.aff[a]?.v) > 0 || /Res|Nul|Abs|Ref/i.test(c.aff[a]?.rel || ''));
   const key = c.keys.find(k => k.id === c.lin.keyOn); const keyEls = key ? DMG_AFFS.filter(a => key.traits.some(t => new RegExp(`(Res|Nul|Abs|Ref)\\w*\\s+${a}`, 'i').test(t))) : [];
-  const all = [...new Set([...els, ...keyEls])]; if (!all.length) { toast('O Gazer Bolt usa um elemento que você resiste: nenhuma resistência na ficha.', 'bad'); return; }
+  return [...new Set([...els, ...keyEls])];
+}
+ACT['bolt'] = () => {
+  const c = activeChar(); if (num(c.lin.boltCd)) { toast(`Gazer Bolt em recarga (${c.lin.boltCd}).`, 'bad'); return; }
+  const all = boltEls(c); if (!all.length) { toast('O Gazer Bolt usa um elemento que você resiste: nenhuma resistência na ficha.', 'bad'); return; }
   const n = 4 + Math.floor(c.level / 4), base = 30 + 5 * c.level;
   openModal(`<h2>GAZER BOLT</h2><p class="small dim">Reta de 5 m. Acerto: d50 + ${num(derived(c).mod.TEC) >= num(derived(c).mod.INT) ? 'TEC' : 'INT'} (o maior). Dano ${n}d6. Custo ${base} MAGn + o dano causado. Ao acertar um demônio, descubra as skills ou as afinidades dele.</p>
     <div class="grid g2"><label class="f"><span>ELEMENTO (que você resiste)</span><select id="bolt-el">${all.map(a => opt(a, '')).join('')}</select></label>
@@ -422,10 +426,11 @@ function atmaExtra(c) {
   const v = Math.max(0, attrMod(c.attrs.VIT)), m = Math.max(0, attrMod(c.attrs.MAG));
   return { hp: 2 + v + (c.level - 1) * (1 + v), mp: 2 + m + (c.level - 1) * (1 + m) };
 }
-ACT['atma-toggle'] = () => {
-  const c = activeChar();
+ACT['atma-toggle'] = () => { if (atmaToggle(activeChar())) { saveState(); refresh(); } };
+// transforma ou volta (ficha e combate: cmblin.js); false = MAGn insuficiente
+function atmaToggle(c) {
   if (!c.atmaForm) {
-    const cost = 35 + 7 * c.level; if (c.magn.cur < cost) { toast(`MAGn insuficiente: transformar custa ${cost}.`, 'bad'); return; }
+    const cost = 35 + 7 * c.level; if (c.magn.cur < cost) { toast(`MAGn insuficiente: transformar custa ${cost}.`, 'bad'); return false; }
     const x = atmaExtra(c); c.magn.cur -= cost; c.res.SAN = Math.max(0, c.res.SAN - 5); c.atmaForm = true;
     c.lin.atmaHp = x.hp; c.lin.atmaMp = x.mp; c.hp.max += x.hp; c.hp.cur += x.hp; c.mp.max += x.mp; c.mp.cur += x.mp; c.lin.atmaRounds = Math.max(1, num(c.lin.atmaRounds));
     logLine(`${L_nm(c.name)} ${L_ok('transformou')} em Atma: −${cost} MAGn, −5 Sanidade; +${x.hp} HP e +${x.mp} MP da forma.`);
@@ -433,8 +438,8 @@ ACT['atma-toggle'] = () => {
     c.atmaForm = false; c.hp.max -= num(c.lin.atmaHp); c.mp.max -= num(c.lin.atmaMp); c.hp.cur = Math.min(c.hp.cur, c.hp.max); c.mp.cur = Math.min(c.mp.cur, c.mp.max); c.lin.atmaHp = 0; c.lin.atmaMp = 0;
     logLine(`${L_nm(c.name)} voltou à forma humana (o contador de rodadas só zera entre combates).`);
   }
-  atmaSanCheck(c); saveState(); refresh();
-};
+  atmaSanCheck(c); return true;
+}
 // custo de uma rodada transformado (ou 5 minutos fora de combate)
 function atmaTick(c) {
   if (!c.atmaForm) return; c.lin.atmaRounds = num(c.lin.atmaRounds) + 1;

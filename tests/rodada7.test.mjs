@@ -21,8 +21,8 @@ check('capítulo Arcanas no livro, logo depois de Aplicativos do COMP, com as ca
   const prev = L[i - 1]?.title; UI.bookCh = i; go('book'); const imgs = [...document.querySelectorAll('.bookbody figure.bimg.arc img')];
   return i > 0 && prev === 'Aplicativos do COMP:' && imgs.length === 23 && imgs.every(im => im.src.startsWith('data:image/webp'))
     && /O Louco/.test(document.querySelector('.bookbody').textContent) && /Éon/.test(document.querySelector('.bookbody').textContent); })()`));
-check('ficha do compêndio: miniatura ao lado da Arcana', await ev(`(() => { const d = S.compendium.find(x => x.arcana === 'Diabo'); UI.sub.demons = 'comp'; UI.compSel = d.id; go('demons');
-  const tag = document.querySelector('.dsheet .arctag img.arcmini'); return !!tag && tag.src === arcanaImg('Diabo'); })()`));
+check('ficha do compêndio: miniatura ao lado da Arcana (uma vez só)', await ev(`(() => { const d = S.compendium.find(x => x.arcana === 'Diabo'); UI.sub.demons = 'comp'; UI.compSel = d.id; go('demons');
+  const tag = document.querySelector('.dsheet .arcin img.arcmini'); return !!tag && tag.src === arcanaImg('Diabo') && document.querySelectorAll('.dsheet img.arcmini').length === 1; })()`));
 check('filtro por Arcana no compêndio', await ev(`(() => { UI.compArc = 'Diabo'; refresh(); const n = compFiltered().length; const all = compFiltered().every(d => d.arcana === 'Diabo');
   const sel = !!document.querySelector('[data-act-change=comp-arc]'); UI.compArc = ''; refresh(); return n >= 1 && all && sel && compFiltered().length > n; })()`));
 await master(true);

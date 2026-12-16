@@ -51,10 +51,10 @@ check('quatro sem receita não funde; até 5 ingredientes na Catedral', await ev
   const n = fuseState().ings.length; const P = fusePlan(L.slice(0, 4).map(d => ({ src: 'comp', d })), c); sessionStorage.removeItem('mt-master');
   return n === 5 && /receita especial/.test(P.err); })()`));
 check('mestre edita a tabela tripla; jogador não', await ev(`(() => { sessionStorage.setItem('mt-master', S.settings.masterHash);
-  ACT['gf-tri']({ dataset: { arg: 'Neutro|Neutro' }, value: 'Fairy' }); const a = fuseTripleOf('Neutro', 'Neutro'); sessionStorage.removeItem('mt-master');
-  ACT['gf-tri']({ dataset: { arg: 'Neutro|Neutro' }, value: 'Beast' }); const b = fuseTripleOf('Neutro', 'Neutro');
+  ACT['gf-tri']({ dataset: { arg: 'Neutral|Neutral' }, value: 'Fairy' }); const a = fuseTripleOf('Neutral', 'Neutral'); sessionStorage.removeItem('mt-master');
+  ACT['gf-tri']({ dataset: { arg: 'Neutral|Neutral' }, value: 'Beast' }); const b = fuseTripleOf('Neutral', 'Neutral');
   sessionStorage.setItem('mt-master', S.settings.masterHash); ACT['gf-tri-reset'](); sessionStorage.removeItem('mt-master');
-  return a === 'Fairy' && b === 'Fairy' && fuseTripleOf('Neutro', 'Neutro') === 'Deity'; })()`));
+  return a === 'Fairy' && b === 'Fairy' && fuseTripleOf('Neutral', 'Neutral') === 'Deity'; })()`));
 check('tabela de consulta no fim da Catedral: triângulo, +1/−1, Mitama e tripla', await ev(`(() => { UI.fu = null; UI.sub.demons = 'fuse'; go('demons');
   const d = document.querySelector('.cathedral > details.fchart-box'); if (!d) return false; const tri = d.querySelector('.fchart.tri');
   const rows = tri.querySelectorAll('tbody tr'); const last = rows[rows.length - 1];
@@ -136,7 +136,7 @@ check('clicar escolhe o alvo; a pessoinha escolhe a criatura exata', await ev(`(
 check('ambiente troca o cenário e fica salvo no combate', await ev(`(() => { ACT['bt-env']({ value: 'catedral' });
   return cmbState().env === 'catedral' && document.querySelector('.bt-scene').classList.contains('env-catedral'); })()`));
 check('lua, comandos e mensagem na tela', await ev(`(() => { const b = document.querySelector('.bt'); const cmds = [...b.querySelectorAll('.bt-c')].map(x => x.textContent);
-  const cv = document.getElementById('bt-moon'); return cmds.join() === 'FIGHT,TALK,AUTO' && cv.width === 13 && b.querySelector('.bt-moon').textContent.includes('LUA')
+  const cv = document.getElementById('bt-moon'); return cmds.join() === 'FIGHT,TALK,PODER,AUTO' && cv.width === 13 && b.querySelector('.bt-moon').textContent.includes('LUA')
     && !!b.querySelector('.bt-msg'); })()`));
 check('FIGHT abre a ação do combatente da vez já com o alvo escolhido', await ev(`(() => { const st = cmbState(); st.turn = 0; const kb = st.list.find(x => x.name === 'Kobold');
   UI.btT = kb.id; ACT['bt-fight'](); const ok = document.getElementById('ca-t')?.value === kb.id; closeModal(); return ok; })()`));

@@ -41,18 +41,18 @@ SCREENS.combat = {
       return `<tr class="${i === st.turn ? 'on' : ''}" style="${i === st.turn ? 'outline:2px solid var(--sel)' : ''}" data-scope="cmb:${esc(x.id)}">
         <td>${i === st.turn ? '▶' : ''}</td>
         <td><input type="number" class="w40" data-bind="init" value="${x.init ?? ''}" aria-label="iniciativa"></td>
-        <td><span class="px ${x.side === 'foe' ? 'rd' : 'cy'}" style="font-size:9px">${esc(cmbName(x))}</span><div class="tiny dim">${x.kind === 'npc' ? 'inimigo' : x.kind === 'char' ? 'personagem' : 'demônio'} · Nv ${s.level}</div></td>
+        <td><span class="px ${x.side === 'foe' ? 'rd' : 'cy'}" style="font-size:9px">${esc(cmbName(x))}</span><div class="tiny dim">${cmbKindTxt(x)} · Nv ${s.level}</div></td>
         <td style="min-width:150px">${hpBar(hp, mx)}<span class="tiny">${fmt(hp)}/${fmt(mx)} HP${down ? ' <span class="rd">CAÍDO</span>' : ''}</span><div class="bar mp"><b style="width:${barPct(num(s.mp.cur), num(s.mp.max))}%"></b></div><span class="tiny">${fmt(num(s.mp.cur))}/${fmt(num(s.mp.max))} MP</span></td>
         <td class="small">ESQ <b class="ye">${fmt(s.esq)}</b><br>DEF <b class="ye">${fmt(s.def)}</b>${x.kind !== 'char' ? `<div class="row" style="gap:2px"><input type="number" class="w40" data-bind="esq" value="${num(x.esq, 25)}" title="ESQ base"><input type="number" class="w40" data-bind="def" value="${num(x.def, 22)}" title="DEF base"></div>` : ''}</td>
         <td class="small">${x.effects.map((e, j) => { const f = effectDef(e.n); return `<span class="tag pk" title="${esc((f?.d || '') + (f?.note ? ' · ' + f.note : ''))}">${fxIcon(e.n)}${esc(e.n)} ${e.rounds == null ? '∞' : e.rounds + 'r'}${f?.noRoll ? '' : ` <span class="tiny" title="Dificuldade para sair agora">CD ${effectDiffNow(e.diff, e.age)}</span> <a href="#" data-act="cmb-fx-try" data-arg="${esc(x.id)}|${j}" title="Tentar se livrar (d50 + ${esc(f?.res || 'VIT')})">↻</a>`} <a href="#" data-act="cmb-fx-del" data-arg="${esc(x.id)}|${j}" aria-label="remover">×</a></span>`; }).join(' ')}
           ${x.guard ? '<span class="tag gr">GUARD</span>' : ''}${x.prone ? ' <span class="tag rd" title="No chão: −4 ESQ e DEF">CAÍDO (CHÃO)</span>' : ''}
-          ${x.noReact === st.round ? ' <span class="tag mut" title="Acertou quem anula, reflete ou absorve">SEM AÇÕES NA RODADA</span>' : ''} ${BUFFS.filter(b => num(x.buffs[b.k])).map(b => `<span class="tag ${x.buffs[b.k] > 0 ? 'gr' : 'rd'}">${b.n}${sign(x.buffs[b.k])}</span>`).join(' ')}</td>
-        <td><div class="row" style="gap:3px"><button class="btn" data-act="cmb-act" data-arg="${esc(x.id)}">AÇÃO</button><button class="btn ghost" data-act="cmb-hp" data-arg="${esc(x.id)}">HP±</button>
+          ${x.noReact === st.round ? ' <span class="tag mut" title="Acertou quem anula, reflete ou absorve">SEM AÇÕES NA RODADA</span>' : ''}${clTagsHTML(st, x)} ${BUFFS.filter(b => num(x.buffs[b.k])).map(b => `<span class="tag ${x.buffs[b.k] > 0 ? 'gr' : 'rd'}">${b.n}${sign(x.buffs[b.k])}</span>`).join(' ')}</td>
+        <td><div class="row" style="gap:3px"><button class="btn" data-act="cmb-act" data-arg="${esc(x.id)}">AÇÃO</button><button class="btn ghost" data-act="cmb-hp" data-arg="${esc(x.id)}">HP±</button>${clRowBtn(st, x)}
           <button class="btn ghost ico" data-act="cmb-more" data-arg="${esc(x.id)}" aria-label="Mais opções">⋯</button></div></td></tr>`;
     }).join('');
     const opts = [];
     if (c) { opts.push(cmbOptChar(c, UI.cmbPick)); c.demons.forEach(d => opts.push(cmbOptDemon(d, c, UI.cmbPick))); }
-    S.chars.filter(x => x !== c).forEach(x => opts.push(cmbOptChar(x, UI.cmbPick)));
+    S.chars.filter(x => x !== c).forEach(x => opts.push(cmbOptChar(x, UI.cmbPick))); // NPCs também: aqui dá para entrar com outro nível
     compVisible().forEach(d => opts.push(cmbOptComp(d, UI.cmbPick)));
     return `${battleView(st)}<div class="win"><div class="row sb"><h2 style="margin:0">PAINEL DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
         <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn ghost" data-act="cmb-exp" title="EXP dos inimigos derrotados, dividido entre os personagens">EXP DA LUTA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
@@ -62,6 +62,7 @@ SCREENS.combat = {
     <div class="grid g2"><div class="win rivet"><h2>ADICIONAR</h2>
         <div class="row"><input id="cmb-q" class="full" placeholder="Pesquisar nome ou raça" value="${esc(UI.cmbQ || '')}" data-act-input="cmb-q" aria-label="Pesquisar"><select id="cmb-pick" class="full">${opts.join('')}</select><label class="row" title="Demônio do compêndio ou NPC: entra neste nível (level up automático)">Nv <input id="cmb-lv" type="number" min="1" max="99" style="width:4.5em" value="${esc(UI.cmbLv || '')}" placeholder="—"></label></div>
         <div class="row" style="margin-top:6px"><label class="row"><input type="radio" name="cside" value="ally" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? '' : 'checked'}> aliado</label><label class="row"><input type="radio" name="cside" value="foe" data-act-change="cmb-side" ${UI.cmbSide === 'foe' ? 'checked' : ''}> inimigo</label><button class="btn grn" data-act="cmb-add" ${opts.length ? '' : 'disabled'}>+ ADICIONAR</button><button class="btn" data-act="cmb-party" ${c ? '' : 'disabled'} title="O personagem ativo e os demônios invocados dele (até o limite da linhagem), como aliados">+ PARTY COMPLETA</button></div>
+        ${cmbNpcRowHTML(st)}
         <hr class="sep"><h3>INIMIGO RÁPIDO</h3>
         <div class="row"><input type="text" id="q-name" placeholder="Nome" value="Demônio"><label>Nv <input type="number" id="q-lv" value="1" min="1"></label><label>HP <input type="number" id="q-hp" value="20"></label>
           <label>ESQ <input type="number" id="q-esq" value="25"></label><label>DEF <input type="number" id="q-def" value="22"></label><label>×<input type="number" id="q-n" value="1" min="1" max="12" class="w40"></label>
@@ -88,6 +89,33 @@ function cmbPin() {
   return () => { const y1 = top(); if (y0 != null && y1 != null && y1 !== y0) window.scrollBy(0, y1 - y0); };
 }
 ACT['cmb-side'] = el => { UI.cmbSide = el.value; };
+// tipo na tabela: personagem, NPC aliado/inimigo, demônio ou inimigo rápido
+function cmbKindTxt(x) {
+  if (x.kind === 'npc') return 'inimigo';
+  if (x.kind !== 'char') return 'demônio';
+  return isNpc(cmbSrc(x)) ? (x.side === 'foe' ? 'NPC inimigo' : 'NPC aliado') : 'personagem';
+}
+// NPCs do mestre: um seletor próprio com ALIADO / INIMIGO (quem já está no combate fica marcado)
+function cmbNpcRowHTML(st) {
+  const L = npcChars(); if (!L.length) return '';
+  const inFight = id => st.list.some(x => x.kind === 'char' && x.ref === id);
+  return `<hr class="sep"><h3>NPCs DO MESTRE</h3><div class="row"><select id="cmb-npc" class="grow1" aria-label="NPC">${L.map(n => opt(n.id, UI.cmbNpc,
+    `${n.name} · Nv ${n.level} · ${n.lineage}${inFight(n.id) ? ' (já no combate)' : ''}`)).join('')}</select>
+    <button class="btn grn" data-act="cmb-npc" data-arg="ally" title="Entra no time do jogador (no AUTO a IA joga por ele)">+ ALIADO</button>
+    <button class="btn red" data-act="cmb-npc" data-arg="foe">+ INIMIGO</button></div>`;
+}
+// coloca um NPC no combate do lado escolhido; o mesmo NPC não entra duas vezes (troca de lado se já estiver)
+function cmbAddNpc(id, side) {
+  const n = npcById(id); if (!n) return false; const st = cmbState(); const had = st.list.find(x => x.kind === 'char' && x.ref === id);
+  if (had) { if (had.side === side) { toast(`${n.name} já está no combate.`, 'info'); return false; } had.side = side; }
+  else cmbAdd({ kind: 'char', ref: id, side });
+  logLine(`${L_nm(n.name)} (NPC) ${had ? 'mudou para' : 'entrou no combate como'} ${side === 'foe' ? 'inimigo' : 'aliado do grupo'}.`);
+  saveState(); return true;
+}
+ACT['cmb-npc'] = el => {
+  const id = document.getElementById('cmb-npc')?.value; UI.cmbNpc = id; const pin = cmbPin();
+  if (cmbAddNpc(id, el.dataset.arg === 'foe' ? 'foe' : 'ally')) { refresh(); pin(); }
+};
 // o personagem ativo e todos os demônios dele, como aliados (quem já está no combate não entra de novo)
 // demônios que vão para a luta com o personagem: só os invocados, até o limite de invocados da linhagem
 function partyDemons(c) {
@@ -311,9 +339,9 @@ ACT['cmb-act-ok'] = () => {
   o.mp.cur = num(o.mp.cur) - mp; o.hp.cur = num(o.hp.cur) - hpc;
   // acerto
   const at = sk.basic ? sk.hit : hitAttrOf(sk) || 'TEC';
-  const mod = attrMod(s.attrs[at]) + bonus + 4 * (num(x.buffs.suku) + (x.kind === 'char' ? num(o.buffs?.suku) : 0));
+  const mod = attrMod(s.attrs[at]) + bonus + 4 * (num(x.buffs.suku) + (x.kind === 'char' ? num(o.buffs?.suku) : 0)); const eb = clBoostTake(x);
   const noMiss = /nunca pode errar|não precisa (de )?acerto|não precisa ser acertada/i.test(sk.desc || '');
-  const r = noMiss ? null : rollTest(o, { label: `${sk.name} (${at})`, mod });
+  const r = noMiss ? null : rollTest(o, { label: `${sk.name} (${at})`, mod, extra: eb.adv ? 1 : 0 });
   const natCrit = !!r?.crit, fumble = !!r?.fumble;
   let hit = true, half = false;
   if (r && !natCrit) {
@@ -328,7 +356,8 @@ ACT['cmb-act-ok'] = () => {
   const crit = natCrit || alwaysCrit(sk); // "sempre causa dano crítico": +50% e Mais Um!, mas sem devolver MP (maisum.js)
   const mult = (sk.category === 'Física' ? 1 + 0.25 * (num(x.buffs.taru) + num(o.buffs?.taru)) : sk.category === 'Mágica' ? 1 + 0.25 * (num(x.buffs.maka) + num(o.buffs?.maka)) : 1);
   const dmg = rollDamage(o, sk.formula, sk.name, { crit, mult, defer: true }); // os bônus somam no alvo com a fraqueza
-  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit, pct: dmg.pct });
+  const res = applyDamageEls(x, t, dmg.total, sk.els || skillDamageEls(sk.element, sk.formula, DAMAGE_ELS), { half, crit, pct: dmg.pct + eb.pct });
+  if (res.killed) clOnKill(x, t); // Atma: rodada sem custo; Gaze aberto nele: vira Demon Key
   omGrant(st, x, t, sk, mp, omWhy(x, res, crit)); // Mais Um!: crítico, fraqueza ou derrubada (maisum.js)
   if (res.blocked) cmbCancelRest(st, x); // anulou, refletiu ou absorveu
   saveState(); refresh();

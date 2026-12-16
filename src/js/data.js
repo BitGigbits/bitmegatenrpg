@@ -54,8 +54,8 @@ const RELATIONS = [
 ];
 const REL_UP = { '': 'Res', Res: 'Nul', Nul: 'Ref', Ref: 'Abs', Abs: 'Abs' };
 
-const ALIGN_LC = ['Law', 'Neutro', 'Chaos'];
-const ALIGN_LD = ['Light', 'Neutro', 'Dark'];
+const ALIGN_LC = ['Law', 'Neutral', 'Chaos'];   // sempre em inglês (rules/fusion.js: alignCanon)
+const ALIGN_LD = ['Light', 'Neutral', 'Dark'];
 
 // Perícias: atributo e o que exige treino (resumo do livro)
 const PERICIAS = [

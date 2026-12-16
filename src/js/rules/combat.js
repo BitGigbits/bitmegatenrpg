@@ -91,3 +91,33 @@ function healFromDown(before, amount, max) {
   if (b < 0) return { hp: Math.min(0, b + v), stable: true };
   return { hp: Math.min(rNum(max), b + v), stable: false };
 }
+
+// ── Invocar no meio da luta (cmblin.js) ──
+// entra pela iniciativa, antes do primeiro que tem menos (empate: o desempate maior); a vez continua com quem estava
+// agindo. Se entrou antes da vez atual, só age na próxima rodada (now = false): invocar nunca dá um turno extra
+function initInsert(list, e, turn) {
+  const arr = (list || []).slice(); const t = rNum(turn);
+  let i = arr.findIndex(y => rNum(y.init) < rNum(e.init) || (rNum(y.init) === rNum(e.init) && rNum(y.initTie) < rNum(e.initTie)));
+  if (i < 0) i = arr.length;
+  arr.splice(i, 0, e);
+  return { list: arr, turn: i <= t && arr.length > 1 ? t + 1 : t, now: i > t };
+}
+// sai da luta (desinvocar): a vez continua com quem estava agindo; se quem saiu era o da vez, passa ao seguinte
+function listRemove(list, id, turn) {
+  const arr = (list || []).slice(); const i = arr.findIndex(y => y.id === id); const t = rNum(turn);
+  if (i < 0) return { list: arr, turn: t, gone: null, at: -1 };
+  const [gone] = arr.splice(i, 1);
+  const nt = i < t ? t - 1 : t;
+  return { list: arr, turn: arr.length ? Math.min(nt, arr.length - 1) : 0, gone, at: i };
+}
+// livro (Ação de Invocação): ação bônus + ação padrão, até 2 invocações por rodada; quem voltou ao COMP nesta rodada
+// só volta na próxima (sem laço de invocar/desinvocar para limpar estado)
+const SUMMON_PER_ROUND = 2;
+function summonBlock({ used = 0, downHp = false, benchedRound = null, round = 1, already = false, full = false } = {}) {
+  if (downHp) return 'Caído (HP 0): cure antes de invocar.';
+  if (benchedRound !== null && rNum(benchedRound) === rNum(round)) return 'Voltou ao COMP nesta rodada: só na próxima.';
+  if (already) return '';
+  if (rNum(used) >= SUMMON_PER_ROUND) return `Já invocou ${SUMMON_PER_ROUND} nesta rodada (ação bônus + ação padrão).`;
+  if (full) return 'Limite de demônios invocados da linhagem.';
+  return '';
+}

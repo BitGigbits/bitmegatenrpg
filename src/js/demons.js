@@ -2,7 +2,7 @@
 // O compêndio é do mestre: todos veem, só o mestre edita (scope "comp:ID" exige o modo mestre).
 
 function newDemon(o = {}) {
-  return normalizeDemon(Object.assign({ id: uid(), name: 'Demônio', race: 'Fiend', sub: 'Fairy', arcana: '', level: 1, lvInit: 1, lvMax: 2, alignLC: 'Neutro', alignLD: 'Neutro',
+  return normalizeDemon(Object.assign({ id: uid(), name: 'Demônio', race: 'Fiend', sub: 'Fairy', arcana: '', level: 1, lvInit: 1, lvMax: 2, alignLC: 'Neutral', alignLD: 'Neutral',
     attrs: blankAttrs(8), hp: { cur: 20, max: 20 }, mp: { cur: 10, max: 10 }, magnCost: 0, maccaCost: 0, magnHeld: 0, likes: '', notes: '', summoned: false, exp: 0 }, o));
 }
 function normalizeDemon(d) {
@@ -10,6 +10,7 @@ function normalizeDemon(d) {
   AFFS.forEach(a => { if (typeof d.aff[a] !== 'object' || !d.aff[a]) d.aff[a] = { v: num(d.aff[a]), rel: '' }; });
   d.skills = d.skills || []; d.buffs = Object.assign({ taru: 0, maka: 0, raku: 0, suku: 0 }, d.buffs || {}); d.effects = d.effects || [];
   d.hp = d.hp || { cur: 1, max: 1 }; d.mp = d.mp || { cur: 0, max: 0 }; d.history = d.history || [];
+  d.alignLC = alignCanon(d.alignLC); d.alignLD = alignCanon(d.alignLD);
   d.traits = d.traits || []; demonAtk(d); d.arcana = arcanaCanon(d.arcana) || d.arcana || ''; d.img = d.img || ''; d.token = typeof d.token === 'string' ? d.token : ''; d.key = d.key || null;
   // fichas antigas tinham esq/def prontos: vira a base (sem o modificador)
   if (d.defBase === undefined && d.def !== undefined) { d.defBase = num(d.def) - attrMod(d.attrs.VIT); delete d.def; }
@@ -146,7 +147,7 @@ function demonSheet(d, scope, opts = {}) {
         <div class="row">${opts.owned ? `<button class="btn ${d.summoned ? 'red' : 'grn'}" data-act="dm-summon" data-arg="${esc(d.id)}">${d.summoned ? 'RETORNAR' : 'INVOCAR'}</button>` : ''}
           ${ed && opts.owned ? `<button class="btn ylw" data-act="dm-level" data-arg="${esc(d.id)}" ${d.level >= LEVEL_CAP ? 'disabled title="Nível limite"' : ''}>▲ NÍVEL ${d.level} → ${Math.min(LEVEL_CAP, d.level + 1)}</button>` : ''}</div></div>
       ${demonActsHTML(d, opts)}
-      <p class="dim small" style="margin:4px 0">${esc(d.race)} · <b class="lg">${esc(d.sub)}</b>${d.arcana ? ` · Arcana ${arcanaTag(d.arcana)}` : ''} · ${esc(d.alignLD)}/${esc(d.alignLC)} · EXP ao ser derrotado <b class="ye">${demonExpValue(d)}</b></p>
+      <p class="dim small" style="margin:4px 0">${esc(d.race)} · <b class="lg">${esc(d.sub)}</b> · ${esc(d.alignLD)}/${esc(d.alignLC)} · EXP ao ser derrotado <b class="ye">${demonExpValue(d)}</b></p>
       <div class="grid g4 dinfo">
         <label class="f"><span>RAÇA</span><select data-bind="race">${DEMON_RACES.map(r => opt(r.g, d.race)).join('')}</select></label>
         <label class="f"><span>SUB-RAÇA</span><select data-bind="sub">${[...new Set([...subs, d.sub])].map(s => opt(s, d.sub)).join('')}</select></label>
@@ -370,22 +371,26 @@ ACT['dm-img-del'] = el => { const d = findDemon(el.dataset.arg); if (!d || !canE
 ACT['dm-summon'] = el => {
   const c = activeChar(); const d = findDemon(el.dataset.arg);
   if (d.summoned) { d.summoned = false; logLine(`${L_c('Retornando')} ${L_nm(d.name)} ao COMP.`); saveState(); refresh(); return; }
+  if (demonSummonPay(c, d)) { saveState(); refresh(); }
+};
+// paga e marca a invocação (ficha e combate: cmblin.js); false = não pôde invocar (o toast diz o porquê)
+function demonSummonPay(c, d) {
   const lim = demonLimits(c); const n = c.demons.filter(x => x.summoned).length;
-  if (lim && n >= lim.summoned) { toast(`Limite de ${lim.summoned} demônio(s) invocado(s) para ${c.lineage}.`, 'bad'); return; }
+  if (lim && n >= lim.summoned) { toast(`Limite de ${lim.summoned} demônio(s) invocado(s) para ${c.lineage}.`, 'bad'); return false; }
   const L = lineageOf(c);
   if ([LIN_DEVIL, LIN_DEMI].includes(L.n) && d.contractAt == null && num(d.level) > c.level) toast(`Atenção: ${d.name} está acima do seu nível.`, 'info');
   if (L.n === 'Star Summoner') {
-    const sp = Math.ceil(d.level / 2) + 1; if (c.res.SP < sp) { toast(`SP insuficiente (${sp}).`, 'bad'); return; }
+    const sp = Math.ceil(d.level / 2) + 1; if (c.res.SP < sp) { toast(`SP insuficiente (${sp}).`, 'bad'); return false; }
     c.res.SP -= sp; d.summoned = true; logLine(`${L_ok('Invocando')} ${L_nm(d.name)}: −${sp} SP (dura 4 horas).`);
   } else {
     const mg = num(d.magnCost), mc = num(d.maccaCost);
-    if (num(c.magn.cur) < mg) { toast(`MAGn insuficiente (${mg}).`, 'bad'); return; }
-    if (num(c.macca) < mc) { toast(`Macca insuficiente (${mc} ћ; você tem ${num(c.macca)}).`, 'bad'); return; }
+    if (num(c.magn.cur) < mg) { toast(`MAGn insuficiente (${mg}).`, 'bad'); return false; }
+    if (num(c.macca) < mc) { toast(`Macca insuficiente (${mc} ћ; você tem ${num(c.macca)}).`, 'bad'); return false; }
     c.magn.cur -= mg; c.macca = Math.max(0, num(c.macca) - mc); d.summoned = true;
     logLine(`${L_ok('Invocando')} ${L_nm(d.name)}: −${mg} MAGn, −${mc} ћ.`);
   }
-  saveState(); refresh();
-};
+  return true;
+}
 ACT['dm-to-comp'] = el => {
   if (!isMaster()) { toast('Só o mestre registra no compêndio.', 'bad'); return; }
   const d = findDemon(el.dataset.arg); const ex = S.compendium.find(x => x.name === d.name && x.level === d.level);

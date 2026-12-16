@@ -8,7 +8,8 @@ function gmNpcs() {
     <span class="dim tiny">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}${genRoleOf(c) ? ' · ' + esc(genRoleOf(c).n) : ''}</span>
       <span class="grow"></span>
     <button class="btn" data-act="npc-open" data-arg="${esc(c.id)}">FICHA</button>
-      <button class="btn red" data-act="npc-fight" data-arg="${esc(c.id)}">⚔ COMBATE</button>
+      <button class="btn grn" data-act="npc-fight" data-arg="${esc(c.id)}" data-side="ally" title="Entra no combate do lado do grupo">🛡 ALIADO</button>
+      <button class="btn red" data-act="npc-fight" data-arg="${esc(c.id)}" data-side="foe">⚔ INIMIGO</button>
     <button class="btn ghost" data-act="npc-unset" data-arg="${esc(c.id)}" title="Volta para a lista de personagens">→ PERSONAGEM</button>
     <button class="btn ghost ico" data-act="npc-del" data-arg="${esc(c.id)}" aria-label="Apagar ${esc(c.name)}">×</button></li>`;
   return `<div class="grid g2"><div class="win rivet"><div class="row sb"><h2 style="margin:0">NPCs · ${L.length}</h2>
@@ -23,8 +24,8 @@ function gmNpcs() {
 const npcById = id => S.chars.find(c => c.id === id && isNpc(c));
 ACT['npc-open'] = el => { const c = npcById(el.dataset.arg); if (!c) return; S.activeId = c.id; saveState(); go('status'); };
 ACT['npc-fight'] = el => {
-  const c = npcById(el.dataset.arg); if (!c || !isMaster()) return; cmbAdd({ kind: 'char', ref: c.id, side: 'foe' });
-  toast(`${c.name} entrou no combate como inimigo.`, 'ok'); refresh();
+  const c = npcById(el.dataset.arg); if (!c || !isMaster()) return; const side = el.dataset.side === 'ally' ? 'ally' : 'foe';
+  if (cmbAddNpc(c.id, side)) toast(`${c.name} entrou no combate como ${side === 'foe' ? 'inimigo' : 'aliado'}.`, 'ok'); refresh();
 };
 ACT['npc-unset'] = el => { const c = npcById(el.dataset.arg); if (!c || !isMaster()) return; c.npc = false; saveState(); refresh(); };
 ACT['npc-set'] = () => { if (!isMaster()) return; const c = S.chars.find(x => x.id === document.getElementById('npc-move')?.value); if (!c) return;

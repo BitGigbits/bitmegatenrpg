@@ -24,8 +24,8 @@
    "name": "Cu Sith",
    "race": "Beast",
    "arcana": "Sol",
-   "alignLD": "Neutro",
-   "alignLC": "Neutro",
+   "alignLD": "Neutral",
+   "alignLC": "Neutral",
    "lvInit": 1,
    "attrs": {
     "FOR": 13,
@@ -202,7 +202,7 @@
    "name": "Turdak",
    "race": "Brute",
    "arcana": "Julgamento",
-   "alignLD": "Neutro",
+   "alignLD": "Neutral",
    "alignLC": "Chaos",
    "lvInit": 1,
    "attrs": {
@@ -342,7 +342,7 @@
    "name": "Yama",
    "race": "Deity",
    "arcana": "Hierofante",
-   "alignLD": "Neutro",
+   "alignLD": "Neutral",
    "alignLC": "Chaos",
    "lvInit": 6,
    "attrs": {
@@ -488,8 +488,8 @@
    "name": "Vine",
    "race": "Fallen",
    "arcana": "Imperador",
-   "alignLD": "Neutro",
-   "alignLC": "Neutro",
+   "alignLD": "Neutral",
+   "alignLC": "Neutral",
    "lvInit": 4,
    "attrs": {
     "FOR": 20,
@@ -630,7 +630,7 @@
    "name": "Ukobach",
    "race": "Genma",
    "arcana": "Diabo",
-   "alignLD": "Neutro",
+   "alignLD": "Neutral",
    "alignLC": "Chaos",
    "lvInit": 1,
    "attrs": {
@@ -773,7 +773,7 @@
    "race": "Jaki",
    "arcana": "Carro",
    "alignLD": "Dark",
-   "alignLC": "Neutro",
+   "alignLC": "Neutral",
    "lvInit": 2,
    "attrs": {
     "FOR": 17,
@@ -1471,7 +1471,7 @@
    "race": "Undead",
    "arcana": "Louco",
    "alignLD": "Dark",
-   "alignLC": "Neutro",
+   "alignLC": "Neutral",
    "lvInit": 2,
    "attrs": {
     "FOR": 15,
@@ -1612,8 +1612,8 @@
    "name": "Will O' Wisp",
    "race": "Haunt",
    "arcana": "",
-   "alignLD": "Neutro",
-   "alignLC": "Neutro",
+   "alignLD": "Neutral",
+   "alignLC": "Neutral",
    "lvInit": 3,
    "attrs": {
     "FOR": 9,
@@ -1747,8 +1747,8 @@
    "name": "Pixie",
    "race": "Fairy",
    "arcana": "Amantes",
-   "alignLD": "Neutro",
-   "alignLC": "Neutro",
+   "alignLD": "Neutral",
+   "alignLC": "Neutral",
    "lvInit": 2,
    "attrs": {
     "FOR": 9,
@@ -2037,8 +2037,8 @@
    "name": "Lham Dearg",
    "race": "Jaki",
    "arcana": "Carro",
-   "alignLD": "Neutro",
-   "alignLC": "Neutro",
+   "alignLD": "Neutral",
+   "alignLC": "Neutral",
    "lvInit": 1,
    "attrs": {
     "FOR": 19,
@@ -2168,7 +2168,7 @@
    "race": "Yoma",
    "arcana": "Louco",
    "alignLD": "Dark",
-   "alignLC": "Neutro",
+   "alignLC": "Neutral",
    "lvInit": 1,
    "attrs": {
     "FOR": 14,
@@ -2459,8 +2459,8 @@
    "name": "Estruben",
    "race": "Bit",
    "arcana": "Louco",
-   "alignLD": "Neutro",
-   "alignLC": "Neutro",
+   "alignLD": "Neutral",
+   "alignLC": "Neutral",
    "lvInit": 2,
    "attrs": {
     "FOR": 13,
@@ -2606,7 +2606,7 @@
    "name": "Gagyson",
    "race": "Fallen",
    "arcana": "Diabo",
-   "alignLD": "Neutro",
+   "alignLD": "Neutral",
    "alignLC": "Chaos",
    "lvInit": 5,
    "attrs": {

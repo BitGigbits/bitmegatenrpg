@@ -63,20 +63,21 @@ check('botão VALIDAR FICHA abre o relatório', await ev(`!!document.querySelect
 await ev(`(() => { closeModal(); return true; })()`);
 
 // ═══ 3 · sair de efeitos ═══
-check('dificuldade = atributos de sair do lançador + nível, mínimo 25', await ev(`effectExitDiff(effectDef('Veneno'), { SOR: 20, MAG: 15 }, 5) === 40 && effectExitDiff(effectDef('Veneno'), { SOR: 2, MAG: 2 }, 1) === 25 && effectExitDiff(effectDef('Atordoamento'), { SOR: 10, FOR: 18, MAG: 12 }, 3) === 39`));
+check('dificuldade = atributos de sair do lançador + nível, mínimo 25', await ev(`effectExitDiff(effectDef('Veneno'), { SOR: 20, MAG: 15 }, 5) === 50 && effectExitDiff(effectDef('Veneno'), { SOR: 2, MAG: 2 }, 1, 0, 30) === 25 && effectExitDiff(effectDef('Atordoamento'), { SOR: 10, FOR: 18, MAG: 12 }, 3) === 46`));
 check('dificuldade cai 6 por rodada sem passar de 25', await ev(`effectDiffNow(40, 2) === 28 && effectDiffNow(40, 5) === 25`));
 check('resistência do alvo: "VIT ou MAG" usa o maior', await ev(`effectResistVal(effectDef('Transformação'), { VIT: 12, MAG: 19 }) === 19`));
 check('Veneno não acaba sozinho; Lentidão acaba em 3 rodadas', await ev(`(() => { S.combat = null; const st = cmbState(); cmbAdd({ kind: 'npc', name: 'Alvo', level: 1, hp: { cur: 10, max: 10 }, mp: { cur: 0, max: 0 }, attrs: blankAttrs(10), aff: blankAff(), skills: [] });
   const x = st.list[0]; x.effects.push(newEffect('Veneno', 30), newEffect('Lentidão', 30)); for (let i = 0; i < 5; i++) newRound(st); return x.effects.length === 1 && x.effects[0].n === 'Veneno' && x.effects[0].age === 5; })()`));
 check('Petrificação não tem teste de saída', await ev(`(() => { go('combat'); const x = cmbState().list[0]; x.effects = [newEffect('Petrificação', 30)]; refresh(); return !document.querySelector('[data-act=cmb-fx-try]') && rollEscape(x.effects[0], {}, 'x') === null; })()`));
-check('teste de saída: d50 + resistência contra a dificuldade da rodada', await ev(`(() => { const x = cmbState().list[0]; x.effects = [newEffect('Medo', 100)]; x.effects[0].age = 1; const o = rollEscape(x.effects[0], { INT: 7 }, 'Alvo'); return o.diff === 94 && o.tot === o.r + 7 && o.ok === (o.tot >= 94); })()`));
+check('teste de saída: d50 + nível + afinidade contra a dificuldade da rodada', await ev(`(() => { const x = cmbState().list[0]; x.effects = [newEffect('Medo', 100)]; x.effects[0].age = 1; const o = rollEscape(x.effects[0], { INT: 7 }, 'Alvo'); return o.diff === 94 && o.tot === o.r && o.ok === (o.tot >= 94); })()`));
 check('lançador escolhido no combate calcula a dificuldade', await ev(`(() => { const st = cmbState(); cmbAdd({ kind: 'npc', name: 'Bruxo', level: 6, hp: { cur: 10, max: 10 }, mp: { cur: 0, max: 0 }, attrs: { ...blankAttrs(10), SOR: 22, INT: 14 }, aff: blankAff(), skills: [] });
   const alvo = st.list[0], bruxo = st.list[1]; ACT['cmb-more']({ dataset: { arg: alvo.id } }); document.getElementById('cx-fx').value = 'Medo'; document.getElementById('cx-from').value = bruxo.id; ACT['cmb-fx-add']({ dataset: { arg: alvo.id } });
-  const e = alvo.effects[alvo.effects.length - 1]; S.combat = null; return e.n === 'Medo' && e.diff === 22 + 14 + 6 && e.rounds === 3; })()`));
+  const e = alvo.effects[alvo.effects.length - 1]; const res = effectResistVal(effectDef('Medo'), cmbStats(alvo).attrs); S.combat = null;
+  return e.n === 'Medo' && e.diff === Math.max(25, 25 + 22 + 6 - res) && e.rounds === 3; })()`));
 check('tela DADOS: seção de sair do efeito com dificuldade calculada', await ev(`(() => { UI.dzfx = null; go('dice'); const sel = document.getElementById('ef-n'); sel.value = 'Veneno'; sel.dispatchEvent(new Event('change', { bubbles: true }));
   return !!document.querySelector('[data-act=dz-escape]') && /sem limite/.test(document.querySelector('.fxinfo').textContent); })()`));
 check('tela DADOS: rolar para sair registra o teste', await ev(`(() => { document.getElementById('ef-exit').value = 30; document.getElementById('ef-lv').value = 4; document.getElementById('ef-round').value = 2; document.getElementById('ef-tres').value = 9; document.getElementById('ef-aff').value = 0; const n = S.log.length; ACT['dz-escape'](); hideDice();
-  const l = S.log[S.log.length - 1].h; return S.log.length === n + 1 && /Veneno/.test(l) && /vs 28/.test(l); })()`));
+  const l = S.log[S.log.length - 1].h; return S.log.length === n + 1 && /Veneno/.test(l) && /vs 44/.test(l); })()`));
 check('ficha: efeito com ↻ para tentar sair', await ev(`(() => { const c = activeChar(); c.effects = [newEffect('Confusão', 30)]; go('status', 'resumo'); const ok = !!document.querySelector('[data-act=fx-try]'); c.effects = []; refresh(); return ok; })()`));
 
 // ═══ 4 · inventário acumula ═══
@@ -94,6 +95,7 @@ await ev(`(() => { go('demons'); return true; })()`);
 const dl = await ev(`activeChar().demons[0].level`);
 await realClick('[data-act=dm-level]');
 await realClick('[data-act=dlv-roll]'); await sleep(400);
+if (await ev(`!!document.querySelector('[data-act=dlv-d4]')`)) { await realClick('[data-act=dlv-d4]'); await sleep(300); } // par no 3d8: 1d4 da mutação
 await realClick('[data-act=dlv-pick][data-arg=MAG]');
 await realClick('[data-act=dlv-hpmp]'); await sleep(1200);
 for (let i = 0; i < 2; i++) if (await ev(`!!document.querySelector('[data-act=dlv-mut]')`)) await realClick('[data-act=dlv-mut]');

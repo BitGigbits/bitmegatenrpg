@@ -15,19 +15,27 @@ function attrExprSum(expr, attrs) {
     return tot + (ks.length ? Math.max(...ks.map(k => Number(attrs?.[k]) || 0)) : 0);
   }, 0);
 }
-// dificuldade para sair = nível do lançador + afinidade dele no elemento do efeito + atributos de "sair" (totais), mínimo 25
-function effectExitDiff(e, casterAttrs, casterLevel, casterAff = 0) {
-  const tot = attrExprSum(e?.exit, casterAttrs) + (Number(casterLevel) || 0) + (Number(casterAff) || 0);
-  return Math.max(EFFECT_MIN_DIFF, tot);
+// o MAIOR dos atributos citados numa expressão do livro ("SOR + MAG" → o maior entre SOR e MAG)
+function attrExprMax(expr, attrs) {
+  const ks = String(expr || '').match(/\b[A-Z]{3}\b/g) || [];
+  return ks.length ? Math.max(...ks.map(k => Number(attrs?.[k]) || 0)) : 0;
 }
+// Dificuldade para sair (auditoria #7, opção A): 25 + nível do lançador + afinidade dele no elemento
+// + o MAIOR atributo de "sair" dele (total) − atributo de resistência do alvo (total). Mínimo 25; cai 6 por rodada.
+// Entre dois personagens equivalentes, sair fica perto de 50% / 64% / 76% nas rodadas 1, 2 e 3 (nível baixo: o mínimo 25 segura).
+const EFFECT_DIFF_BASE = 25;
+const effectBaseDiff = (exitMax, casterLevel, casterAff, targetRes) => Math.max(EFFECT_MIN_DIFF,
+  EFFECT_DIFF_BASE + (Number(exitMax) || 0) + (Number(casterLevel) || 0) + (Number(casterAff) || 0) - (Number(targetRes) || 0));
+const effectExitDiff = (e, casterAttrs, casterLevel, casterAff = 0, targetRes = 0) =>
+  effectBaseDiff(attrExprMax(e?.exit, casterAttrs), casterLevel, casterAff, targetRes);
 // afinidade de alguém no elemento (grupo) do efeito: Nervos, Mente ou Maldição
 const effectAffOf = (e, o) => Number(o?.aff?.[e?.g]?.v) || 0;
 // dificuldade na rodada atual: cai 6 por rodada já passada, nunca abaixo de 25
 const effectDiffNow = (diff, age) => Math.max(EFFECT_MIN_DIFF, (Number(diff) || EFFECT_MIN_DIFF) - EFFECT_EASE_PER_ROUND * (Number(age) || 0));
 // atributo de resistência do alvo para sair (valor total; em "ou" vale o maior)
 const effectResistVal = (e, attrs) => attrExprSum(e?.res, attrs);
-// bônus do alvo para sair: d50 + nível do alvo + afinidade dele no elemento + resistência (total)
-const effectEscapeBonus = (e, attrs, level, aff) => effectResistVal(e, attrs) + (Number(level) || 0) + (Number(aff) || 0);
+// bônus do alvo para sair: d50 + nível do alvo + afinidade dele no elemento (a resistência dele já saiu da dificuldade)
+const effectEscapeBonus = (e, attrs, level, aff) => (Number(level) || 0) + (Number(aff) || 0);
 // efeito novo; def = definição da tabela (pode faltar). rounds null = sem limite de rodadas
 function effectMake(def, n, diff, rounds = EFFECT_MAX_ROUNDS) {
   const lim = effectLimit(def);

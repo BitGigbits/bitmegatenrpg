@@ -219,13 +219,13 @@ function dzFxDefaults(n) {
   const key = (e.hit.match(/[A-Z]{3}/) || ['SOR'])[0];
   z.attr = d ? attrExprSum(e.hit, d.attrs) : 10; z.attrK = key;
   z.aff = c ? num(c.aff?.[e.g]?.v) : 0;
-  z.exit = d ? attrExprSum(e.exit, d.attrs) : 20; z.lv = c ? c.level : 1;
+  z.exit = d ? attrExprMax(e.exit, d.attrs) : 20; z.lv = c ? c.level : 1;
   z.tres = d ? effectResistVal(e, d.attrs) : 10; z.res = z.tres; z.tlv = z.lv; z.taff = z.aff;
 }
 function dzEffectHTML(c, d) {
   const z = dzFx(); if (z.attr === undefined) dzFxDefaults(z.n);
   const e = effectDef(z.n) || dbEffects()[0]; const lim = effectLimit(e);
-  const base = Math.max(EFFECT_MIN_DIFF, num(z.exit) + num(z.lv) + num(z.aff)); const now = effectDiffNow(base, num(z.round, 1) - 1);
+  const base = effectBaseDiff(z.exit, z.lv, z.aff, z.tres); const now = effectDiffNow(base, num(z.round, 1) - 1);
   const capped = lim && num(z.round, 1) > lim;
   return `<div class="win rivet"><h2>EFEITO DE STATUS</h2>
     <div class="row"><label class="f"><span>EFEITO</span><select id="ef-n" data-act-change="dz-fx-pick">${AFF_GROUPS[2].list.map(g => `<optgroup label="${esc(g)}">${dbEffects().filter(x => x.g === g).map(x => opt(x.n, z.n)).join('')}</optgroup>`).join('')}</select></label>
@@ -241,8 +241,8 @@ function dzEffectHTML(c, d) {
       <label class="f"><span>CHANCE %</span><input type="number" id="ef-ch" value="${num(z.ch, 40)}"></label></div>
     <div class="row" style="margin-top:8px"><button class="btn big" data-act="dz-effect">ROLAR 1d100</button></div>
     <h3 style="margin-top:12px">2 · SE LIVRAR (1d50)</h3>
-    ${e.noRoll ? `<p class="small or">${esc(e.note)}</p>` : `<p class="small dim">Dificuldade = nível do lançador + afinidade ${esc(e.g)} dele + ${esc(e.exit)} do lançador (total), mínimo ${EFFECT_MIN_DIFF}; cai ${EFFECT_EASE_PER_ROUND} por rodada. O alvo rola d50 + nível dele + afinidade ${esc(e.g)} dele + ${esc(e.res)} (total). O nível e a afinidade do lançador são os de cima.</p>
-    <div class="row"><label class="f"><span>${esc(e.exit)} DO LANÇADOR</span><input type="number" id="ef-exit" value="${num(z.exit)}"></label>
+    ${e.noRoll ? `<p class="small or">${esc(e.note)}</p>` : `<p class="small dim">Dificuldade = 25 + nível do lançador + afinidade ${esc(e.g)} dele + o maior de ${esc(e.exit)} do lançador (total) − ${esc(e.res)} do alvo (total), mínimo ${EFFECT_MIN_DIFF}; cai ${EFFECT_EASE_PER_ROUND} por rodada. O alvo rola d50 + nível dele + afinidade ${esc(e.g)} dele. O nível e a afinidade do lançador são os de cima.</p>
+    <div class="row"><label class="f"><span>MAIOR DE ${esc(e.exit)} DO LANÇADOR</span><input type="number" id="ef-exit" value="${num(z.exit)}"></label>
       <label class="f"><span>RODADA NO EFEITO</span><input type="number" id="ef-round" min="1" max="99" value="${num(z.round, 1)}"></label>
       <label class="f"><span>NÍVEL DO ALVO</span><input type="number" id="ef-tlv" min="1" value="${num(z.tlv, 1)}"></label>
       <label class="f"><span>${esc(e.res)} DO ALVO</span><input type="number" id="ef-tres" value="${num(z.tres)}"></label></div>
@@ -263,11 +263,11 @@ ACT['dz-effect'] = () => {
 };
 ACT['dz-escape'] = () => {
   dzRead(); const z = dzFxRead(); const e = effectDef(z.n); if (!e || e.noRoll) return;
-  const diff = effectDiffNow(Math.max(EFFECT_MIN_DIFF, z.exit + z.lv + z.aff), z.round - 1);
-  const bonus = num(z.tres) + num(z.tlv) + num(z.taff);
+  const diff = effectDiffNow(effectBaseDiff(z.exit, z.lv, z.aff, z.tres), z.round - 1);
+  const bonus = num(z.tlv) + num(z.taff);
   const g = diceGroup(`Sair de ${e.n}`); const r = d50(); const tot = r + bonus; const ok = tot >= diff;
   g.total = tot; g.note = `precisa ${diff} · ${ok ? 'LIVRE' : 'PRESO'}`;
-  logLine(`${L_nm(activeChar()?.name || 'Alvo')} tenta sair de ${L_c(e.n)} (rodada ${z.round}): d50 ${L_n(r)} + Nv ${num(z.tlv)}${num(z.taff) ? ` ${sign(num(z.taff))} (afin. ${esc(e.g)})` : ''} + ${esc(e.res)} ${z.tres} = <b>${tot}</b> vs ${diff} → ${ok ? L_ok('livre') : L_no('preso')}.${ok && e.note ? ' <span class="mut">' + esc(e.note) + '</span>' : ''}`);
+  logLine(`${L_nm(activeChar()?.name || 'Alvo')} tenta sair de ${L_c(e.n)} (rodada ${z.round}): d50 ${L_n(r)} + Nv ${num(z.tlv)}${num(z.taff) ? ` ${sign(num(z.taff))} (afin. ${esc(e.g)})` : ''} = <b>${tot}</b> vs ${diff} → ${ok ? L_ok('livre') : L_no('preso')}.${ok && e.note ? ' <span class="mut">' + esc(e.note) + '</span>' : ''}`);
   UI.lastRoll = `/r 1d50+${bonus}`;
   if (!ok) z.round = Math.min(99, z.round + 1); else z.round = 1;
   refresh();

@@ -110,10 +110,10 @@ check('aplicar: d100 + Nv + atributo + 2×afinidade − resistência − 2×afin
 check('aplicar pela skill: nível e afinidade do lançador entram; afinidade do alvo desconta', await ev(`(() => { const s = dbSkills().find(x => x.category === 'Efeito'); if (!s) return true; const g = effectGroupOf(s);
   const o = { name: 'L', level: 9, attrs: { ...blankAttrs(10), SOR: 18, MAG: 18, FOR: 18, INT: 18, VIT: 18 }, aff: blankAff() }; o.aff[g].v = 2;
   const r = rollEffectFor(o, s, { resist: 12, aff: 1 }); hideDice(); return r.tot - r.r === 9 + 18 + 4 - 12 - 2; })()`));
-check('dificuldade para sair soma a afinidade do lançador', await ev(`effectExitDiff(effectDef('Veneno'), { SOR: 20, MAG: 15 }, 5, 3) === 43 && effectExitDiff(effectDef('Veneno'), { SOR: 2, MAG: 2 }, 1, 2) === 25`));
-check('sair: d50 + nível do alvo + afinidade dele + resistência', await ev(`(() => { const e = newEffect('Medo', 100); e.age = 1; const o = rollEscape(e, { INT: 7 }, 'Alvo', 12, 3); hideDice(); return o.diff === 94 && o.tot === o.r + 7 + 12 + 3 && o.bonus === 22; })()`));
+check('dificuldade para sair soma a afinidade do lançador', await ev(`effectExitDiff(effectDef('Veneno'), { SOR: 20, MAG: 15 }, 5, 3) === 53 && effectExitDiff(effectDef('Veneno'), { SOR: 2, MAG: 2 }, 1, 2, 30) === 25`));
+check('sair: d50 + nível do alvo + afinidade dele (resistência fica na dificuldade)', await ev(`(() => { const e = newEffect('Medo', 100); e.age = 1; const o = rollEscape(e, { INT: 7 }, 'Alvo', 12, 3); hideDice(); return o.diff === 94 && o.tot === o.r + 12 + 3 && o.bonus === 15; })()`));
 check('ficha: botão SAIR já mostra nível + afinidade + resistência', await ev(`(() => { const c = activeChar(); c.aff.Mente.v = 2; c.effects = [newEffect('Medo', 60)]; go('status', 'resumo'); const want = effectEscapeBonus(effectDef('Medo'), derived(c).attrs, c.level, 2);
-  const b = document.querySelector('.fxc [data-act=fx-try]'); const ok = !!b && b.textContent.includes('d50+' + want) && want === derived(c).attrs.INT + c.level + 2; c.effects = []; c.aff.Mente.v = 0; refresh(); return ok; })()`));
+  const b = document.querySelector('.fxc [data-act=fx-try]'); const ok = !!b && b.textContent.includes('d50+' + want) && want === c.level + 2; c.effects = []; c.aff.Mente.v = 0; refresh(); return ok; })()`));
 
 // ═══ usuários registrados: clique seleciona, clique duplo abre ═══
 check('usuários: um clique só seleciona (APAGAR fica à mão); dois cliques rápidos abrem a ficha', await ev(`(() => { const a = newChar(); a.name = 'Sel'; S.chars.push(a); go('home'); UI.charTap = null;

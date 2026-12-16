@@ -317,7 +317,7 @@ ACT['fx-add'] = el => {
   openModal(`<h2>ADICIONAR EFEITO · ${esc(w.name)}</h2><div class="row"><select id="fxsel">${dbEffects().map(e => opt(e.n, '', `${e.n} (${e.g})`)).join('')}</select>
     <label class="row">rodadas <input type="number" id="fxr" value="${EFFECT_MAX_ROUNDS}" min="1" max="9"></label>
     <label class="row">dificuldade p/ sair <input type="number" id="fxd" value="${EFFECT_MIN_DIFF}" min="${EFFECT_MIN_DIFF}" class="w40"></label></div>
-    <p class="dim tiny">Dificuldade = nível do lançador + afinidade dele no elemento do efeito + atributos de "sair" (valor total), mínimo ${EFFECT_MIN_DIFF}; cai ${EFFECT_EASE_PER_ROUND} por rodada. Ninguém fica preso no mesmo efeito por mais de ${EFFECT_MAX_ROUNDS} rodadas, menos Veneno, Adormecer e Possessão (sem limite) e Petrificação (só sai com skill ou item).</p>
+    <p class="dim tiny">Dificuldade = 25 + nível do lançador + afinidade dele no elemento do efeito + o maior atributo de "sair" dele − resistência do alvo (valores totais), mínimo ${EFFECT_MIN_DIFF}; cai ${EFFECT_EASE_PER_ROUND} por rodada. Ninguém fica preso no mesmo efeito por mais de ${EFFECT_MAX_ROUNDS} rodadas, menos Veneno, Adormecer e Possessão (sem limite) e Petrificação (só sai com skill ou item).</p>
     <div class="row"><button class="btn grn" data-act="fx-add-ok" data-owner="${esc(w.owner)}">ADICIONAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button></div>`);
 };
 ACT['fx-add-ok'] = el => {

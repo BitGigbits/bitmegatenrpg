@@ -155,10 +155,10 @@ ACT['cmb-fx-try'] = el => {
 function rollEscape(e, attrs, who, level = 0, aff = 0) {
   const def = effectDef(e.n);
   if (def?.noRoll) { toast(`${e.n}: ${def.note}`, 'bad'); return null; }
-  const d0 = def || { res: 'VIT' }; const resK = d0.res || 'VIT'; const attr = effectResistVal(d0, attrs); const bonus = effectEscapeBonus(d0, attrs, level, aff);
+  const d0 = def || { res: 'VIT' }; const attr = effectResistVal(d0, attrs); const bonus = effectEscapeBonus(d0, attrs, level, aff);
   const diff = effectDiffNow(e.diff, e.age); const g = diceGroup(`${who} tenta sair de ${e.n}`); const r = d50(); const tot = r + bonus;
   const ok = tot >= diff; g.total = tot; g.note = `precisa ${diff} · ${ok ? 'LIVRE' : 'PRESO'}`;
-  logLine(`${L_nm(who)} tenta sair de ${L_c(e.n)}: d50 ${L_n(r)}${num(level) ? ` + Nv ${num(level)}` : ''}${num(aff) ? ` ${sign(num(aff))} (afin. ${esc(d0.g || '')})` : ''} + ${esc(resK)} ${attr} = ${tot} vs ${diff} → ${ok ? L_ok('livre') : L_no('preso')}.${def?.note && (ok || e.n === 'Paralisia') ? ' <span class="mut">' + esc(def.note) + '</span>' : ''}`);
+  logLine(`${L_nm(who)} tenta sair de ${L_c(e.n)}: d50 ${L_n(r)}${num(level) ? ` + Nv ${num(level)}` : ''}${num(aff) ? ` ${sign(num(aff))} (afin. ${esc(d0.g || '')})` : ''} = ${tot} vs ${diff} → ${ok ? L_ok('livre') : L_no('preso')}.${def?.note && (ok || e.n === 'Paralisia') ? ' <span class="mut">' + esc(def.note) + '</span>' : ''}`);
   return { ok, r, tot, diff, attr, bonus };
 }
 ACT['cmb-more'] = el => {
@@ -172,13 +172,13 @@ ACT['cmb-more'] = el => {
       <label>lançador <select id="cx-from"><option value="">— digitar —</option>${cmbState().list.filter(t => t.id !== x.id).map(t => opt(t.id, '', cmbStats(t).name)).join('')}</select></label>
       <label>rodadas <input type="number" id="cx-r" value="3" min="1" max="9" class="w40" title="Ignorado em efeitos sem limite"></label><label>dificuldade p/ sair <input type="number" id="cx-d" value="25" class="w40" title="Usada se não houver lançador"></label>
       <button class="btn" data-act="cmb-fx-add" data-arg="${esc(x.id)}">ADICIONAR</button></div>
-    <p class="tiny dim">Dificuldade = nível do lançador + afinidade dele no elemento do efeito + atributos de "sair" (valor total), mínimo 25; cai 6 por rodada. Veneno, Adormecer e Possessão não acabam sozinhos; Petrificação só sai com skill ou item.</p></div>
+    <p class="tiny dim">Dificuldade = 25 + nível do lançador + afinidade dele no elemento do efeito + o maior atributo de "sair" dele − resistência do alvo (valores totais), mínimo 25; cai 6 por rodada. Veneno, Adormecer e Possessão não acabam sozinhos; Petrificação só sai com skill ou item.</p></div>
     <hr class="sep"><div class="row"><button class="btn red" data-act="cmb-remove" data-arg="${esc(x.id)}">TIRAR DO COMBATE</button><button class="btn ghost" data-act="modal-close">FECHAR</button></div>`, () => refresh());
 };
 ACT['cmb-fx-add'] = el => {
   const x = cmbById(el.dataset.arg); const n = document.getElementById('cx-fx').value; const def = effectDef(n);
   const from = cmbById(document.getElementById('cx-from')?.value || ''); const fs = from ? cmbStats(from) : null;
-  const diff = fs ? effectExitDiff(def, fs.attrs, fs.level, effectAffOf(def, fs.o)) : Math.max(EFFECT_MIN_DIFF, num(document.getElementById('cx-d').value, 25));
+  const diff = fs ? effectExitDiff(def, fs.attrs, fs.level, effectAffOf(def, fs.o), effectResistVal(def, cmbStats(x).attrs)) : Math.max(EFFECT_MIN_DIFF, num(document.getElementById('cx-d').value, 25));
   x.effects.push(newEffect(n, diff, num(document.getElementById('cx-r').value, EFFECT_MAX_ROUNDS))); saveState(); closeModal();
 };
 // efeito novo com a definição da tabela deste COMP (regra em rules/effects.js; rounds null = sem limite)
@@ -294,7 +294,7 @@ ACT['cmb-act-ok'] = () => {
     const o = s.o; const ef = effectDef(effectOfSkill(sk)?.n); const res = resT || (ef ? effectResistVal(ef, ts.attrs) : 0);
     const out = useSkill(o, sk, { target: { resist: res, aff: effectAffOf(ef, ts.o), less: cmbEffShield(t, ef?.n) } });
     btFxHit(t.id, out?.effect?.ok ? 'fx' : 'miss');
-    if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o))));
+    if (out?.effect?.ok) { const name = ef?.n || effectOfSkill(sk)?.n || 'Efeito'; t.effects.push(newEffect(name, effectExitDiff(effectDef(name), s.attrs, s.level, effectAffOf(effectDef(name), o), res)));
       if (omEffectWeak(effectDef(name), t)) omGrant(st, x, t, sk, 0, 'alvo fraco ao efeito'); }
     saveState(); refresh(); return;
   }

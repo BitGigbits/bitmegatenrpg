@@ -28,10 +28,17 @@ check('expressão de atributos: soma com "+", maior no "ou", ignora o que não �
   [['SOR + MAG', { SOR: 10, MAG: 12 }], 22], [['SOR ou FOR + MAG ou FOR', { SOR: 5, FOR: 9, MAG: 7 }], 18],
   [['—', { SOR: 5 }], 0], [['VIT ou MAG', { VIT: 3, MAG: 8 }], 8], [['', {}], 0]
 ]));
-check('dificuldade para sair: atributos + nível + afinidade do lançador, mínimo 25', R.effectExitDiff({ exit: 'SOR + MAG' }, { SOR: 20, MAG: 20 }, 5, 3) === 48
-  && R.effectExitDiff({ exit: 'SOR' }, { SOR: 2 }, 1, 0) === 25 && R.effectExitDiff(null, {}, 0) === 25);
+check('dificuldade para sair (#7 A): 25 + nível + afinidade + MAIOR atributo de sair − resistência do alvo, mínimo 25',
+  R.effectExitDiff({ exit: 'SOR + MAG' }, { SOR: 20, MAG: 14 }, 5, 3) === 53 && R.effectExitDiff({ exit: 'SOR + MAG' }, { SOR: 20, MAG: 14 }, 5, 3, 18) === 35
+  && R.effectExitDiff({ exit: 'SOR ou FOR + MAG ou FOR' }, { SOR: 10, FOR: 18, MAG: 12 }, 3) === 46
+  && R.effectExitDiff({ exit: 'SOR' }, { SOR: 2 }, 1, 0, 40) === 25 && R.effectExitDiff(null, {}, 0) === 25);
+check('#7 A: entre iguais, sair fica perto de 50% / 64% / 76% do nível 10 em diante', [10, 20, 30].every(lv => {
+  const d = R.effectExitDiff({ exit: 'SOR + MAG' }, { SOR: 10 + lv, MAG: 10 }, lv, 2, 10 + lv);
+  const p = k => Math.max(0, Math.min(50, 51 - (R.effectDiffNow(d, k) - lv - 2))) / 50;
+  return Math.abs(p(0) - 0.52) < 0.01 && Math.abs(p(1) - 0.64) < 0.01 && Math.abs(p(2) - 0.76) < 0.01;
+}));
 check('a dificuldade cai 6 por rodada, nunca abaixo de 25', table(R.effectDiffNow, [[[40, 2], 28], [[30, 5], 25], [[40, 0], 40], [[undefined, 3], 25]]));
-check('bônus para sair: resistência + nível + afinidade do alvo', R.effectEscapeBonus({ res: 'VIT' }, { VIT: 14 }, 3, 2) === 19
+check('bônus para sair: nível + afinidade do alvo (a resistência já saiu da dificuldade)', R.effectEscapeBonus({ res: 'VIT' }, { VIT: 14 }, 3, 2) === 5
   && R.effectAffOf({ g: 'Mente' }, { aff: { Mente: { v: 4 } } }) === 4 && R.effectAffOf({ g: 'Mente' }, {}) === 0);
 check('efeito novo: sem limite fica sem rodadas; rodadas entre 1 e 9; dificuldade mínima 25', (() => {
   const a = R.effectMake({ lim: 0 }, 'Veneno', 10, 3), b = R.effectMake(null, 'X', 40, 0), c = R.effectMake({}, 'Y', 30, 12), d = R.effectMake({}, 'Z', '', '');

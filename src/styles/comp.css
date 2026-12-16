@@ -520,6 +520,9 @@ input.dname { font-size: 14px; background: transparent; border-color: transparen
 .vprow.bad { border-left-color: var(--rd); } .vprow.warn { border-left-color: var(--or); } .vprow input { margin-top: 3px; }
 .valbox { max-height: 50vh; overflow: auto; padding-right: 4px; }
 .valbox h3 { margin: 10px 0 4px; }
+.repbox { max-height: 68vh; }
+.repbox table.t { width: 100%; margin-bottom: 4px; }
+.repbox td, .repbox th { padding: 2px 6px; }
 .vrow { margin: 0 0 4px; padding: 3px 6px; border-left: 3px solid var(--edge2); }
 .vrow.bad { border-left-color: var(--rd); background: rgba(255,95,95,.07); } .vrow.warn { border-left-color: var(--or); } .vrow.ok { border-left-color: var(--gr); } .vrow.info { border-left-color: var(--cy); }
 /* foto e token */

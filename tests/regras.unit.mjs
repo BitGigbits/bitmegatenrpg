@@ -214,4 +214,27 @@ check('quatro ou cinco só por receita; seis nunca', (() => {
     R.retroGain(5, 5, 5.5, 5) === 2.5 && R.retroGain(0, 0, 1, 1) === 1);
 }
 
+// ═══ Relatório de Personagem (Fase 2): faixas, mín/méd/máx e acerto no d50 ═══
+{
+  check('relatório: faixa ±15% da média; perto de zero a margem é 0,5; "menos é melhor" inverte; sem referência = média',
+    R.repBand(115, [100]).band === 'media' && R.repBand(116, [100]).band === 'acima' && R.repBand(84, [100]).band === 'abaixo'
+    && R.repBand(1, [0, 0]).band === 'acima' && R.repBand(0.5, [0]).band === 'media' && R.repBand(3, [1, 1], true).band === 'abaixo'
+    && R.repBand(9, []).band === 'media' && same([R.repBand(5, [2, 4, 9]).min, R.repBand(5, [2, 4, 9]).max], [2, 9]));
+  check('relatório: 2d6 + 3 = 5/10/15; dado negativo troca mín e máx; multiplicador; dado sem lados ignorado', (() => {
+    const a = R.repRange([{ dice: [2, 6] }, { v: 3 }]), b = R.repRange([{ dice: [1, 4], k: -1 }, { v: 10 }]), c = R.repRange([{ dice: [1, 6], k: 1.5 }, { dice: [0, 6] }]);
+    return same(a, { min: 5, avg: 10, max: 15 }) && same(b, { min: 6, avg: 7.5, max: 9 }) && same(c, { min: 1.5, avg: 5.25, max: 9 }) && same(R.repRange([]), { min: 0, avg: 0, max: 0 });
+  })());
+  check('relatório: d50 — 1 sempre erra, 50 sempre acerta (e é crítico), empate na DEF = meio dano', (() => {
+    const hi = R.repHit(99, 30, 'esq'), lo = R.repHit(-99, 30, 'esq'), tie = R.repHit(0, 25, 'def'), esq = R.repHit(0, 25, 'esq');
+    return hi.hit === 49 / 50 && lo.hit === 1 / 50 && lo.crit === 1 / 50 && Math.abs(lo.factor - 1.5 / 50) < 1e-9
+      && tie.half === 1 / 50 && tie.hit === 25 / 50 && esq.hit === 26 / 50;
+  })());
+  check('relatório: crítico a partir de 45 = 6 em 50 com +50% (aditivo com a fraqueza); o alvo fica com a defesa que mais protege', (() => {
+    const c = R.repHit(-99, 99, 'esq', 45, 0.5); const b = R.repHitBest(0, 40, 10);
+    return c.crit === 6 / 50 && Math.abs(c.factor - 6 * 2 / 50) < 1e-9 && b.mode === 'esq' && b.factor === R.repHit(0, 40, 'esq').factor
+      && R.repHit(0, 25, 'esq', 99).crit === 1 / 50 && R.repHit(0, 25, 'esq', 0).crit === 49 / 50;
+  })());
+  check('relatório: usos com o MP cheio (custo 0 = sem limite)', R.repCasts(40, 16) === 2 && R.repCasts(40, 0) === Infinity && R.repCasts(5, 8) === 0);
+}
+
 process.exitCode = done() ? 1 : 0;

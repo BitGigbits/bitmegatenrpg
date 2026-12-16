@@ -58,7 +58,7 @@ SCREENS.status = {
     const tabsList = sheetTabsOf(c); const tab = tabsList.some(x => x[0] === UI.sub.status) ? UI.sub.status : 'resumo';
     const body = { resumo: sheetResumo, aff: sheetAff, per: sheetPer, skills: sheetSkills, equip: sheetEquip, lin: sheetLineage, dm: sheetDemons, notes: sheetNotes }[tab] || sheetResumo;
     return `<div class="tabs">${tabsList.map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="sheet-tab" data-arg="${k}">${n}</button>`).join('')}
-      <span class="grow"></span><button class="tab" data-act="validate" title="Confere a ficha com as regras da linhagem e do arquétipo">VALIDAR</button><button class="tab" data-act="print">IMPRIMIR</button>
+      <span class="grow"></span><button class="tab" data-act="validate" title="Confere a ficha com as regras da linhagem e do arquétipo">VALIDAR</button><button class="tab" data-act="report" title="Compara a ficha com os pré-montados do nível: combate, táticas e roteiro">RELATÓRIO</button><button class="tab" data-act="print">IMPRIMIR</button>
       <button class="tab" data-act="char-out" title="Arquivo ou código para mandar a ficha">EXPORTAR</button></div>${body(c)}`;
   }
 };

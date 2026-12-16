@@ -14,9 +14,9 @@ await ev(`(() => { const c = newChar(); c.name = 'Rui'; c.lineage = 'Devil Summo
   S.chars.push(c); S.activeId = c.id; saveState(); return true; })()`);
 
 // ═══ abas da ficha ═══
-check('abas da ficha na ordem pedida (SKILLS no lugar de Elementos) + VALIDAR e IMPRIMIR', await ev(`(() => { go('status', 'resumo'); const t = [...document.querySelectorAll('#screen [data-act=sheet-tab]')].map(e => e.textContent.trim());
+check('abas da ficha na ordem pedida (SKILLS no lugar de Elementos) + VALIDAR, RELATÓRIO e IMPRIMIR', await ev(`(() => { go('status', 'resumo'); const t = [...document.querySelectorAll('#screen [data-act=sheet-tab]')].map(e => e.textContent.trim());
   const all = [...document.querySelector('#screen [data-act=sheet-tab]').parentElement.children].map(e => e.textContent.trim()).filter(Boolean);
-  return all.slice(0, 8).join('|') === 'RESUMO|EQUIP./COMP|DEMÔNIOS|AFINIDADES|SKILLS|PERÍCIAS|PERFIL|LINHAGEM' && all.slice(-3).join('|') === 'VALIDAR|IMPRIMIR|EXPORTAR'; })()`),
+  return all.slice(0, 8).join('|') === 'RESUMO|EQUIP./COMP|DEMÔNIOS|AFINIDADES|SKILLS|PERÍCIAS|PERFIL|LINHAGEM' && all.slice(-4).join('|') === 'VALIDAR|RELATÓRIO|IMPRIMIR|EXPORTAR'; })()`),
   await ev(`[...document.querySelectorAll('#screen .tabs > *')].map(e => e.textContent.trim())`));
 
 // ═══ contrato com busca ═══

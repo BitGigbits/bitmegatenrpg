@@ -136,16 +136,25 @@ check('clicar escolhe o alvo; a pessoinha escolhe a criatura exata', await ev(`(
 check('ambiente troca o cenário e fica salvo no combate', await ev(`(() => { ACT['bt-env']({ value: 'catedral' });
   return cmbState().env === 'catedral' && document.querySelector('.bt-scene').classList.contains('env-catedral'); })()`));
 check('lua, comandos e mensagem na tela', await ev(`(() => { const b = document.querySelector('.bt'); const cmds = [...b.querySelectorAll('.bt-c')].map(x => x.textContent);
-  const cv = document.getElementById('bt-moon'); return cmds.join() === 'FIGHT,TALK,ESCAPE,AUTO' && cv.width === 13 && b.querySelector('.bt-moon').textContent.includes('LUA')
+  const cv = document.getElementById('bt-moon'); return cmds.join() === 'FIGHT,TALK,AUTO' && cv.width === 13 && b.querySelector('.bt-moon').textContent.includes('LUA')
     && !!b.querySelector('.bt-msg'); })()`));
 check('FIGHT abre a ação do combatente da vez já com o alvo escolhido', await ev(`(() => { const st = cmbState(); st.turn = 0; const kb = st.list.find(x => x.name === 'Kobold');
   UI.btT = kb.id; ACT['bt-fight'](); const ok = document.getElementById('ca-t')?.value === kb.id; closeModal(); return ok; })()`));
-check('TALK: CAR contra CAR no registro', await ev(`(() => { __q.push(40, 5); const n = S.log.length; ACT['bt-talk']();
-  const h = S.log.at(-1).h; return S.log.length > n && /conversar/.test(h) && /escuta/.test(h) && document.querySelector('.bt-msg').textContent.includes('conversar'); })()`));
-check('AUTO: aliados batem no alvo até a vez de um inimigo', await ev(`(() => { const st = cmbState(); st.turn = 0; const kb = st.list.find(x => x.name === 'Kobold');
-  UI.btT = kb.id; const hp = kb.hp.cur; __q.push(50, 4, 4, 4, 4); ACT['bt-auto'](); return kb.hp.cur < hp && st.list[st.turn].side === 'foe' && !document.querySelector('.modal'); })()`));
-check('ESCAPE: AGI contra o inimigo mais rápido', await ev(`(() => { const st = cmbState(); st.turn = 0; __q.length = 0; __q.push(45, 3); ACT['bt-escape']();
-  return /tenta fugir/.test(S.log.at(-1).h) && /escapa/.test(S.log.at(-1).h); })()`));
+check('TALK com quem não é demônio só avisa (não abre a negociação)', await ev(`(() => { const st = cmbState(); st.turn = 0;
+  UI.btT = st.list.find(x => x.name === 'Kobold').id; ACT['bt-talk'](); return !document.querySelector('.modal'); })()`));
+check('AUTO: aliados e inimigos agem sozinhos, passo a passo, e PARAR encerra', await ev(`(async () => { const st = cmbState(); st.turn = 0;
+  __q.length = 0; __q.push(50); UI.autoFast = true; const c = activeChar(); c.hp.cur = c.hp.max = 300;
+  const foes = st.list.filter(x => x.side === 'foe'); const hp0 = foes.reduce((a, x) => a + x.hp.cur, 0); const n0 = S.log.length;
+  ACT['bt-auto'](); await new Promise(r => setTimeout(r, 120)); const said = !!document.querySelector('.bt-say');
+  const stop = [...document.querySelectorAll('.bt-c')].find(b => b.textContent === 'PARAR'); const fightOff = document.querySelector('[data-act=bt-fight]').disabled;
+  for (let i = 0; i < 80 && st.round < 2 && AUTO.on; i++) await new Promise(r => setTimeout(r, 100));
+  ACT['bt-auto'](); for (let i = 0; i < 40 && AUTO.on; i++) await new Promise(r => setTimeout(r, 100)); UI.autoFast = false;
+  const hp1 = foes.reduce((a, x) => a + x.hp.cur, 0); const foeActed = S.log.slice(n0).some(l => /Zumbi|Kobold/.test(l.h)) && S.log.slice(n0).some(l => l.h.includes('Viajante') && (l.h.includes('recebe') || l.h.includes('esquivou')));
+  return said && !!stop && fightOff && hp1 < hp0 && foeActed && !AUTO.on && !document.querySelector('.modal'); })()`));
+check('dano salta na tela: o alvo treme e o número aparece', await ev(`(() => { const st = cmbState(); const k = st.list.find(x => x.name === 'Kobold');
+  refresh(); k.hp.cur -= 3; refresh(); const ok = !!document.querySelector('.bt-foe.hit .bt-pop.no'); refresh(); return ok; })()`));
+check('linhas novas do registro aparecem aos poucos', await ev(`(() => { logLine('linha A'); logLine('linha B'); refresh();
+  const nw = [...document.querySelectorAll('.bt-msg .nw')]; return nw.length >= 1 && nw.at(-1).style.getPropertyValue('--d') !== ''; })()`));
 check('celular: cenário e grupo cabem na tela', await ev(`(() => { const b = document.querySelector('.bt').getBoundingClientRect();
   const s = document.querySelector('.bt-scene').getBoundingClientRect(); return s.right <= b.right + 1 && s.left >= b.left - 1; })()`));
 

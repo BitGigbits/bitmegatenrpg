@@ -18,7 +18,7 @@ async function realClick(sel, i = 0) {
   if (!r) throw new Error('não achei ' + sel);
   await mouse.click(r[0], r[1]); await sleep(150);
 }
-const reload = async () => { await ev(`location.reload(); true`); for (let i = 0; i < 40; i++) { await sleep(200); try { if (await ev(`typeof MT !== 'undefined' && !!MT.S && document.getElementById('cmdbar').children.length > 0`)) break; } catch { } } await sleep(300); };
+const reload = async () => { await ev(`location.reload(); true`); for (let i = 0; i < 100; i++) { await sleep(200); try { if (await ev(`typeof MT !== 'undefined' && !!MT.S && document.getElementById('cmdbar').children.length > 0`)) break; } catch { } } await sleep(300); };
 
 // ── ferramentas dentro da página: registram erros e textos quebrados ──
 await ev(`(() => {

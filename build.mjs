@@ -5,12 +5,13 @@ import path from 'path';
 import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { checkStyle } from './tools/estilo.mjs';
+import { stripComments } from './tools/enxuga.mjs';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.join(ROOT, 'src');
 const OUT = path.join(ROOT, 'MegaTen_System.html');
 
-const jsOrder = ['rules/costs.js', 'rules/effects.js', 'rules/fusion.js', 'data.js', 'core.js', 'ui.js', 'store.js', 'dicefx.js', 'crescer.js', 'sheet.js', 'print.js', 'levelup.js', 'vantagens.js', 'lineage.js', 'atma.js', 'wizard.js', 'demons.js', 'compextra.js', 'skills.js', 'dice.js', 'combat.js', 'batbg.js', 'batalha.js', 'cmbnivel.js', 'gm.js', 'fusion.js', 'fuseanim.js', 'fusechart.js', 'mantras.js', 'gerador.js', 'troca.js', 'npcs.js', 'mobile.js', 'radio.js', 'book.js', 'booksearch.js', 'inicio.js', 'system.js', 'app.js'];
+const jsOrder = ['rules/costs.js', 'rules/effects.js', 'rules/fusion.js', 'data.js', 'core.js', 'ui.js', 'store.js', 'autobk.js', 'dicefx.js', 'crescer.js', 'sheet.js', 'print.js', 'levelup.js', 'vantagens.js', 'lineage.js', 'atma.js', 'wizard.js', 'demons.js', 'compextra.js', 'skills.js', 'dice.js', 'combat.js', 'cmbfx.js', 'poder.js', 'batbg.js', 'batalha.js', 'cmbauto.js', 'cmbnivel.js', 'cmbtalk.js', 'cmbexp.js', 'gm.js', 'fusion.js', 'fuseanim.js', 'fusechart.js', 'mantras.js', 'gerador.js', 'troca.js', 'npcs.js', 'mobile.js', 'radio.js', 'book.js', 'booksearch.js', 'inicio.js', 'system.js', 'app.js'];
 
 const read = p => fs.readFileSync(path.join(SRC, p), 'utf8');
 const font = (name, file) => `@font-face{font-family:'${name}';src:url(data:font/woff2;base64,${fs.readFileSync(path.join(SRC, 'fonts', file)).toString('base64')}) format('woff2');font-display:block;}`;
@@ -50,12 +51,15 @@ const all = fs.readdirSync(path.join(SRC, 'js'), { recursive: true }).map(f => S
 const missing = all.filter(f => !jsOrder.includes(f));
 if (missing.length) { console.error(`ERRO: ${missing.join(', ')} não está em jsOrder (build.mjs).`); process.exit(1); }
 
+// no arquivo final o JS vai sem os comentários de linha inteira (tools/enxuga.mjs confere que nada mais mudou)
+let slim = 0; const outJs = scripts.map(s => { const r = stripComments(s.code, s.f); if (!r.ok) console.warn(`aviso: ${s.f} foi com os comentários (o enxugador não teve certeza)`);
+  slim += s.code.length - r.code.length; return { f: s.f, code: r.code }; });
 let html = read('index.html')
   .replace('/*{{FONTS}}*/', () => fonts)
   .replace('/*{{CSS}}*/', () => read('styles/comp.css'))
   .replace('/*{{BOOK}}*/null', () => bookJs)
   .replace('/*{{SEED}}*/null', () => seedJs)
   .replace('/*{{ASSETS}}*/null', () => assetsJs)
-  .replace('<!--{{JS}}-->', () => scripts.map(s => `<script>/* ${s.f} */\n${s.code}\n</script>`).join('\n'));
+  .replace('<!--{{JS}}-->', () => outJs.map(s => `<script>/* ${s.f} */\n${s.code}\n</script>`).join('\n'));
 fs.writeFileSync(OUT, html);
-console.log(`OK: ${path.basename(OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB, ${scripts.length} scripts, ${book.skills.length} habilidades)`);
+console.log(`OK: ${path.basename(OUT)} (${(fs.statSync(OUT).size / 1024).toFixed(0)} KB, ${scripts.length} scripts, ${book.skills.length} habilidades; ${(slim / 1024).toFixed(0)} KB de comentários fora)`);

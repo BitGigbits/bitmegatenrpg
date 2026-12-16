@@ -41,6 +41,10 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
   if (!browser) throw new Error('Nenhum Edge/Chrome encontrado.');
   const port = 9400 + Math.floor(Math.random() * 400);
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-test-'));
+  // a pasta de download já vem no perfil (o Edge sem janela às vezes ignora o comando do CDP e cria .tmp em Downloads)
+  const dlDir = path.join(prof, 'downloads'); fs.mkdirSync(path.join(prof, 'Default'), { recursive: true }); fs.mkdirSync(dlDir, { recursive: true });
+  fs.writeFileSync(path.join(prof, 'Default', 'Preferences'), JSON.stringify({ download: { default_directory: dlDir, prompt_for_download: false, directory_upgrade: true },
+    savefile: { default_directory: dlDir } }));
   const proc = spawn(browser, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--allow-file-access-from-files',
     // sem janela, o Edge às vezes trata a página como "em segundo plano" e quase para os timers: os testes longos pareciam travados
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--disable-backgrounding-occluded-windows',
@@ -66,8 +70,16 @@ export async function openApp(title, { width = 1300, height = 1000, file = HTML,
     return r.result.result.value;
   };
   await send('Runtime.enable');
-  // downloads dos testes (backup, pacote, ficha) vão para a pasta temporária do perfil, não para Downloads do usuário
-  await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: path.join(prof, 'downloads') });
+  // downloads dos testes nunca saem da página: o clique num link com "download" só anota o nome em window.__downloads
+  // (o Edge sem janela ignorava a pasta pedida e largava .tmp na pasta Downloads do usuário)
+  await send('Page.enable');
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { window.__downloads = []; const c = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () { if (this.hasAttribute('download')) { window.__downloads.push(this.download); return; } return c.call(this); }; })()` });
+  // reserva: se algo baixar mesmo assim, vai para a pasta temporária do perfil
+  await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir });
+  try { const v = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json(); const bw = new WebSocket(v.webSocketDebuggerUrl);
+    await new Promise(r => { bw.onopen = r; }); bw.send(JSON.stringify({ id: 1, method: 'Browser.setDownloadBehavior', params: { behavior: 'allow', downloadPath: dlDir } }));
+    await sleep(100); bw.close(); } catch { /* sem o comando do navegador: fica a preferência do perfil */ }
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await send('Page.navigate', { url: pathToFileURL(file).href });

@@ -87,8 +87,8 @@ function imgPut(key, v) {
 }
 // faxina: apaga do IndexedDB as imagens que nada mais usa (nem o estado, nem as cópias de segurança)
 function imgGC() {
-  if (!IMG.db || IMG.pending.size) return 0;
-  const used = new Set();
+  if (!IMG.db || IMG.pending.size || !BK.ready) return 0;
+  const used = new Set(BK.refs); // as imagens que um backup automático ainda usa ficam
   JSON.stringify(S, (k, v) => { if (isBigImg(v)) used.add(IMG.keyOf.get(v) || imgKey(v)); return v; });
   storeKeys().forEach(k => { for (const m of String(localStorage.getItem(k)).matchAll(/"idb:([a-z0-9]+)"/g)) used.add(m[1]); });
   const gone = [...IMG.cache.keys()].filter(k => !used.has(k));

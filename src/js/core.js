@@ -85,7 +85,7 @@ let _saveTimer = null;
 function saveState(now) {
   clearTimeout(_saveTimer);
   const doSave = () => {
-    try { localStorage.setItem(STORE_KEY, storeStringify(S)); storeWarnCheck(); }
+    try { const txt = storeStringify(S); localStorage.setItem(STORE_KEY, txt); storeWarnCheck(); bkAfterSave(txt); }
     catch (e) { toast('Não consegui salvar: o armazenamento está cheio. Baixe um backup e veja o que pesa em MENU → ARMAZENAMENTO.', 'bad'); }
   };
   if (now) doSave(); else _saveTimer = setTimeout(doSave, 150);

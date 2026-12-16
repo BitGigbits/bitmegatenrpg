@@ -13,6 +13,8 @@ function go(screen, sub) {
   const al = typeof SCREEN_ALIAS !== 'undefined' && SCREEN_ALIAS[screen]; if (al) { screen = al[0]; if (al[1]) { UI.sub[screen] = al[1]; sub = undefined; } }
   // entrar no livro sempre relê o texto do arquivo (com as edições do mestre por cima)
   if (screen === 'book' && UI.screen !== 'book') BOOK_CHAPS = null;
+  // o Simulador sempre abre no LUTAR (DADOS fica na outra aba)
+  if (screen === 'sim' && !al && sub === undefined && UI.screen !== 'sim') UI.sub.sim = 'lutar';
   UI.screen = screen; if (sub !== undefined) UI.sub[screen] = sub;
   renderAll(); document.getElementById('screen').focus({ preventScroll: true });
   window.scrollTo({ top: 0 });

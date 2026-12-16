@@ -32,13 +32,19 @@ function btCount(g, tgt) {
 }
 function btFoe(g, i, n, tgt) {
   const x = g.list.includes(tgt) ? tgt : g.list.find(btAlive) || g.list[0]; const s = cmbStats(x); const img = btImg(x);
-  const alive = g.list.filter(btAlive).length; const hp = num(s.hp.cur), mx = num(s.hp.max);
+  const alive = g.list.filter(btAlive).length; const hp = num(s.hp.cur), mx = num(s.hp.max); const dl = btDelta(x, hp);
   const bar = isMaster() ? `<div class="bt-mhp" title="${fmt(hp)}/${fmt(mx)} HP (só o mestre vê)"><b style="width:${barPct(Math.max(0, hp), mx)}%">
     </b></div>` : '';
-  return `<div class="bt-foe ${g.list.includes(tgt) ? 'on' : ''} ${alive ? '' : 'dead'}" style="left:${((i + 1) / (n + 1) * 100).toFixed(1)}%">
+  return `<div class="bt-foe ${g.list.includes(tgt) ? 'on' : ''} ${alive ? '' : 'dead'} ${dl.cls}" style="left:${((i + 1) / (n + 1) * 100).toFixed(1)}%">
     ${btCount(g, tgt)}<button class="bt-spr" data-act="bt-target" data-arg="${esc(x.id)}" aria-label="Alvo: ${esc(s.name)}">
-      ${img ? `<img src="${img}" alt="">` : `<span class="bt-sil">${esc(String(s.name || '?').charAt(0).toUpperCase())}</span>`}</button>
-    <span class="bt-nm">${esc(g.list.length > 1 ? btBase(s.name) : s.name)}${g.list.length > 1 ? ` ×${alive}` : ''}</span>${bar}</div>`;
+      ${img ? `<img src="${img}" alt="">` : `<span class="bt-sil">${esc(String(s.name || '?').charAt(0).toUpperCase())}</span>`}${dl.html}</button>
+    <span class="bt-nm">${esc(g.list.length > 1 ? btBase(s.name) : s.name)}${g.list.length > 1 ? ` ×${alive}` : ''}</span>${bar}${fxIconsHTML(x)}</div>`;
+}
+// HP mudou desde a última tela: o painel/sprite treme (dano) ou brilha (cura) e o número sobe
+function btDelta(x, hp) {
+  const m = (UI.btHp ||= {}); const was = m[x.id]; m[x.id] = hp;
+  if (was === undefined || was === hp) return { cls: '', html: '' };
+  const d = hp - was; return { cls: d < 0 ? 'hit' : 'heal', html: `<span class="bt-pop ${d < 0 ? 'no' : 'ok'}">${d < 0 ? '' : '+'}${fmt(d)}</span>` };
 }
 function btBar(k, cur, max) {
   return `<div class="bt-bar ${k}"><span class="lb">${k.toUpperCase()}</span><span class="tr"><b style="width:${barPct(Math.max(0, cur), max)}%"></b></span>
@@ -46,16 +52,23 @@ function btBar(k, cur, max) {
 }
 function btPanel(x, cur, tgt) {
   if (!x) return '<div class="bt-pan empty">VAZIO</div>';
-  const s = cmbStats(x); const hp = num(s.hp.cur); const p = btPerson(); const img = btImg(x);
-  return `<button class="bt-pan ${x === cur ? 'cur' : ''} ${x === tgt ? 'tgt' : ''} ${hp <= 0 ? 'down' : ''}" data-act="bt-target" data-arg="${esc(x.id)}">
-    <span class="bt-pnm">${esc(s.name)}</span><span class="bt-pic">
-    ${img ? `<img src="${img}" alt="">` : p ? `<img class="bt-pp" src="${p}" alt="">` : ''}</span>
-    <span class="bt-bars">${btBar('hp', hp, num(s.hp.max))}${num(s.mp.max) ? btBar('mp', num(s.mp.cur), num(s.mp.max)) : ''}</span></button>`;
+  const s = cmbStats(x); const hp = num(s.hp.cur); const p = btPerson(); const img = btImg(x); 
+  const dl = btDelta(x, hp);
+  // imagem à esquerda; à direita o nome em cima das barras e os ícones de efeito/buff embaixo do MP
+  return `<button class="bt-pan ${x === cur ? 'cur' : ''} ${x === tgt ? 'tgt' : ''} ${hp <= 0 ? 'down' : ''} ${dl.cls}"
+    data-act="bt-target" data-arg="${esc(x.id)}">
+    <span class="bt-pic">${img ? `<img src="${img}" alt="">` : p ? `<img class="bt-pp" src="${p}" alt="">` : ''}${dl.html}</span>
+    <span class="bt-side"><span class="bt-pnm">${esc(cmbName(x))}</span>
+    <span class="bt-bars">${btBar('hp', hp, num(s.hp.max))}${num(s.mp.max) ? btBar('mp', num(s.mp.cur), num(s.mp.max)) : ''}</span>
+    ${fxIconsHTML(x)}</span></button>`;
 }
+// linhas novas do registro aparecem uma de cada vez (atraso crescente), para dar tempo de entender o que houve
 function btMessage(st, cur) {
-  const last = S.log.slice(-2).map(l => `<div>${l.h}</div>`).join('');
-  const who = cur ? `<div class="bt-turn">▶ Vez de <b>${esc(cmbStats(cur).name)}</b>${cur.side === 'foe' ? ' (inimigo: o mestre age)' : ''}</div>` : '';
-  return `<div class="bt-msg" aria-live="polite">${who}${last || '<div class="mut">Nenhum inimigo à vista. Adicione no painel abaixo.</div>'}</div>`;
+  const tail = S.log.slice(-5); let k = 0; const seen = UI.btSeen ? tail.indexOf(UI.btSeen) : tail.length - 1;
+  const last = tail.map((l, i) => (i > seen ? `<div class="nw" style="--d:${(k++) * 0.45}s">${l.h}</div>` : `<div>${l.h}</div>`)).join('');
+  UI.btSeen = tail[tail.length - 1]; const say = typeof AUTO !== 'undefined' && AUTO.say ? `<div class="bt-say">${esc(AUTO.say)}</div>` : '';
+  const who = cur ? `<div class="bt-turn">▶ Vez de <b>${esc(cmbName(cur))}</b>${cur.side === 'foe' ? ' (inimigo: o mestre age)' : ''}</div>` : '';
+  return `<div class="bt-msg" aria-live="polite">${who}${say}${last || '<div class="mut">Nenhum inimigo à vista. Adicione no painel abaixo.</div>'}</div>`;
 }
 // aliados na ordem em que entraram no combate, não na da iniciativa
 const btAllies = st => st.list.filter(x => x.side === 'ally').map((x, i) => [x, x.seq ?? 1e9 + i])
@@ -64,8 +77,9 @@ function battleView(st) {
   const cur = st.list[st.turn]; const tgt = btTarget(st); const G = btGroups(st); const env = btEnv(st);
   const [a, b] = moonLabel(moonPhase()); const allies = btAllies(st);
   const pans = Array.from({ length: Math.max(6, Math.ceil(allies.length / 3) * 3) }, (_, i) => btPanel(allies[i], cur, tgt)).join('');
-  const cmd = [['bt-fight', 'FIGHT', 'Atacar ou usar habilidade'], ['bt-talk', 'TALK', 'Negociar (CAR contra CAR)'],
-    ['bt-escape', 'ESCAPE', 'Tentar fugir (AGI)'], ['bt-auto', 'AUTO', 'Aliados atacam o alvo até a vez de um inimigo']];
+  const cmd = [['bt-fight', 'FIGHT', 'Atacar ou usar habilidade'], ['bt-talk', 'TALK', 'Negociar com um demônio'],
+    ['bt-auto', 'AUTO', 'Todos agem sozinhos, um passo de cada vez, até você parar']];
+  const auto = typeof AUTO !== 'undefined' && AUTO.on;
   return `<div class="bt">
     <div class="bt-scene ${bgSceneStyle(env) ? 'env-custom' : 'env-' + env}"
       style="--n:${Math.max(1, G.length)};${esc(bgSceneStyle(env))}"><div class="bt-far"></div><div class="bt-wall l"></div>
@@ -76,7 +90,7 @@ function battleView(st) {
           ${bgOptions(env)}</select></label>
       ${G.map((g, i) => btFoe(g, i, G.length, tgt)).join('')}
       <div class="bt-cmd">${cmd.map(([k, n, t]) => `<button class="bt-c" data-act="${k}" title="${t}"
-        ${cur ? '' : 'disabled'}>${n}</button>`).join('')}</div></div>
+        ${cur && (!auto || k === 'bt-auto') ? '' : 'disabled'}>${auto && k === 'bt-auto' ? 'PARAR' : n}</button>`).join('')}</div></div>
     ${btMessage(st, cur)}
     <div class="bt-party">${pans}</div>
     ${tgt ? `<p class="tiny dim bt-tgt">Alvo: <b class="ye">${esc(cmbName(tgt))}
@@ -92,35 +106,3 @@ function btFight(c, t) {
   if (sel && t && t.id !== c.id) sel.value = t.id;
 }
 ACT['bt-fight'] = () => { const c = btCur(); if (c) btFight(c, btTarget(cmbState())); };
-// TALK: teste de CAR contra o CAR do alvo; o que se diz pesa tanto quanto o dado (o mestre decide)
-ACT['bt-talk'] = () => {
-  const c = btCur(); const t = btTarget(cmbState()); if (!c || !t || t === c) { toast('Escolha com quem conversar.', 'info'); return; }
-  const a = cmbStats(c), b = cmbStats(t);
-  const r1 = rollTest(a.o, { label: `Negociação (CAR) com ${b.name}`, mod: attrMod(a.attrs.CAR) });
-  const r2 = rollTest(b.o, { label: 'Negociação (CAR)', mod: attrMod(b.attrs.CAR) });
-  const res = r1.total > r2.total ? 'o alvo escuta' : r1.total < r2.total ? 'o alvo não se convence' : 'empate';
-  logLine(`${L_nm(a.name)} tenta conversar com ${L_nm(b.name)}: CAR ${fmt(r1.total)} contra ${fmt(r2.total)}, ${res}.
-    O que é dito pesa tanto quanto o dado; falhar custa o turno.`);
-  saveState(); refresh();
-};
-// ESCAPE: AGI contra a AGI do inimigo mais rápido de pé (sugestão para o mestre; quem foge ganha EXP reduzida)
-ACT['bt-escape'] = () => {
-  const st = cmbState(); const c = btCur(); if (!c) return; const a = cmbStats(c);
-  const foes = st.list.filter(x => x.side !== c.side && btAlive(x)).sort((x, y) => attrMod(cmbStats(y).attrs.AGI) - attrMod(cmbStats(x).attrs.AGI));
-  const r1 = rollTest(a.o, { label: 'Fuga (AGI)', mod: attrMod(a.attrs.AGI) });
-  if (!foes.length) { logLine(`${L_nm(a.name)} foge: não há ninguém de pé para impedir.`); saveState(); refresh(); return; }
-  const f = cmbStats(foes[0]); const r2 = rollTest(f.o, { label: 'Impedir a fuga (AGI)', mod: attrMod(f.attrs.AGI) });
-  logLine(`${L_nm(a.name)} tenta fugir: AGI ${fmt(r1.total)} contra ${fmt(r2.total)} de ${L_nm(f.name)}, ${r1.total > r2.total ? 'escapa' : 'não consegue'}.
-    O mestre confirma; fugir dá EXP reduzida.`);
-  saveState(); refresh();
-};
-// AUTO: cada aliado da vez faz o ataque básico no alvo (ou no primeiro inimigo de pé) até chegar a vez de um inimigo
-ACT['bt-auto'] = () => {
-  const st = cmbState(); let n = 0;
-  while (n < st.list.length) {
-    const c = st.list[st.turn]; if (!c || c.side !== 'ally' || !btAlive(c)) break;
-    const pick = btTarget(st); const t = pick && pick.side === 'foe' && btAlive(pick) ? pick : st.list.find(x => x.side === 'foe' && btAlive(x));
-    if (!t) break; btFight(c, t); ACT['cmb-act-ok'](); ACT['cmb-next'](); n++;
-  }
-  if (!n) toast('AUTO: agora é a vez de um inimigo (ou não há alvo de pé). O mestre resolve.', 'info');
-};

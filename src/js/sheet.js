@@ -21,7 +21,7 @@ SCREENS.home = {
         ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p><button class="btn ylw" data-act="go" data-arg="inicio">PRIMEIRA VEZ? VEJA O ROTEIRO</button>`}
         ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn ghost" data-act="char-out">EXPORTAR FICHA</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
       </div></div>
-      <div class="grid g2">${backupHTML()}<div>${storageHTML()}${prefsHTML()}${aboutHTML()}</div></div>`;
+      <div class="grid g2">${backupHTML()}<div>${autoBackupHTML()}${storageHTML()}${prefsHTML()}${aboutHTML()}</div></div>`;
   }
 };
 // um clique só seleciona (para APAGAR/DUPLICAR); clique duplo (ou toque duplo) na mesma ficha abre
@@ -551,7 +551,8 @@ function sheetSkills(c) {
   return `<div class="row" style="margin-bottom:10px"><button class="btn grn" data-act="skill-browse">+ DO BANCO DE HABILIDADES</button><button class="btn" data-act="skill-custom">+ HABILIDADE PRÓPRIA</button>
     <span class="dim small">Slots pela linhagem ${esc(c.lineage)} no nível ${c.level}. Habilidades acima do limite ficam marcadas em vermelho.</span></div>
     <div class="grid g3">${groups}</div>
-    <div class="win"><h3>PODER ÚNICO · ${esc(c.poder.cat || '')}</h3><p class="px" style="font-size:10px">${esc(c.poder.name || '—')}</p><p class="pre small">${esc(c.poder.text || 'Descreva na aba PERFIL.')}</p></div>`;
+    <div class="win"><h3>PODER ÚNICO · ${esc(c.poder.cat || '')}</h3><p class="px" style="font-size:10px">${esc(c.poder.name || '—')}</p><p class="pre small">${esc(c.poder.text || 'Descreva na aba PERFIL.')}</p>
+    ${puSheetHTML(c)}</div>`;
 }
 // ═══ Painéis rápidos do resumo (debaixo dos buffs): testes de atributo e os demônios para rolar sem trocar de tela ═══
 const QK_BASIC = '1d4 + FOR + Impacto';
@@ -792,6 +793,7 @@ function sheetNotes(c) {
       <div class="grid g2" style="gap:8px"><label class="f"><span>NOME</span><input type="text" data-bind="poder.name" value="${esc(c.poder.name)}"></label>
       <label class="f"><span>CATEGORIA</span><select data-bind="poder.cat">${['Ultimates', 'Conjunto de Vantagens', 'Evolutivos', 'Complexos'].map(x => opt(x, c.poder.cat)).join('')}</select></label></div>
       <label class="f"><span>DESCRIÇÃO</span><textarea data-bind="poder.text" data-norender rows="5">${esc(c.poder.text)}</textarea></label>
+      ${puSheetHTML(c)}
       <p class="tiny dim">A evolução do Poder Único é decidida em segredo pelo mestre.</p></div>
     <div class="win rivet"><h2>VANTAGENS DO ${esc(A.name.toUpperCase())} <span class="tiny ${peso > vantPesoMax(c) ? 'rd' : 'dim'}">peso ${peso}/${vantPesoMax(c)}</span></h2>
       <div class="vlist">${A.vantagens.map(v => vantCardOf(c, v, 'vant-toggle', vantChoiceHTML(c, v.name))).join('')}</div>

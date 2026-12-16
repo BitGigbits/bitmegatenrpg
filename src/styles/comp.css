@@ -1103,3 +1103,60 @@ tr.stored td { opacity: .6; }
 /* com uma janela aberta, a bandeja de dados vai para o topo e deixa o clique passar (nunca trava um botão da janela) */
 body:has(.modal-back) .dicetray { top: 8px; bottom: auto; pointer-events: none; }
 body:has(.modal-back) .dicetray .dhead button { pointer-events: auto; }
+
+/* ── batalha: textos maiores; painel com a imagem à esquerda e o nome em cima das barras; ícones de efeito ── */
+.bt-c { font-size: 15px; padding: 7px 16px; }
+.bt-nm { font-size: 19px; }
+.bt-msg { font-size: 19px; line-height: 1.15; min-height: 96px; max-height: 150px; overflow-y: auto; padding: 8px 12px; }
+.bt-msg .bt-turn { font-size: 19px; }
+.bt-pan { grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: 1fr; min-height: 112px; }
+.bt-pan .bt-pic, .bt-pan .bt-pic img { width: 84px; height: 84px; }
+.bt-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-self: center; }
+.bt-pnm { font-size: 21px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bt-bar { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 6px; }
+.bt-bar .lb { font-family: var(--px); font-size: 11px; }
+.bt-bar .v { font-size: 14px; min-width: 34px; }
+.bt-bar .tr { height: 14px; }
+.bt-fx { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 2px; }
+.bt-foe .bt-fx { justify-content: center; max-width: 180px; }
+.fxi { position: relative; width: 24px; height: 24px; display: inline-grid; place-items: center; background: #0b1316; border: 1px solid #000; }
+.fxi img { width: 24px; height: 24px; image-rendering: auto; }
+.fxi b { font: 9px var(--px); color: #fff; }
+.fxi i { position: absolute; right: -3px; bottom: -4px; font: 8px var(--px); font-style: normal; color: #fff; background: #000; padding: 1px 2px; border-radius: 2px; }
+.fxi.bad { box-shadow: 0 0 0 1px #ff5f5f; } .fxi.up { box-shadow: 0 0 0 1px #6dff86; } .fxi.down { box-shadow: 0 0 0 1px #ffa94a; }
+.fxi.x2 { box-shadow: 0 0 0 2px currentColor, 0 0 0 3px #000; }
+@media (max-width: 760px) {
+  .bt-pan { grid-template-columns: 56px minmax(0, 1fr); min-height: 84px; } .bt-pan .bt-pic, .bt-pan .bt-pic img { width: 56px; height: 56px; }
+  .bt-pnm { font-size: 18px; } .bt-msg { font-size: 17px; } .bt-c { font-size: 11px; padding: 5px 8px; } .bt-nm { font-size: 16px; }
+  .fxi, .fxi img { width: 20px; height: 20px; }
+}
+
+/* ── TALK ── */
+.talk-top { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.talk-img { width: 110px; height: 110px; object-fit: contain; image-rendering: auto; }
+.talk-rolls { margin: 6px 0 0; padding-left: 18px; }
+
+/* ── ritmo da luta: linhas novas aos poucos, anúncio do AUTO, dano/cura saltando ── */
+.bt-msg .nw { opacity: 0; animation: btIn .35s ease-out forwards; animation-delay: var(--d, 0s); }
+@keyframes btIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.bt-say { color: var(--ye, #ffd84a); font-weight: 700; border-left: 3px solid currentColor; padding-left: 8px; margin: 2px 0 4px;
+  animation: btIn .3s ease-out; }
+.bt-pic, .bt-spr { position: relative; }
+.bt-pop { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); font: 700 24px/1 var(--mono, monospace); pointer-events: none;
+  text-shadow: 0 2px 0 #000, 0 0 6px #000; opacity: 0; animation: btPop 1.6s ease-out .25s forwards; z-index: 3; white-space: nowrap; }
+.bt-pop.no { color: #ff5a5a; }
+.bt-pop.ok { color: #6dff8a; }
+@keyframes btPop { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+  70% { opacity: 1; transform: translate(-50%, -18px); } 100% { opacity: 0; transform: translate(-50%, -30px); } }
+.bt-pan.hit, .bt-foe.hit .bt-spr { animation: btShake .45s ease-in-out .2s 2; }
+@keyframes btShake { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.bt-pan.heal, .bt-foe.heal .bt-spr { animation: btGlow 1s ease-out .2s; }
+@keyframes btGlow { 0% { filter: none; } 40% { filter: drop-shadow(0 0 10px #6dff8a) brightness(1.3); } 100% { filter: none; } }
+@media (prefers-reduced-motion: reduce) { .bt-msg .nw, .bt-pop { animation-duration: .01s; } .bt-pan.hit, .bt-foe.hit .bt-spr { animation: none; } }
+
+/* ── Poder Único montado (macro) ── */
+.pu-box { margin-top: 8px; padding: 8px; border: 1px dashed var(--line, #444); }
+.pu-sum { margin: 6px 0 0 18px; font-size: 13px; }
+.pu-steps { display: grid; gap: 8px; margin-top: 8px; max-height: 50vh; overflow: auto; }
+.pu-step { border: 1px solid var(--line, #444); padding: 6px 8px; background: rgba(255, 255, 255, .03); }
+.pu-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }

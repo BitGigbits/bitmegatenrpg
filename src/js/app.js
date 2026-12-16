@@ -19,7 +19,7 @@ function boot() {
 }
 async function init() {
   PRISTINE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML; // o arquivo como veio, antes de qualquer tela (para o HTML dos jogadores)
-  await imgStoreOpen(); // imagens do IndexedDB para a memória (sem ele, segue com tudo no localStorage)
+  await Promise.all([imgStoreOpen(), bkOpen()]); // imagens do IndexedDB para a memória; lista dos backups automáticos
   loadState();
   setTimeout(() => { imgGC(); saveState(); }, 3000); // faxina das imagens sem uso e passa as imagens antigas para o IndexedDB
   if (!MT_BOOK || !MT_BOOK.archetypes) { document.getElementById('screen').innerHTML = '<div class="win"><h2 class="rd">LIVRO NÃO CARREGADO</h2><p>Recompile com node build.mjs.</p></div>'; return; }

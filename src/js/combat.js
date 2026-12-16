@@ -22,7 +22,7 @@ function cmbStats(x) {
   return {
     o, name: o.name, hp: o.hp, mp: o.mp, aff: o.aff || blankAff(), attrs: isChar ? d.attrs : (o.attrs || blankAttrs(10)),
     def: isChar ? d.def : (dc ? dc.def : num(x.def, 22)) + suku, esq: isChar ? d.esq : (dc ? dc.esq : num(x.esq, 25)) + suku,
-    init: isChar ? d.init : attrMod(o.attrs?.AGI ?? 10), level: num(o.level, 1), skills: o.skills || []
+    init: isChar ? d.init : attrMod(o.attrs?.AGI ?? 10), level: num(o.level, 1), skills: [...(o.skills || []), ...puSkill(o)]
   };
 }
 // seq: ordem de entrada no combate (os painéis da party seguem ela; a iniciativa só muda os turnos)
@@ -52,7 +52,7 @@ SCREENS.combat = {
     S.chars.filter(x => x !== c).forEach(x => opts.push(cmbOptChar(x, UI.cmbPick)));
     compVisible().forEach(d => opts.push(cmbOptComp(d, UI.cmbPick)));
     return `${battleView(st)}<div class="win"><div class="row sb"><h2 style="margin:0">PAINEL DE COMBATE · RODADA <span class="ye">${st.round}</span></h2>
-        <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
+        <div class="row"><button class="btn ylw" data-act="cmb-init">ROLAR INICIATIVA</button><button class="btn" data-act="cmb-next">PRÓXIMO TURNO ▶</button><button class="btn ghost" data-act="cmb-round">NOVA RODADA</button><button class="btn ghost" data-act="cmb-exp" title="EXP dos inimigos derrotados, dividido entre os personagens">EXP DA LUTA</button><button class="btn red" data-act="cmb-end">ENCERRAR</button></div></div>
       ${cur ? `<p class="small">Vez de <b class="ye">${esc(cmbStats(cur).name)}</b>. Ação Padrão · Ação Bônus · Reação. ${cur.guard ? 'Guard ativa.' : ''}</p>` : '<p class="small dim">Adicione combatentes e role a iniciativa (1d20 + mod AGI).</p>'}
       <div class="tscroll"><table class="t cmbt"><thead><tr><th></th><th>INIC.</th><th>NOME</th><th>VIDA</th><th>COEF.</th><th>ESTADO</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="7" class="mut">Ninguém em combate.</td></tr>'}</tbody></table></div></div>
     <div class="grid g2"><div class="win rivet"><h2>ADICIONAR</h2>
@@ -73,7 +73,7 @@ ACT['cmb-add'] = () => {
   const v = document.getElementById('cmb-pick').value; const side = document.querySelector('input[name=cside]:checked').value; const [k, id] = v.split(':');
   UI.cmbPick = v; UI.cmbSide = side; const pin = cmbPin(); const lv = num(document.getElementById('cmb-lv')?.value, 0); UI.cmbLv = lv || '';
   if (cmbAddLeveled(k, id, side, lv, pin)) return;
-  if (k === 'compnpc') { const d = compFind(id); const n = normalizeDemon(deep(d)); const dc = demonCoef(n); cmbAdd({ kind: 'npc', ...n, id: uid(), side, esq: dc.esq, def: dc.def }); }
+  if (k === 'compnpc') cmbAddSnap(normalizeDemon(deep(compFind(id))), side, id);
   else if (k === 'demon') { const dc = demonCoef(findDemon(id)); cmbAdd({ kind: k, ref: id, side, esq: dc.esq, def: dc.def }); }
   else cmbAdd({ kind: k, ref: id, side });
   refresh(); pin();
@@ -117,11 +117,18 @@ function newRound(st) {
     // efeitos sem limite (Veneno, Adormecer, Possessão, Petrificação) ficam com rounds null e não acabam sozinhos
     const { kept, gone } = effectTick(x.effects); x.effects = kept;
     if (gone.length) logLine(`${L_nm(cmbStats(x).name)} se livrou de ${gone.join(', ')} (limite de rodadas).`);
+    const bg = buffTick(x); if (bg.length) logLine(`${L_nm(cmbStats(x).name)}: ${bg.join(', ')} acabou (3 rodadas).`);
     if (x.kind === 'char') { const c = cmbSrc(x); if (c) lineageRound(c); }
   });
   logLine(`${L_c('Rodada ' + st.round)}.`);
 }
-ACT['cmb-end'] = () => askConfirm('Encerrar o combate? Fichas e demônios mantêm o HP atual; inimigos rápidos saem da lista.', 'ENCERRAR', () => { S.combat.list.filter(x => x.kind === 'char').forEach(x => { const c = cmbSrc(x); if (c?.lin) { c.lin.atmaRounds = c.atmaForm ? 1 : 0; c.lin.atmaImmune = 0; } }); S.combat = { round: 1, turn: 0, list: [] }; saveState(); logLine(`${L_c('Encerrando')} programa de combate.`); refresh(); }, false);
+// encerrar: com inimigos derrotados, primeiro a tela do EXP da luta (cmbexp.js)
+function cmbEndNow() {
+  S.combat.list.filter(x => x.kind === 'char').forEach(x => { const c = cmbSrc(x); if (c?.lin) { c.lin.atmaRounds = c.atmaForm ? 1 : 0; c.lin.atmaImmune = 0; } });
+  S.combat = { round: 1, turn: 0, list: [], env: S.combat.env }; saveState(); logLine(`${L_c('Encerrando')} programa de combate.`); refresh();
+}
+const CMB_END_ASK = 'Encerrar o combate? Fichas e demônios mantêm o HP atual; inimigos rápidos saem da lista.';
+ACT['cmb-end'] = () => cmbExpAsk() || askConfirm(CMB_END_ASK, 'ENCERRAR', cmbEndNow, false);
 function cmbById(id) { return cmbState().list.find(x => x.id === id); }
 ACT['cmb-fx-del'] = el => { const [id, j] = el.dataset.arg.split('|'); cmbById(id).effects.splice(+j, 1); saveState(); refresh(); };
 ACT['cmb-fx-try'] = el => {
@@ -240,6 +247,7 @@ ACT['cmb-act-ok'] = () => {
   const basicF = g('ca-basic'), resT = num(g('ca-res'));
   closeModal();
   const sk = skI >= 0 ? s.skills[skI] : { name: 'Ataque básico', category: 'Física', element: canonAff((basicF.match(/(Corte|Impacto|Perfurante)/) || [])[1]) || 'Impacto', formula: basicF, desc: 'acerto com FOR', mp: '' };
+  if (sk.poder) { puRun(s.o, x, t, { def: defMode, bonus }); refresh(); return; } // Poder Único montado (poder.js)
   if (sk.category === 'Efeito') {
     // resistência do alvo: a digitada, ou o atributo de resistência do efeito na ficha do alvo; afinidade do alvo no elemento conta contra
     const o = s.o; const ef = effectDef(effectOfSkill(sk)?.n); const res = resT || (ef ? effectResistVal(ef, ts.attrs) : 0);
@@ -251,7 +259,7 @@ ACT['cmb-act-ok'] = () => {
     const o = s.o; const mp = skillCost(o, sk).mp; if (mp && num(o.mp.cur) < mp) { toast('MP insuficiente.', 'bad'); return; }
     o.mp.cur = num(o.mp.cur) - mp;
     if (sk.heal && sk.formula) { const r = rollDamage(o, sk.formula, sk.name, { heal: true }); healTarget(t, r.total); }
-    else { const b = BUFFS.find(b => sk.name.startsWith(b.up) || sk.name.startsWith(b.down)); if (b) { t.buffs[b.k] = clamp(num(t.buffs[b.k]) + (sk.name.startsWith(b.up) ? 1 : -1), -2, 2); } logLine(`${L_c(sk.name)} de ${L_nm(s.name)} em ${L_nm(ts.name)}${b ? ` (${b.n} ${sign(t.buffs[b.k])})` : ''}.`); }
+    else { const b = BUFFS.find(b => sk.name.startsWith(b.up) || sk.name.startsWith(b.down)); if (b) buffApply(t, b.k, sk.name.startsWith(b.up) ? 1 : -1, o); logLine(`${L_c(sk.name)} de ${L_nm(s.name)} em ${L_nm(ts.name)}${b ? ` (${b.n} ${sign(t.buffs[b.k])})` : ''}.`); }
     saveState(); refresh(); return;
   }
   // custo

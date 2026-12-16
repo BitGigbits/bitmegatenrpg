@@ -134,9 +134,17 @@ ACT['roll-init'] = () => {
   const c = activeChar(); const d = derived(c); const g = diceGroup(`Iniciativa · ${c.name}`); const r = die(20); const tot = roundMT(r + d.init); g.total = tot;
   logLine(`Iniciativa ${L_nm(c.name)} rolou ${L_n(r)} ${sign(d.init)} = <b>${fmt(tot)}</b>.`); UI.lastRoll = `/r 1d20${d.init ? '+' + d.init : ''}`;
 };
-ACT['skill-use'] = el => { const o = skillOwner(el); useSkill(o, o.skills[+el.dataset.arg]); refresh(); };
+// habilidade que o demônio ainda não aprendeu (nível abaixo do "aprende no Nv"): não usa
+const lockMsg = (o, s) => {
+  if (!skillLocked(o, s)) return false; toast(`${o.name} só aprende ${s.name} no Nv ${s.learn} (está no ${num(o.level, 1)}).`, 'bad'); return true;
+};
+ACT['skill-use'] = el => {
+  const o = skillOwner(el); const s = o.skills[+el.dataset.arg]; if (lockMsg(o, s)) return; useSkill(o, s); refresh();
+};
 ACT['weapon-use'] = el => { const c = activeChar(); const e = c.equip[+el.dataset.arg]; if (e) useWeapon(c, e); refresh(); };
-ACT['skill-dmg'] = el => { const o = skillOwner(el); const s = o.skills[+el.dataset.arg]; rollDamage(o, s.formula, s.name, { heal: !!s.heal }); };
+ACT['skill-dmg'] = el => {
+  const o = skillOwner(el); const s = o.skills[+el.dataset.arg]; if (lockMsg(o, s)) return; rollDamage(o, s.formula, s.name, { heal: !!s.heal });
+};
 
 // ── tela DADOS ──
 SCREENS.dice = {

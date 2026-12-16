@@ -564,7 +564,7 @@ function quickPanelsHTML(c, d) {
   if (!c.demons.length) return tests;
   const list = c.demons.slice().sort((a, b) => Number(!!b.summoned) - Number(!!a.summoned));
   const row = x => { const img = x.token || demonImg(x); const own = 'demon:' + x.id;
-    const sk = x.skills.map((s, i) => [s, i]).filter(([s]) => s.category !== 'Passiva' && s.category !== 'Automática' && !s.reserve);
+    const sk = x.skills.map((s, i) => [s, i]).filter(([s]) => s.category !== 'Passiva' && s.category !== 'Automática' && !s.reserve && !skillLocked(x, s));
     return `<div class="qk-dm ${x.summoned ? 'on' : ''}">
       <div class="qk-hd">${img ? `<img class="tokimg" src="${esc(img)}" alt="">` : '<span class="tokimg none">?</span>'}<div class="grow1"><div class="row sb"><b class="px dnm">${esc(x.name)}</b><span class="tiny dim">Nv ${x.level}${x.summoned ? ' · <span class="gr">INVOCADO</span>' : ''}</span></div>
         <div class="qk-bars"><span class="tiny">HP <b>${num(x.hp.cur)}</b>/${num(x.hp.max)}</span>${hpBar(x.hp.cur, x.hp.max)}<span class="tiny">MP <b>${num(x.mp.cur)}</b>/${num(x.mp.max)}</span><div class="bar mp"><b style="width:${barPct(x.mp.cur, x.mp.max)}%"></b></div></div>
@@ -601,17 +601,17 @@ function skillCard(s, i, c, opts = {}) {
   const cl = c && c.mp && (s.mp || s.hp) ? skillCostLabel(c, s) : null;
   const costs = cl ? `<span class="${cl.changed ? 'cy' : ''}" title="${esc(cl.why)}${s.mp ? ' · livro: MP ' + esc(s.mp) : ''}${s.hp ? ' · livro: HP ' + esc(s.hp) : ''}">${esc(cl.text)}</span>` : [s.mp ? `MP ${esc(s.mp)}` : '', s.hp ? `HP ${esc(s.hp)}` : ''].filter(Boolean).join(' · ');
   const tdc = s.tdc === null || s.tdc === undefined ? '' : `TdC ${sign(num(s.tdc) + num(s.tdcBonus))}`;
-  const canHit = s.category !== 'Passiva' && s.category !== 'Automática';
+  const lock = skillLocked(c, s); const canHit = s.category !== 'Passiva' && s.category !== 'Automática' && !lock;
   const owner = opts.owner || 'char';
   return `<div class="skill"><div class="hd">${skillIcon(s)}<span class="nm">${s.icon ? esc(s.icon) + ' ' : ''}${esc(s.name)}</span>${s.reserve ? '<span class="tag mut" title="Guardada: não ocupa slot">DEPÓSITO</span>' : ''}${s.vant ? '<span class="tag cy" title="Veio de vantagem: não ocupa slot">SEM SLOT</span>' : ''}${s.dormant ? '<span class="tag or" title="Tier acima do permitido: desperta quando o nível deixar">ADORMECIDA</span>' : ''}${s.pot ? `<span class="tag cy" title="Bênção: potencial">POT +${s.pot}</span>` : ''}${s.unique ? '<span class="tag pk" title="Habilidade única: não passa por herança na fusão">ÚNICA</span>' : ''}${s.inherited ? '<span class="tag lg" title="Herdada na fusão">HERDADA</span>' : ''}${s.from ? `<span class="tiny dim" title="De onde veio">${esc(s.from)}</span>` : ''}
-      <span class="tag cat-${esc(s.category || '')}">${esc(s.category || '?')}</span>${tierTag(s)}${s.learn ? `<span class="tag lg" title="Nível em que o demônio aprende">NV ${esc(s.learn)}</span>` : ''}
+      <span class="tag cat-${esc(s.category || '')}">${esc(s.category || '?')}</span>${tierTag(s)}${s.learn ? `<span class="tag ${lock ? 'or' : 'lg'}" title="Nível em que o demônio aprende">${lock ? '🔒 APRENDE NO ' : ''}NV ${esc(s.learn)}</span>` : ''}
       <span class="tiny dim">${esc(s.element || '')}</span>
       <span class="grow"></span><span class="tiny ye">${costs}${costs && tdc ? ' · ' : ''}${tdc}</span></div>
     <div class="ds">${hl(s.desc || (s.missing ? 'Habilidade fora do banco: o mestre pode cadastrá-la no banco de habilidades.' : ''))}</div>
     ${num(s.up) ? `<div class="ds cy">Melhoria +${s.up}: ${s.upNote ? hl(s.upNote) : '<span class="mut">o mestre ainda não anotou o que mudou</span>'}</div>` : ''}
     ${!opts.readonly ? `<div class="row" style="margin-top:4px">
       ${canHit ? `<button class="btn" data-act="skill-use" data-arg="${i}" data-owner="${esc(owner)}">USAR</button>` : ''}
-      ${s.formula ? `<button class="btn ghost" data-act="skill-dmg" data-arg="${i}" data-owner="${esc(owner)}" title="${esc(s.formula)}">${s.heal ? 'CURA' : 'DANO'} ${esc(s.formula)}</button>` : ''}
+      ${s.formula && !lock ? `<button class="btn ghost" data-act="skill-dmg" data-arg="${i}" data-owner="${esc(owner)}" title="${esc(s.formula)}">${s.heal ? 'CURA' : 'DANO'} ${esc(s.formula)}</button>` : ''}
       <span class="grow"></span>
       ${owner === 'char' && c ? lineageSkillBtns(c, s, i) : ''}
       ${owner === 'char' ? `<label class="tiny dim" title="+1 de TdC por marcos de AGI/INT">TdC+<input type="number" class="w40" value="${num(s.tdcBonus)}" data-act-change="skill-tdc" data-arg="${i}"></label>` : ''}

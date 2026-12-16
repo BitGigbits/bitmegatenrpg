@@ -81,5 +81,30 @@ check('subida manual do demônio: ★ no atributo sugerido', await ev(`(() => { 
 check('personagem sem skills nem uso: segue o aumento do arquétipo', await ev(`(() => { const c = newChar(); c.archetype = MT_BOOK.archetypes[0].name; c.bonusChoice = 0; c.attrUse = {};
   const b = archetypeOf(c).bonus[0]; const top = Object.entries(b).sort((x, y) => y[1] - x[1]).map(x => x[0]); return lvSuggestAttrs(c).every(k => top.slice(0, 2).includes(k)); })()`));
 
+// ═══ habilidades que o demônio ainda não aprendeu ═══
+await ev(`(() => { S.combat = null; const uk = S.compendium.find(x => x.name === 'Ukobach'); cmbAddSnap(normalizeDemon(deep(uk)), 'foe', uk.id);
+  cmbAdd({ kind: 'char', ref: activeChar().id, side: 'ally' }); UI.sub.sim = 'lutar'; go('sim'); window.UK_LOCK = ['Quebra de Fogo', 'Toque de Medo', 'Maragi']; return true; })()`);
+check('combate: Ukobach Nv 1 só tem Agi e Sukunda (as do Nv 2 e 3 não aparecem)', await ev(`(() => { const u = cmbState().list.find(y => /Ukobach/.test(cmbName(y)));
+  const names = cmbStats(u).skills.map(k => k.name); return cmbStats(u).level === 1 && names.includes('Agi') && names.includes('Sukunda')
+    && !UK_LOCK.some(n => names.includes(n)); })()`));
+check('FIGHT: a janela de ação não oferece habilidade futura', await ev(`(() => { const st = cmbState(); const u = st.list.find(y => /Ukobach/.test(cmbName(y))); st.turn = st.list.indexOf(u);
+  ACT['cmb-act']({ dataset: { arg: u.id } }); const o = [...document.querySelectorAll('#ca-sk option')].map(x => x.textContent); closeModal();
+  return o.some(t => t.startsWith('Agi')) && !o.some(t => UK_LOCK.some(n => t.startsWith(n))); })()`));
+check('AUTO: em 200 escolhas o Ukobach Nv 1 nunca usa habilidade futura', await ev(`(() => { const st = cmbState(); const u = st.list.find(y => /Ukobach/.test(cmbName(y)));
+  const used = new Set(); for (let i = 0; i < 200; i++) { const p = aiPlan(st, u); if (p) used.add(p.sk.name); cmbStats(u).mp.cur = cmbStats(u).mp.max; }
+  return used.size > 0 && ![...used].some(n => UK_LOCK.includes(n)); })()`));
+check('subindo para o Nv 3 ele passa a ter Maragi no combate', await ev(`(() => { const u = cmbState().list.find(y => /Ukobach/.test(cmbName(y))); const o = cmbStats(u).o; o.level = 3;
+  const ok = cmbStats(u).skills.some(k => k.name === 'Maragi'); o.level = 1; return ok; })()`));
+check('ficha do demônio Nv 1: habilidade futura com 🔒 e sem USAR; o atalho recusa sem gastar MP', await ev(`(() => { const c = activeChar();
+  const d = normalizeDemon(deep(S.compendium.find(x => x.name === 'Ukobach'))); d.id = uid(); d.level = 1; c.demons.push(d); UI.sub.demons = 'stock'; UI.demonSel = d.id; go('demons');
+  const card = [...document.querySelectorAll('.dsheet .skill')].find(k => /Maragi/.test(k.querySelector('.nm').textContent));
+  const i = d.skills.findIndex(k => k.name === 'Maragi'); const mp = d.mp.cur;
+  ACT['skill-use']({ dataset: { arg: String(i), owner: 'demon:' + d.id } });
+  return /🔒 APRENDE NO NV 3/.test(card.textContent) && !card.querySelector('[data-act=skill-use]') && d.mp.cur === mp; })()`));
+check('resumo: botões rápidos do demônio sem habilidade futura', await ev(`(() => { const c = activeChar(); const d = c.demons.at(-1); go('status', 'resumo');
+  const btns = [...document.querySelectorAll('.qk-dm [data-act=skill-use][data-owner="demon:' + d.id + '"]')].map(b => b.textContent);
+  return btns.some(t => /Agi/.test(t)) && !btns.some(t => /Maragi|Quebra de Fogo|Toque de Medo/.test(t)); })()`));
+check('personagem não tem trava de nível nas habilidades', await ev(`(() => { const c = activeChar(); return !skillLocked(c, { name: 'x', learn: 99 }); })()`));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

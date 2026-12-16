@@ -13,6 +13,8 @@ function cmbSrc(x) {
   if (x.kind === 'demon') return findDemon(x.ref);
   return x; // inimigo rápido
 }
+// demônio só usa a habilidade a partir do nível em que aprende (skill.learn); personagem não tem essa trava
+const skillLocked = (o, s) => !!o && !o.bonus && !!s && num(s.learn) > num(o.level, 1);
 function cmbStats(x) {
   const o = cmbSrc(x) || x; const isChar = x.kind === 'char';
   const d = isChar ? derived(o) : null;
@@ -22,7 +24,7 @@ function cmbStats(x) {
   return {
     o, name: o.name, hp: o.hp, mp: o.mp, aff: o.aff || blankAff(), attrs: isChar ? d.attrs : (o.attrs || blankAttrs(10)),
     def: isChar ? d.def : (dc ? dc.def : num(x.def, 22)) + suku, esq: isChar ? d.esq : (dc ? dc.esq : num(x.esq, 25)) + suku,
-    init: isChar ? d.init : attrMod(o.attrs?.AGI ?? 10), level: num(o.level, 1), skills: [...(o.skills || []), ...puSkill(o)]
+    init: isChar ? d.init : attrMod(o.attrs?.AGI ?? 10), level: num(o.level, 1), skills: [...(o.skills || []).filter(k => !k.dormant && !skillLocked(o, k)), ...puSkill(o)]
   };
 }
 // seq: ordem de entrada no combate (os painéis da party seguem ela; a iniciativa só muda os turnos)

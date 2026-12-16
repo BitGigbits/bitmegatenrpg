@@ -225,7 +225,7 @@ const LINEAGES = [
   },
   {
     n: 'Atma Avatar', pp: 24, slots: { A: 7, P: 4, Au: 1 }, grow: [['A', 7]], magn: [1000, 250],
-    res: [{ k: 'SAN', n: 'Sanidade', max: 100 }, { k: 'AP', n: 'Pontos de Atma' }], atma: true,
+    res: [{ k: 'SAN', n: 'Sanidade', max: 100 }, { k: 'AP', n: 'Pontos de Atma' }], atma: true, startSkills: 0, startMantra: true,
     note: 'Transformar: 35 + 7×nível de MAGn e 5 de Sanidade. A partir da 2ª rodada: 5 + 3×nível de MAGn e 2 de Sanidade por rodada.'
   },
   {

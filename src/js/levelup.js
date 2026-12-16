@@ -150,7 +150,7 @@ function renderLevelModal() {
     <h3 style="margin-top:10px">3 · HP E MP</h3>
     <div class="row">${z.arch ? `<select data-act-change="lv-growth" aria-label="Crescimento do novo arquétipo">${An.growth.map((x, i) => opt(i, z.growth, `${x.hp} + VIT de HP · ${x.mp} + MAG de MP`)).join('')}</select><span class="tiny or">novo arquétipo: escolha o crescimento (vale daqui em diante)</span>`
       : `<span class="small">Crescimento da criação: <b>${esc(g.hp)} + VIT</b> de HP · <b>${esc(g.mp)} + MAG</b> de MP</span>`}
-      ${z.hp === null ? `<button class="btn" data-act="lv-hp">ROLAR</button>` : `<span>HP <b class="ye">+${z.hp.total}</b> <span class="tiny dim">${esc(z.hp.text)}</span> · MP <b class="cy">+${z.mp.total}</b> <span class="tiny dim">${esc(z.mp.text)}</span></span>`}</div>
+      ${z.hp === null ? `<button class="btn" data-act="lv-hp">ROLAR</button>` : `<span>HP <b class="ye">+${z.hp.total}</b> <span class="tiny dim">${esc(z.hp.text)}</span> · MP <b class="cy">+${z.mp.total}</b> <span class="tiny dim">${esc(z.mp.text)}</span></span>${growOnesBtn('lv-ones', z.hp, z.mp)}`}</div>
     ${perHTML}${affHTML}${vantHTML}${blessHTML}
     ${lvDiffHTML(c, pv.c, pv.extra)}
     ${newMarcos.length ? `<h3 style="margin-top:10px">MARCOS ALCANÇADOS</h3>${newMarcos.map(m => `<p class="small gr">■ ${esc(m.req)}: ${esc(m.text)}</p>`).join('')}` : ''}
@@ -188,11 +188,11 @@ function lvRollHp(c, z) {
   const Ag = lvArchOf(c, z); const g = Ag.growth[z.growth] || Ag.growth[0];
   // o modificador entra mesmo negativo depois do nível 1; o mínimo por nível é 1
   const sub = { attrs: lvAfter(c, z), aff: c.aff };
-  const hp = evalFormula(g.hp + ' + VIT', sub), mp = evalFormula(g.mp + ' + MAG', sub);
-  hp.total = Math.max(1, hp.total); mp.total = Math.max(1, mp.total);
-  z.hp = hp; z.mp = mp;
+  z.hp = growRoll(sub, g.hp + ' + VIT', 'Crescimento de HP'); z.mp = growRoll(sub, g.mp + ' + MAG', 'Crescimento de MP');
 }
 ACT['lv-hp'] = () => { lvRollHp(activeChar(), UI.lv); renderLevelModal(); };
+// dado de HP/MP que deu 1: rola de novo, uma única vez
+ACT['lv-ones'] = () => { const z = UI.lv; growRerollOnes(z.hp); growRerollOnes(z.mp); renderLevelModal(); };
 // ── sugestões do AUTOMÁTICO ──
 // atributos: os dois maiores do aumento de atributos escolhido no arquétipo; sem escolha, os dois maiores da ficha
 function lvSuggestAttrs(c) {
@@ -228,7 +228,7 @@ function lvAutoFill(c, z, noAsk = false) {
   const G = levelGains(c.level + 1);
   z.chosen = lvSuggestAttrs(c);
   diceGroup('Atributos aleatórios (2d8)'); z.random = rollDice(2, 8).map(i => ATTR_KEYS[i - 1]);
-  lvRollHp(c, z);
+  lvRollHp(c, z); growRerollOnes(z.hp); growRerollOnes(z.mp);
   if (G.per) z.per = lvSuggestPer(c);
   if (G.aff) z.aff = lvSuggestAff(c);
   if (G.vant && !z.vant) {
@@ -246,7 +246,7 @@ function charAutoLevel(c, target) {
   return n;
 }
 ACT['lv-ok'] = () => {
-  const c = activeChar(), z = UI.lv; const G = levelGains(c.level + 1);
+  if (diceBusy()) return; const c = activeChar(), z = UI.lv; const G = levelGains(c.level + 1);
   if (G.per && lvPerCheck(c, z.per).errs.length) return;
   const { per, blessTxt, linNotes, oldArch, vantAsk } = lvCommit(c, z);
   closeModal(); saveState();
@@ -362,7 +362,7 @@ function validateChar(c) {
   if (!A.growth[num(c.growth)]) add('warn', 'Arquétipo', 'Opção de crescimento de HP/MP inválida para este arquétipo.', fx('growth', 'Usar o 1º crescimento de HP/MP do arquétipo', () => { c.growth = 0; }));
   const { lim: LIM, src: limSrc } = archLimits(A);
   if (LIM) {
-    const bad = c.skills.filter(s => s.tier && LIM[s.category] && !s.vant).map(s => ({ s, need: LIM[s.category][num(s.tier) - 1] })).filter(x => x.need === null || x.need === undefined ? true : c.level < x.need);
+    const bad = c.skills.filter(s => s.tier && LIM[s.category] && !s.vant && !s.dormant).map(s => ({ s, need: LIM[s.category][num(s.tier) - 1] })).filter(x => x.need === null || x.need === undefined ? true : c.level < x.need);
     const src = limSrc === 'mestre' ? ' (tabela do mestre)' : '';
     if (bad.length) add('bad', 'Habilidades', `Limitação do ${A.name}${src}: ${bad.map(x => `${x.s.name} (${x.s.category} T${x.s.tier}${x.need ? ', só no Nv ' + x.need : ', proibida'})`).join(' · ')}.`,
       fx('skill-tier', `Guardar no depósito: ${bad.map(x => x.s.name).join(', ')}`, () => { bad.forEach(x => { x.s.reserve = true; }); }));

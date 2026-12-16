@@ -200,7 +200,8 @@ function genChar(p) {
   c.lineage = p.lin || genPick(LINEAGES.filter(L => !L.wip)).n;
   const arch = MT_BOOK.archetypes.map(a => a.name); c.archetype = arch.includes(p.arch) ? p.arch : genPick(role.arch.length && rnd(10) <= 8 ? role.arch : arch);
   c.alignLC = genPick(ALIGN_LC); c.alignLD = genPick(ALIGN_LD);
-  const z = genAttrs(c, role); genHpMp(c, role, z); genPerProf(c, role); genSkills(c, role); const aff = genAff(c, role); genVants(c);
+  const z = genAttrs(c, role); genHpMp(c, role, z); genPerProf(c, role); genSkills(c, role);
+  if (lineageOf(c).startMantra) atmaStartMantra(c, genPick(atmaStartPool())); const aff = genAff(c, role); genVants(c);
   const mx = magnMaxOf(c); if (mx !== null) c.magn = { cur: mx, max: mx };
   if (lineageOf(c).res.some(r => r.k === 'SP')) c.res.SP = spMaxOf(c);
   if (lineageOf(c).res.some(r => r.k === 'EL')) c.res.EL = elMaxOf(c);

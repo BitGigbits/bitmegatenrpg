@@ -159,6 +159,7 @@ ACT['sys-import'] = el => {
     if (j.char || Array.isArray(j.chars)) { importChars(j.char ? [j.char] : j.chars); return; }
     if (Array.isArray(j.demons)) { importDemons(j.demons); return; }
     if (j.book && typeof j.book === 'object') { importBook(j.book); return; }
+    if (j.compX) { importCompX(j); return; }
     if (!j.data || !Array.isArray(j.data.chars)) { toast('Backup sem personagens.', 'bad'); return; }
     if (!isMaster()) { importPlayerBackup(j.data); return; }
     askConfirm(`Substituir tudo o que está neste COMP pelo backup (${j.data.chars.length} personagem(ns))?`, 'SUBSTITUIR', () => {
@@ -181,6 +182,14 @@ ACT['qb-export'] = el => {
   else if (k === 'demons') { if (!c) return; download(`demonios-${fileSafe(c.name)}-${stamp()}.json`, JSON.stringify({ app: 'megaten-comp', v: 2, demons: c.demons }, null, 1)); }
   else if (k === 'book') download(`livro-${stamp()}.json`, JSON.stringify({ app: 'megaten-comp', v: 2, book: { db: S.db, compendium: S.compendium } }, null, 1));
   logLine(`${L_ok('Backup rápido')}: ${k === 'chars' ? 'fichas' : k === 'demons' ? 'demônios' : 'livro'}.`);
+};
+// um demônio só: o arquivo entra em DEMÔNIOS DO USUÁRIO (IMPORTAR DEMÔNIO)
+ACT['dm-import'] = el => {
+  const f = el.files[0]; if (!f) return; const rd = new FileReader();
+  rd.onload = () => { let j; try { j = JSON.parse(rd.result); } catch (e) { toast('Arquivo inválido (não é JSON).', 'bad'); return; }
+    const list = j?.app === 'megaten-comp' ? (Array.isArray(j.demons) ? j.demons : j.demon ? [j.demon] : null) : null;
+    if (!list) { toast('Este arquivo não é um demônio do COMP.', 'bad'); return; } importDemons(list); };
+  rd.readAsText(f); el.value = '';
 };
 ACT['dm-export'] = el => { const d = findDemon(el.dataset.arg); if (!d) return; download(`demonio-${fileSafe(d.name)}-${stamp()}.json`, JSON.stringify({ app: 'megaten-comp', v: 2, demons: [d] }, null, 1)); };
 function importChars(list) {

@@ -38,7 +38,7 @@ function loadState() {
   S.settings = Object.assign(fresh.settings, S.settings && typeof S.settings === 'object' ? S.settings : {});
   S.db = S.db && typeof S.db === 'object' ? S.db : {};
   S.chars.forEach(c => { normalizeChar(c); c.demons.forEach(normalizeDemon); });
-  S.compendium.forEach(d => compLevelSync(normalizeDemon(d)));
+  S.compendium.forEach(d => compLevelSync(normalizeDemon(d))); compXNormalize();
   seedCompendium(); syncBuiltinData();
   if (typeof applyPack === 'function') applyPack(); // HTML de jogadores: dados do mestre embutidos
 }
@@ -235,11 +235,12 @@ function parseFormula(expr) {
 }
 // subject: ficha ou demônio (attrs, aff, pericias, level). Retorna total e explicação.
 function evalFormula(expr, subject, opts = {}) {
-  const terms = parseFormula(expr); let total = 0; const parts = []; const dice = [];
+  const terms = parseFormula(expr); let total = 0; const parts = []; const dice = []; const rolls = [];
   for (const t of terms) {
     let v = 0, label = '';
     if (t.type === 'dice') {
-      const r = t.s >= 1 ? rollDice(t.n, Math.min(t.s, 1e6)) : []; r.forEach(x => dice.push(x));
+      const r = t.s >= 1 ? rollDice(t.n, Math.min(t.s, 1e6)) : [];
+      r.forEach(x => { dice.push(x); rolls.push({ s: t.s, v: x, m: t.mult * t.sg * (opts.mult || 1) }); });
       v = r.reduce((a, b) => a + b, 0) * t.mult; label = `${t.n}d${t.s}[${r.length > 20 ? r.slice(0, 20).join(',') + ',…' : r.join(',')}]${t.mult !== 1 ? '×' + fmt(t.mult) : ''}${t.capped ? ' (máx. ' + MAX_DICE + ' dados)' : ''}`;
     } else if (t.type === 'n') { v = t.v; label = fmt(t.v); }
     else if (t.type === 'attr') { v = attrMod(subject?.attrs?.[t.k]) * t.mult; label = `${t.mult !== 1 ? fmt(t.mult) + '×' : ''}${t.k}(${sign(attrMod(subject?.attrs?.[t.k]))})`; }
@@ -251,7 +252,7 @@ function evalFormula(expr, subject, opts = {}) {
   }
   if (opts.mult && opts.mult !== 1) total *= opts.mult;
   total = roundMT(total);
-  return { total, text: parts.join(' '), dice, unknown: terms.filter(t => t.type === 'unk').map(t => t.k) };
+  return { total, text: parts.join(' '), dice, rolls, unknown: terms.filter(t => t.type === 'unk').map(t => t.k) };
 }
 
 // ── personagem ──

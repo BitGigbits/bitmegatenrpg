@@ -295,7 +295,7 @@ function scopeObj(el) {
   const [k, id] = sc.split(':');
   if (k === 'demon') return findDemon(id);
   if (k === 'cmb') return S.combat?.list.find(x => x.id === id);
-  if (k === 'comp') return isMaster() ? S.compendium.find(x => x.id === id) : null; // compêndio: só o mestre edita
+  if (k === 'comp') return isMaster() ? compFind(id) : null; // compêndio: só o mestre edita
   if (k === 'skilldb') return isMaster() ? dbSkillsEditable()[+id] : null;
   if (k === 'itemdb') return isMaster() ? dbItemsEditable()[+id] : null;
   if (k === 'effectdb') return isMaster() ? dbEffectsEditable()[+id] : null;

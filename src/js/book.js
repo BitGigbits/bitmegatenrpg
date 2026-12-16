@@ -236,23 +236,17 @@ const blockText = b => (b.t === 'table' ? b.v.map(r => (r.sec ? r.sec : r.join('
 SCREENS.book = {
   render() {
     const chs = bookChapters(); const q = (UI.bookQ || '').trim(); const ci = clamp(UI.bookCh ?? 0, 0, chs.length - 1); const ch = chs[ci];
-    const re = q ? accentRe(q) : null;
+    const re = q ? bqRegex(bqWords(q)) : null;
     const fmtT = s => (re ? markText(s, re) : hl(s));
     const body = blocksHTML(ch.blocks, fmtT, bookImgs(ch.title), ch.title);
     // índice agrupado
     const toc = chs.map(c => `<a href="#" class="${c.i === ci ? 'on' : ''} ${c.parent ? 'sub' : ''}" data-act="book-ch" data-arg="${c.i}">${esc(c.name)}${c.custom ? ' <span class="tag gr">NOVO</span>' : ''}</a>`).join('');
-    let results = '';
-    if (q) {
-      const rq = accentRe(q, 'i'); const hits = [];
-      chs.forEach(c => { const n = c.blocks.filter(b => rq.test(blockText(b))).length + (rq.test(c.name) ? 1 : 0); if (n) hits.push({ c, n }); });
-      results = `<div class="win rivet"><h2>BUSCA: "${esc(q)}"</h2>${hits.length ? hits.map(h => `<a href="#" class="hit ${h.c.i === ci ? 'on' : ''}" data-act="book-ch" data-arg="${h.c.i}">${esc(h.c.name)} <span class="ye">${h.n}</span></a>`).join('') : '<p class="mut">Nada encontrado.</p>'}
-        <p><a href="#" data-act="book-clear">limpar busca</a></p></div>`;
-    }
+    const results = q ? bookResultsHTML(q, ci) : '';
     const prev = chs[ci - 1], next = chs[ci + 1];
     const nav = `<div class="row sb booknav">${prev ? `<button class="btn ghost" data-act="book-ch" data-arg="${ci - 1}">◀ ${esc(prev.name)}</button>` : '<span></span>'}<span class="dim small">${ci + 1} / ${chs.length}</span>${next ? `<button class="btn ghost" data-act="book-ch" data-arg="${ci + 1}">${esc(next.name)} ▶</button>` : '<span></span>'}</div>`;
     return `<div class="grid side bookgrid"><div class="booktoc-wrap">
         <div class="win rivet"><h2>CAPÍTULOS</h2>
-          <form class="row" data-act-submit="book-search"><input type="search" class="grow1" id="bookq" placeholder="Buscar no livro" value="${esc(q)}" aria-label="Buscar no livro"><button class="btn" type="submit">BUSCAR</button></form>
+          <form class="row" data-act-submit="book-search"><input type="search" class="grow1" id="bookq" placeholder="Buscar no livro (palavras em qualquer ordem)" value="${esc(q)}" aria-label="Buscar no livro" data-act-input="book-type" autocomplete="off"><button class="btn" type="submit">BUSCAR</button></form>
           <select class="full mobile-only" data-act-change="book-ch-sel" aria-label="Capítulo">${chs.map(c => opt(c.i, ci, (c.parent ? '— ' : '') + c.name)).join('')}</select>
           <div class="toc desktop-only">${toc}</div>
           ${isMaster() ? '<button class="btn grn" data-act="book-new" style="margin-top:8px">+ NOVO CAPÍTULO</button>' : ''}</div>${results}</div>
@@ -268,8 +262,8 @@ ACT['book-ch'] = el => {
 ACT['book-ch-sel'] = el => { UI.bookCh = +el.value; refresh(); };
 ACT['book-search'] = () => {
   const q = document.getElementById('bookq').value.trim(); UI.bookQ = q;
-  if (q) { const rq = accentRe(q, 'i'); const c = bookChapters().find(c => rq.test(c.text) || rq.test(c.name)); if (c) UI.bookCh = c.i; }
-  refresh();
+  clearTimeout(_bqT); const hit = q ? bqSearch(q).hits[0] : null; if (hit) UI.bookCh = hit.c.i;
+  refresh(); if (hit) bookScrollHit(0);
 };
 ACT['book-q'] = el => { UI.bookQ = el.value; refresh(); };
 ACT['book-clear'] = () => { UI.bookQ = ''; refresh(); };

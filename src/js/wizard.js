@@ -321,19 +321,23 @@ ACT['wiz-aff-clear'] = () => { const p = WIZ.aff.prot; WIZ.aff = { prot: p, phys
 function wizSkills() {
   const c = WIZ.c, L = lineageOf(c);
   const t1 = wizSkillPool(); const max = startSkillsOf(L), full = c.skills.length >= max;
+  if (L.startMantra) return `<div class="grid g2"><div class="win rivet"><h2>PASSO 6 · MANTRA INICIAL</h2>${wizMantraHTML(c)}</div>
+    ${wizPoderHTML(c, L)}</div>`;
   return `<div class="grid g2"><div class="win rivet"><h2>PASSO 6 · HABILIDADES <span class="tiny ${c.skills.length > max ? 'rd' : c.skills.length === max ? 'gr' : 'ye'}">${c.skills.length}/${max}</span></h2>
       <p class="small dim">Habilidades de sistema (Agi, Pancada...): a linhagem ${esc(L.n)} começa com ${max === 1 ? 'uma' : max}, combinada com o mestre.${L.startSkillNote ? ` <span class="or">${esc(L.n)}: ${esc(L.startSkillNote)}.</span>` : ''}</p>
       <div class="row"><input type="search" id="wsk" class="grow1" list="wsk-list" placeholder="Digite para buscar: nome, elemento ou categoria" autocomplete="off" ${full ? 'disabled' : ''}>
         <datalist id="wsk-list">${t1.map(s => `<option value="${esc(wizSkillLabel(s))}"></option>`).join('')}</datalist>
         <button class="btn" data-act="wiz-skill-add" ${full ? 'disabled title="Limite da linhagem atingido"' : ''}>ADICIONAR</button></div>
       ${c.skills.map((s, i) => `<div class="row sb wsk"><span>${affIcon(s.element, 'sm')} <b>${esc(s.name)}</b> <span class="tiny dim">${esc(s.element)}</span> ${tierTag(s)}</span><button class="btn ghost ico" data-act="wiz-skill-del" data-arg="${i}" aria-label="Remover">×</button></div>`).join('') || '<p class="mut">Nenhuma ainda.</p>'}
-      <p class="tiny dim">Habilidades de linhagem e as do mestre podem ser adicionadas depois na ficha (aba SKILLS).</p></div>
-    <div class="win rivet"><h2>PODER ÚNICO (HABILIDADE ORIGINAL)</h2>
+      <p class="tiny dim">Habilidades de linhagem e as do mestre podem ser adicionadas depois na ficha (aba SKILLS).</p></div>${wizPoderHTML(c, L)}</div>`;
+}
+function wizPoderHTML(c, L) {
+  return `<div class="win rivet"><h2>PODER ÚNICO (HABILIDADE ORIGINAL)</h2>
       <label class="f"><span>NOME</span><input type="text" data-bind="c.poder.name" value="${esc(c.poder.name)}"></label>
       <label class="f"><span>CATEGORIA</span><select data-bind="c.poder.cat">${['Ultimates', 'Conjunto de Vantagens', 'Evolutivos', 'Complexos'].map(x => opt(x, c.poder.cat)).join('')}</select></label>
       <label class="f"><span>DESCRIÇÃO</span><textarea data-bind="c.poder.text" data-norender rows="5">${esc(c.poder.text)}</textarea></label>
       <p class="tiny dim">Ligado à trajetória, linhagem e corpo do personagem. Deve ser um complemento, não o foco${L.n === 'Devil Summoner' ? ' (o Devil Summoner deve ter um Poder Único mais desenvolvido)' : ''}.</p>
-      <label class="f"><span>HISTÓRIA</span><textarea data-bind="c.story" data-norender rows="4">${esc(c.story)}</textarea></label></div></div>`;
+      <label class="f"><span>HISTÓRIA</span><textarea data-bind="c.story" data-norender rows="4">${esc(c.story)}</textarea></label></div>`;
 }
 // habilidades que podem ser escolhidas na criação (tier 1, sem automáticas e passivas)
 const wizSkillPool = () => dbSkills().filter(s => (s.tier || 1) <= 1 && s.category !== 'Automática' && s.category !== 'Passiva');
@@ -381,8 +385,10 @@ function wizProblems(step) {
   }
   if (step === undefined || step === 5) {
     const max = startSkillsOf(lineageOf(c));
+    if (lineageOf(c).startMantra && !c.mantras.length) p.push('Escolha o mantra inicial (tier 1).');
     if (!c.skills.length && max) p.push('Escolha a habilidade inicial (combine com o mestre).');
-    if (c.skills.length > max) p.push(`${lineageOf(c).n}: no máximo ${max} habilidade(s) de sistema na criação (estão ${c.skills.length}).`);
+    const sys = c.skills.filter(s => !/^Mantra /.test(s.from || '')).length;
+    if (sys > max) p.push(`${lineageOf(c).n}: no máximo ${max} habilidade(s) de sistema na criação (estão ${sys}).`);
   }
   return p;
 }

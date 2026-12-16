@@ -27,7 +27,7 @@ const cmbOptComp = (d, pick) => opt('compnpc:' + d.id, pick, `${d.name} · ${d.s
 // devolve true se cuidou da entrada (abriu a pergunta ou já pôs no combate)
 function cmbAddLeveled(k, id, side, lv, pin) {
   if (!lv) return false;
-  const base = k === 'compnpc' ? S.compendium.find(x => x.id === id) : k === 'char' ? S.chars.find(x => x.id === id) : null;
+  const base = k === 'compnpc' ? compFind(id) : k === 'char' ? S.chars.find(x => x.id === id) : null;
   const npc = k === 'compnpc' || (k === 'char' && isNpc(base));
   if (!base || !npc) { if (base || k === 'demon') toast('O nível escolhido só vale para demônios do compêndio e fichas de NPC.', 'info'); return false; }
   if (lv <= num(base.level, 1)) return false;
@@ -51,7 +51,7 @@ function cmbLevelDo(keep) {
   const z = UI.cmbAsk; UI.cmbAsk = null; closeModal(); if (!z) return;
   let msg;
   if (z.k === 'compnpc') {
-    const base = S.compendium.find(x => x.id === z.id); if (!base) return;
+    const base = compFind(z.id); if (!base) return;
     if (keep) { const cp = cmbCompCopy(base, z.lv); cmbAddSnap(normalizeDemon(deep(cp)), z.side, cp.id); msg = `${cp.name}: cópia escondida no compêndio`; }
     else { const n = normalizeDemon(deep(base)); demonAutoLevel(n, z.lv); cmbAddSnap(n, z.side, base.id); msg = `${n.name} entrou no Nv ${n.level}`; }
   } else {

@@ -49,7 +49,7 @@ ACT['mantra-q'] = el => { UI.mantraQ = el.value; refresh(); };
 ACT['mantra-take'] = el => {
   const c = activeChar(); const m = mantraById(el.dataset.arg);
   if (!c || !m || c.lineage !== 'Atma Avatar' || charHasMantra(c, m)) return;
-  const x = mantraForChar(m); c.mantras.push(x); if (!c.lin.mantraOn) c.lin.mantraOn = x.id;
+  const x = mantraForChar(m); c.mantras.push(x); if (!c.lin.mantraOn) c.lin.mantraOn = x.id; atmaFlushStock(c);
   logLine(`${L_nm(c.name)} obteve o mantra ${L_c(m.name)} (${x.skills.length} habilidades).`); saveState(); refresh();
 };
 // mestre: criar/editar um mantra da lista

@@ -461,7 +461,7 @@ table.attrprev tr.chg td { background: rgba(255,216,74,.07); }
 
 /* ── bandeja de dados (cada dado com o seu formato) ── */
 .dicetray {
-  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 180; width: min(620px, calc(100vw - 16px));
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 195; width: min(620px, calc(100vw - 16px));
   max-height: 60vh; overflow: auto; display: none;
   background: linear-gradient(#0b2a18, #04150b); border: 2px solid var(--edge); border-radius: 8px; box-shadow: 0 0 0 2px #000, 0 10px 30px rgba(0,0,0,.7);
 }
@@ -1087,3 +1087,19 @@ tr.stored td { opacity: .6; }
   .bt-pan .bt-pic, .bt-pan .bt-pic img { width: 44px; height: 44px; } .bt-bar .tr { height: 11px; } }
 .bt-pan.empty { grid-template-rows: 1fr; }
 .bt-pan .bt-pic img.bt-pp { width: 40px; height: 40px; image-rendering: pixelated; }
+
+/* ── busca do livro: trechos por capítulo ── */
+.bq .bq-ch { padding: 4px 0; border-bottom: 1px dashed var(--edge2); }
+.bq .bq-ch.on > .hit { color: var(--ye); }
+.bq .bq-sn { display: block; font-size: var(--fs-t); line-height: 1.15; padding: 3px 0 3px 10px; color: var(--dim); text-decoration: none; border-left: 2px solid var(--edge2); margin: 3px 0; }
+.bq .bq-sn:hover, .bq .bq-sn:focus-visible { border-left-color: var(--ye); background: rgba(255, 255, 255, .04); }
+.bookbody .bq-flash { outline: 2px solid var(--ye); outline-offset: 2px; transition: outline-color .6s; }
+.bar.ap > b { background: linear-gradient(90deg, #ffd0e2, #d8467e); }
+
+/* ── compêndios extras ── */
+.cx-bar { margin: 6px 0; padding: 6px; display: flex; flex-direction: column; gap: 4px; border: 1px dashed var(--vi); }
+.cx-bar.row { flex-direction: row; padding: 0; }
+.cx-fuse { margin: 6px 0; padding: 6px 8px; border: 1px dashed var(--vi); }
+/* com uma janela aberta, a bandeja de dados vai para o topo e deixa o clique passar (nunca trava um botão da janela) */
+body:has(.modal-back) .dicetray { top: 8px; bottom: auto; pointer-events: none; }
+body:has(.modal-back) .dicetray .dhead button { pointer-events: auto; }

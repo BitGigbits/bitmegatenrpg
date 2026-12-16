@@ -73,7 +73,7 @@ ACT['cmb-add'] = () => {
   const v = document.getElementById('cmb-pick').value; const side = document.querySelector('input[name=cside]:checked').value; const [k, id] = v.split(':');
   UI.cmbPick = v; UI.cmbSide = side; const pin = cmbPin(); const lv = num(document.getElementById('cmb-lv')?.value, 0); UI.cmbLv = lv || '';
   if (cmbAddLeveled(k, id, side, lv, pin)) return;
-  if (k === 'compnpc') { const d = S.compendium.find(x => x.id === id); const n = normalizeDemon(deep(d)); const dc = demonCoef(n); cmbAdd({ kind: 'npc', ...n, id: uid(), side, esq: dc.esq, def: dc.def }); }
+  if (k === 'compnpc') { const d = compFind(id); const n = normalizeDemon(deep(d)); const dc = demonCoef(n); cmbAdd({ kind: 'npc', ...n, id: uid(), side, esq: dc.esq, def: dc.def }); }
   else if (k === 'demon') { const dc = demonCoef(findDemon(id)); cmbAdd({ kind: k, ref: id, side, esq: dc.esq, def: dc.def }); }
   else cmbAdd({ kind: k, ref: id, side });
   refresh(); pin();

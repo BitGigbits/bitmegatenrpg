@@ -53,8 +53,9 @@ function lineageResHTML(c, d, vt) {
   if (L.atma) {
     h += vt('san', '☾ SANIDADE', `<input type="number" min="0" max="100" data-bind="res.SAN" value="${c.res.SAN}" aria-label="Sanidade"> <span class="tiny dim">/ 100</span>${c.res.SAN <= 0 ? ' <span class="tag rd">DESCONTROLADO</span>' : c.res.SAN <= 15 ? ' <span class="tag or">FÚRIA</span>' : ''}`,
       `<div class="bar san ${c.res.SAN <= 15 ? 'low' : ''}"><b style="width:${barPct(c.res.SAN, 100)}%"></b></div><div class="row vtb"><button class="btn ghost" data-act="atma-devour" title="Devorar: Sanidade, MAGn e AP">DEVORAR</button>${c.res.SAN <= 15 ? `<button class="btn red" data-act="atma-fury" title="INT dificuldade 40 para não perder o controle">FÚRIA INT 40</button>` : ''}</div>`);
-    h += vt('ap', '◆ AP · ATMA', `<input type="number" min="0" data-bind="res.AP" value="${c.res.AP}" aria-label="Pontos de Atma (estoque)">${c.atmaForm ? ` <span class="tag pk" title="Rodadas transformado neste combate">rod. ${num(lin.atmaRounds)}</span>${num(lin.atmaImmune) ? ' <span class="tag gr">imune</span>' : ''}` : ''}`,
-      `<div class="row vtb"><button class="btn ${c.atmaForm ? 'red' : 'ylw'}" data-act="atma-toggle" title="${c.atmaForm ? 'Voltar à forma humana' : `Custa ${35 + 7 * c.level} MAGn e 5 SAN; dá +${atmaExtra(c).hp} HP e +${atmaExtra(c).mp} MP`}">${c.atmaForm ? 'DESTRANSFORMAR' : 'TRANSFORMAR'}</button>${c.atmaForm ? `<button class="btn ghost" data-act="atma-round" title="Início de rodada (ou 5 minutos fora de combate): −${5 + 3 * c.level} MAGn, −2 SAN">RODADA</button><button class="btn ghost" data-act="atma-kill" title="Derrotou um inimigo: 1 rodada sem custo">ABATE</button>` : ''}</div>`);
+    const ap = atmaApCard(c);
+    h += vt('ap', '◆ AP · ATMA', `${ap.val}${c.atmaForm ? ` <span class="tag pk" title="Rodadas transformado neste combate">rod. ${num(lin.atmaRounds)}</span>${num(lin.atmaImmune) ? ' <span class="tag gr">imune</span>' : ''}` : ''}`,
+      `${ap.bar}<div class="row vtb"><button class="btn ${c.atmaForm ? 'red' : 'ylw'}" data-act="atma-toggle" title="${c.atmaForm ? 'Voltar à forma humana' : `Custa ${35 + 7 * c.level} MAGn e 5 SAN; dá +${atmaExtra(c).hp} HP e +${atmaExtra(c).mp} MP`}">${c.atmaForm ? 'DESTRANSFORMAR' : 'TRANSFORMAR'}</button>${c.atmaForm ? `<button class="btn ghost" data-act="atma-round" title="Início de rodada (ou 5 minutos fora de combate): −${5 + 3 * c.level} MAGn, −2 SAN">RODADA</button><button class="btn ghost" data-act="atma-kill" title="Derrotou um inimigo: 1 rodada sem custo">ABATE</button>` : ''}</div>`);
   }
   if (L.keys) {
     const on = c.keys.find(k => k.id === lin.keyOn);
@@ -466,7 +467,6 @@ function atmaGainAP(c, n, why) {
   const msgs = learned.map(nm => giveSkillMsg(giveSkill(c, nm, 'Mantra ' + m.name, { dormant: true }), nm));
   logLine(`${L_nm(c.name)} ${L_ok('+' + n + ' AP')} (${esc(why)}) no mantra ${L_c(m.name)}${msgs.length ? ': ' + esc(msgs.join(' ')) : ''}${left ? ` · ${L_no(left + ' AP desperdiçado(s), mantra completo')}` : ''}.`);
 }
-ACT['atma-ap-alloc'] = () => { const c = activeChar(); const n = num(c.res.AP); if (!n) return; c.res.AP = 0; atmaGainAP(c, n, 'estoque'); saveState(); refresh(); };
 ACT['mantra-add'] = () => {
   const c = activeChar(); const list = dbMantras().filter(m => !charHasMantra(c, m));
   openModal(`<h2>NOVO MANTRA</h2><label class="f"><span>DA LISTA DE MANTRAS (GRIMÓRIO)</span><select id="mt-src" aria-label="Mantra da lista">
@@ -482,7 +482,7 @@ ACT['mantra-add-ok'] = () => {
   if (src) { closeModal(); ACT['mantra-take']({ dataset: { arg: src.id } }); return; }
   const name = document.getElementById('mt-n').value.trim() || 'Mantra';
   const skills = document.getElementById('mt-s').value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.+?)\s*\((\d+)\s*(AP)?\)/i); return { name: (m ? m[1] : l).trim(), ap: m ? +m[2] : 1, paid: 0 }; });
-  const m = { id: uid(), name, skills }; c.mantras.push(m); if (!c.lin.mantraOn) c.lin.mantraOn = m.id; closeModal(); logLine(`${L_nm(c.name)} obteve o mantra ${L_c(name)} (${skills.length} habilidades).`); saveState(); refresh();
+  const m = { id: uid(), name, skills }; c.mantras.push(m); if (!c.lin.mantraOn) c.lin.mantraOn = m.id; atmaFlushStock(c); closeModal(); logLine(`${L_nm(c.name)} obteve o mantra ${L_c(name)} (${skills.length} habilidades).`); saveState(); refresh();
 };
 ACT['mantra-on'] = el => { const c = activeChar(); c.lin.mantraOn = el.dataset.arg; saveState(); refresh(); };
 ACT['mantra-del'] = el => { const c = activeChar(); const m = c.mantras.find(x => x.id === el.dataset.arg); askConfirm(`Remover o mantra ${m.name}? As habilidades já aprendidas ficam.`, 'REMOVER', () => { c.mantras = c.mantras.filter(x => x !== m); if (c.lin.mantraOn === m.id) c.lin.mantraOn = ''; saveState(); refresh(); }); };
@@ -523,7 +523,7 @@ function atmaPanelHTML(c) {
   const tr = 35 + 7 * c.level, pr = 5 + 3 * c.level, x = atmaExtra(c); const others = S.chars.filter(o => o !== c);
   const mantras = c.mantras.map(m => { const done = m.skills.every(s => s.paid >= s.ap); return `<div class="lkey ${c.lin.mantraOn === m.id ? 'on' : ''}"><div class="row sb"><b class="px">${esc(m.name)}</b><span class="row">${done ? '<span class="tag gr">MASTERIZADO</span>' : c.lin.mantraOn === m.id ? '<span class="tag ye">RECEBE O AP</span>' : `<button class="btn ghost" data-act="mantra-on" data-arg="${m.id}">ATIVAR</button>`}<button class="btn ghost ico" data-act="mantra-del" data-arg="${m.id}" aria-label="Remover mantra">×</button></span></div>
     ${m.skills.map(s => { const sk = c.skills.find(k => fold(k.baseName || k.name) === fold(s.name)); return `<div class="row mrow"><span class="grow1">${esc(s.name)}</span><span class="tiny dim">${s.paid}/${s.ap} AP</span><div class="bar mini"><b style="width:${barPct(s.paid, s.ap)}%"></b></div>${s.paid >= s.ap ? (sk?.dormant ? '<span class="tag or">ADORMECIDA</span>' : '<span class="tag gr">APRENDIDA</span>') : ''}</div>`; }).join('')}</div>`; }).join('');
-  return `<p>Sanidade: <input type="number" class="w40" min="0" max="100" data-bind="res.SAN" value="${c.res.SAN}">/100 · AP no estoque: <input type="number" class="w40" min="0" data-bind="res.AP" value="${c.res.AP}">${num(c.res.AP) && c.mantras.length ? ' <button class="btn ghost" data-act="atma-ap-alloc">ALOCAR NO MANTRA</button>' : ''}</p>
+  return `<p class="small dim">Sanidade e AP ficam no RESUMO. O AP entra sozinho na próxima habilidade do mantra que recebe, na ordem; mantra completo desperdiça.</p>
     ${c.res.SAN <= 15 ? `<div class="row"><span class="rd small">Sanidade ${c.res.SAN}: ${c.res.SAN <= 0 ? 'descontrole automático.' : 'teste de INT 40 para não perder o controle.'}</span><button class="btn red" data-act="atma-fury">INT 40</button>${others.length ? `<select id="calm-by">${others.map(o => opt(o.id, '', o.name)).join('')}</select><button class="btn ghost" data-act="atma-calm" ${c.lin.calmUsed ? 'disabled title="Já tentaram"' : ''}>ALIADO ACALMA (CAR 30)</button>` : ''}</div>` : ''}
     <div class="row"><button class="btn ${c.atmaForm ? 'red' : 'ylw'}" data-act="atma-toggle">${c.atmaForm ? 'DESTRANSFORMAR' : `TRANSFORMAR (−${tr} MAGn, −5 SAN)`}</button>
       ${c.atmaForm ? `<button class="btn ghost" data-act="atma-round">RODADA / 5 MIN (−${pr} MAGn, −2 SAN)</button><button class="btn ghost" data-act="atma-kill">DERROTOU UM INIMIGO</button>` : ''}<button class="btn ghost" data-act="atma-combat-end" title="Zera o contador de rodadas">FIM DO COMBATE</button></div>
@@ -531,23 +531,10 @@ function atmaPanelHTML(c) {
     <div class="row"><button class="btn ghost" data-act="atma-devour">DEVORAR…</button><button class="btn ghost" data-act="atma-magn-san" ${num(c.lin.sanDay) >= 5 ? 'disabled' : ''}>100 MAGn → +8 SAN (${num(c.lin.sanDay)}/5 hoje)</button><button class="btn ghost" data-act="atma-magn-ap">100 MAGn → +1 AP</button><button class="btn ghost" data-act="atma-new-day">NOVO DIA</button></div>
     <h3 style="margin-top:8px">ATRIBUTOS DA FORMA ATMA</h3><div class="row">${ATTRS.map(a => `<label class="tiny">${a.k} <input type="number" class="w40" data-bind="atmaDelta.${a.k}" value="${c.atmaDelta[a.k]}"></label>`).join('')}</div>
     <p class="tiny dim">Escolha 1 atributo +2; aleatoriamente 2 ganham +1 e 4 perdem 1. Em níveis ímpares +1 ponto extra só da forma${atmaOddPending(c) ? ` (<b class="ye">${atmaOddPending(c)} para distribuir</b>)` : ''}. No nível 10 as reduções somem.</p>
-    <button class="btn ghost" data-act="atma-roll">SORTEAR FORMA</button>
+    <button class="btn ghost" data-act="atma-roll" ${atmaRolled(c) && !isMaster() ? 'disabled title="Já sorteado: só o mestre refaz"' : ''}>SORTEAR ATRIBUTOS DA FORMA</button>
     <h3 style="margin-top:8px">MANTRAS</h3>${mantras || '<p class="mut small">Nenhum mantra.</p>'}<button class="btn grn" data-act="mantra-add">+ MANTRA</button>
     ${c.mantrasText ? `<details><summary class="tiny dim">anotações antigas</summary><textarea data-bind="mantrasText" data-norender rows="3">${esc(c.mantrasText)}</textarea></details>` : ''}`;
 }
-// pontos da forma por nível ímpar ainda não distribuídos
-function atmaOddPending(c) {
-  const dl = c.atmaDelta; const pos = ATTR_KEYS.reduce((s, k) => s + Math.max(0, num(dl[k])), 0); if (!pos) return 0;
-  return Math.max(0, 4 + Math.floor((c.level - 1) / 2) - pos);
-}
-ACT['atma-roll'] = () => { openModal(`<h2>FORMA ATMA</h2><p>Escolha o atributo que recebe +2 (não pode ser reduzido):</p><div class="row">${ATTR_KEYS.map(k => `<button class="btn" data-act="atma-roll-ok" data-arg="${k}">${k}</button>`).join('')}</div>`); };
-ACT['atma-roll-ok'] = el => {
-  const c = activeChar(), pick = el.dataset.arg; const d = blankAttrs(0); d[pick] = 2;
-  const pool = ATTR_KEYS.filter(k => k !== pick); for (let i = pool.length - 1; i > 0; i--) { const j = rnd(i + 1) - 1; [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const ups = pool.slice(0, 2), downs = pool.slice(2, 6); ups.forEach(k => { d[k] += 1; }); if (c.level < 10) downs.forEach(k => { d[k] -= 1; });
-  c.atmaDelta = d; closeModal(); saveState(); logLine(`Forma Atma de ${L_nm(c.name)}: +2 ${pick}, +1 ${ups.join(', ')}${c.level < 10 ? `, −1 ${downs.join(', ')}` : ''}.`); refresh();
-};
-
 // ═══ DEMI-FIEND: Contrato Demoníaco ═══
 ACT['demi-contract'] = () => {
   const c = activeChar(); const others = S.chars.filter(x => x !== c); if (!others.length) { toast('Precisa de outro personagem na mesa.', 'bad'); return; }
@@ -706,7 +693,7 @@ function lineageOnLevel(c, before) {
   if (n === LIN_STAR) { const g = spMaxOf(c) - before.sp; if (g > 0) { c.res.SP = num(c.res.SP) + g; notes.push(`Star Power +${g}`); } }
   if (n === LIN_ELY) { c.res.EL = Math.min(elMaxOf(c), num(c.res.EL) + 1); notes.push('Él +1'); if (ELY_BLESS_LEVELS.includes(c.level)) notes.push('Bênção de Elysium para rolar'); }
   if (c.atmaForm) { const x = atmaExtra(c); c.lin.atmaHp = x.hp; c.lin.atmaMp = x.mp; c.hp.max += x.hp; c.mp.max += x.mp; c.hp.cur += x.hp; c.mp.cur += x.mp; }
-  if (lineageOf(c).atma && c.level === 10) { ATTR_KEYS.forEach(k => { if (num(c.atmaDelta[k]) < 0) c.atmaDelta[k] = 0; }); notes.push('reduções da forma Atma removidas'); }
+  if (lineageOf(c).atma && c.level === 10) { atmaLv10(c); notes.push('reduções da forma Atma removidas'); }
   if (lineageOf(c).keys && c.level % 8 === 0) notes.push(`slot de Demon Key (${keySlots(c)})`);
   const dl = demonLimits(c); if (dl && (lineageOf(c).demons.stockAt || []).includes(c.level)) notes.push(`+1 demônio no corpo (${dl.stock})`);
   wakeDormant(c);

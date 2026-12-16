@@ -52,7 +52,7 @@ function seedDemon(raw) {
 }
 function findDemon(id) {
   for (const c of S.chars) { const d = c.demons.find(x => x.id === id); if (d) return d; }
-  return S.compendium.find(x => x.id === id) || null;
+  return compFind(id);
 }
 function demonExpValue(d) { const base = EXP_BASE[clamp(num(d.lvInit, 1), 1, EXP_BASE.length - 1)]; return Math.round(base * EXP_MAXDIFF(num(d.lvMax) - num(d.lvInit))); }
 
@@ -71,7 +71,8 @@ SCREENS.demons = {
     return tabs + `<div class="grid side md ${UI.dmOpen && sel ? 'md-open' : ''}"><div class="md-list"><div class="win rivet"><h2>DEMON SUMMONING PROGRAM</h2>
         ${lim ? `<p class="small">Invocados <b class="${sumN > lim.summoned ? 'rd' : 'ye'}">${sumN}/${lim.summoned}</b> · Estoque <b class="${c.demons.length > lim.stock ? 'rd' : 'ye'}">${c.demons.length}/${lim.stock}</b></p>` : `<p class="small or">${esc(c.lineage)} não tem limite de demônios definido no livro.</p>`}
         ${list ? `<ul class="menu-list">${list}</ul>` : '<p class="mut">Nenhum contrato ainda.</p>'}
-        <hr class="sep"><div class="row"><button class="btn grn" data-act="dm-from-comp">+ DO COMPÊNDIO</button><button class="btn ghost" data-act="dm-new">+ FICHA EM BRANCO</button></div></div>
+        <hr class="sep"><div class="row"><button class="btn grn" data-act="dm-from-comp">+ DO COMPÊNDIO</button><button class="btn ghost" data-act="dm-new">+ FICHA EM BRANCO</button>
+          <label class="btn ghost" title="Demônio exportado (.json)">IMPORTAR DEMÔNIO<input type="file" accept=".json,application/json" data-act-change="dm-import" hidden></label></div></div>
         ${lineageOf(c).demons ? `<div class="win"><p class="small">Invocar, pagar a manutenção, dividir o EXP e ceifar ficam na ficha, aba DEMÔNIOS.</p><button class="btn" data-act="go-dm-panel">ABRIR NA FICHA</button></div>` : ''}</div>
       <div class="md-sheet"><button class="btn ghost md-back" data-act="md-back" data-arg="dm">← LISTA DE DEMÔNIOS</button>${sel ? demonSheet(sel, 'demon:' + sel.id, { owned: true, edit: true }) : '<div class="win"><p class="mut">Contrate um demônio do compêndio ou crie uma ficha.</p></div>'}</div></div>`;
   }
@@ -108,21 +109,24 @@ function dmcList(q) {
 }
 ACT['dmc-q'] = el => dmcList(el.value);
 ACT['dmc-pick'] = el => {
-  const d = S.compendium.find(x => x.id === el.dataset.arg); if (!d) return;
+  const d = compFind(el.dataset.arg); if (!d) return;
   document.getElementById('dmc').value = d.id; document.getElementById('dmc-q').value = d.name;
   const p = document.getElementById('dmc-pick'); p.className = 'small'; p.innerHTML = `Escolhido: <b class="ye">${esc(d.name)}</b> · ${esc(d.race)} · ${esc(d.sub)} · Nv ${d.level}`;
   dmcList(d.name);
 };
 ACT['dm-from-comp-ok'] = () => {
-  const c = activeChar(); const src = S.compendium.find(x => x.id === document.getElementById('dmc').value); if (!src) { toast('Escolha um demônio na lista.', 'info'); return; }
+  const c = activeChar(); const src = compFind(document.getElementById('dmc').value); if (!src) { toast('Escolha um demônio na lista.', 'info'); return; }
   const L = lineageOf(c); const lim = demonLimits(c);
   const gmOk = isMaster() && !!document.getElementById('dmc-gm')?.checked;
   const lv = clamp(num(document.getElementById('dmc-lv')?.value, num(src.lvInit, 1)), num(src.lvInit, 1), LEVEL_CAP); // nunca abaixo do inicial
   if ([LIN_DEVIL, LIN_DEMI].includes(L.n) && lv > c.level && !gmOk) {
     toast(`${L.n} não contrata demônio de nível maior que o seu (${src.name} Nv ${lv}). O mestre pode liberar.`, 'bad'); return; }
   if (lim && c.demons.length >= lim.stock) { toast(`Estoque cheio (${c.demons.length}/${lim.stock}): desfaça um contrato antes.`, 'bad'); return; }
-  const d = normalizeDemon(deep(src)); d.level = lv; d.id = uid(); d.summoned = false; d.fromComp = src.id; d.contractAt = c.level; d.lvAtContract = num(d.level); d.whispered = false; if (gmOk && num(d.level) > c.level) d.gmOk = true; c.demons.push(d); UI.demonSel = d.id; closeModal(); saveState();
-  logLine(`${L_ok('Contrato')}: ${L_nm(d.name)} (Nv ${lv}) entrou no COMP de ${L_nm(c.name)}.${lv > num(src.lvInit, 1) ? ' Encontrado acima do nível inicial: o mestre ajusta HP, MP e atributos.' : ''}`);
+  const d = normalizeDemon(deep(src)); d.level = num(src.lvInit, num(src.level, 1)); d.id = uid(); d.summoned = false; d.fromComp = src.id;
+  // pedido acima do nível inicial: sobe sozinho até lá (atributos, mutações e HP/MP rolados)
+  const ups = lv > num(d.level) ? demonAutoLevel(d, lv) : 0;
+  d.contractAt = c.level; d.lvAtContract = num(d.level); d.whispered = false; if (gmOk && num(d.level) > c.level) d.gmOk = true; c.demons.push(d); UI.demonSel = d.id; closeModal(); saveState();
+  logLine(`${L_ok('Contrato')}: ${L_nm(d.name)} (Nv ${lv}) entrou no COMP de ${L_nm(c.name)}.${ups ? ` Subiu ${ups} nível(is) sozinho desde o inicial.` : ''}`);
   UI.sub.demons = 'stock'; refresh();
 };
 
@@ -184,7 +188,7 @@ function demonSheet(d, scope, opts = {}) {
     <div class="win"><label class="f"><span>PERSONALIDADE, GOSTOS E PEDIDOS</span><textarea data-bind="likes" data-norender rows="2">${esc(d.likes || '')}</textarea></label>
       <label class="f"><span>NOTAS</span><textarea data-bind="notes" data-norender rows="${clamp((d.notes || '').split('\n').length + 1, 2, 14)}">${esc(d.notes || '')}</textarea></label></div>
     </fieldset>
-    <div class="row" style="margin:-4px 0 12px">${opts.owned ? `${isMaster() ? `<button class="btn ghost" data-act="dm-to-comp" data-arg="${esc(d.id)}">REGISTRAR NO COMPÊNDIO</button>` : ''}<button class="btn ghost" data-act="dm-validate" data-arg="${esc(d.id)}" title="Compara com o registro do compêndio">VALIDAR</button><button class="btn ghost" data-act="dm-export" data-arg="${esc(d.id)}" title="Backup rápido deste demônio">BAIXAR FICHA</button><button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">DESFAZER CONTRATO</button>`
+    <div class="row" style="margin:-4px 0 12px">${opts.owned ? `${isMaster() ? `<button class="btn ghost" data-act="dm-to-comp" data-arg="${esc(d.id)}">REGISTRAR NO COMPÊNDIO</button>` : ''}<button class="btn ghost" data-act="dm-validate" data-arg="${esc(d.id)}" title="Compara com o registro do compêndio">VALIDAR</button><button class="btn ghost" data-act="dm-export" data-arg="${esc(d.id)}" title="Arquivo .json só deste demônio (importe em DEMÔNIOS DO USUÁRIO)">EXPORTAR (.json)</button><button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">DESFAZER CONTRATO</button>`
       : isMaster() ? compMasterBtns(d) : ''}</div></div>`;
 }
 const demonRdIn = d => `<label class="f" title="Quanto o demônio reduz de cada dano recebido (era a característica Armadura)">`
@@ -195,21 +199,21 @@ const compMasterBtns = d => `<button class="btn ghost" data-act="comp-dup" data-
   + `${d.hidden ? '👁 MOSTRAR AOS JOGADORES' : '🚫 ESCONDER DOS JOGADORES'}</button>`
   + `<button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">APAGAR DO COMPÊNDIO</button>`;
 ACT['comp-dup'] = el => {
-  if (!isMaster()) return; const i = S.compendium.findIndex(x => x.id === el.dataset.arg); if (i < 0) return;
-  const d = normalizeDemon(deep(S.compendium[i])); d.id = uid(); d.name = `${d.name} (cópia)`; delete d.seedName;
-  S.compendium.splice(i + 1, 0, d); UI.compSel = d.id; UI.compOpen = true; saveState(); refresh(); toast(`Cópia criada: ${d.name}.`, 'ok');
+  if (!isMaster()) return; const o = compFind(el.dataset.arg); if (!o) return; const L = compListOf(o); const i = L.indexOf(o);
+  const d = normalizeDemon(deep(o)); d.id = uid(); d.name = `${d.name} (cópia)`; delete d.seedName;
+  L.splice(i + 1, 0, d); UI.compSel = d.id; UI.compOpen = true; saveState(); refresh(); toast(`Cópia criada: ${d.name}.`, 'ok');
 };
 ACT['comp-hide'] = el => {
-  if (!isMaster()) return; const d = S.compendium.find(x => x.id === el.dataset.arg); if (!d) return;
+  if (!isMaster()) return; const d = compFind(el.dataset.arg); if (!d) return;
   d.hidden = !d.hidden; saveState(); refresh();
   toast(d.hidden ? `${d.name}: escondido dos jogadores.` : `${d.name}: visível para os jogadores.`, 'ok');
 };
 // o que os jogadores veem do compêndio (o mestre vê tudo)
-const compVisible = () => (isMaster() ? S.compendium : S.compendium.filter(d => !d.hidden));
+const compVisible = () => (isMaster() ? [...S.compendium, ...compXVisible()] : [...S.compendium, ...compXVisible()].filter(d => !d.hidden));
 function traitLock(d) { if (d && d.fromComp && !isMaster()) { toast('As características inatas são fixas do demônio: só o mestre muda.', 'bad'); return true; } return false; }
 // no compêndio o demônio é só consulta: o "nível" dele é o inicial (o nível atual nasce no contrato)
 function compLevelSync(d) { if (d) { d.lvInit = Math.max(1, num(d.lvInit, num(d.level, 1))); d.level = d.lvInit; } return d; }
-ACT['comp-lvinit'] = el => { const d = scopeObj(el); if (d && S.compendium.includes(d)) compLevelSync(d); };
+ACT['comp-lvinit'] = el => { const d = scopeObj(el); if (compHas(d)) compLevelSync(d); };
 function scopeDemon(scope) { if (/^comp:/.test(scope) && !isMaster()) { toast('Só o mestre edita o compêndio.', 'bad'); return null; } return findDemon(scope.split(':')[1]); }
 ACT['dm-trait-add'] = el => { const d = scopeDemon(el.dataset.arg); if (!d || traitLock(d)) return; d.traits.push({ n: 'Nova característica', d: '' }); saveState(); refresh(); };
 ACT['dm-trait-del'] = el => { const [sc, i] = el.dataset.arg.split('|'); const d = scopeDemon(sc); if (!d || traitLock(d)) return; d.traits.splice(+i, 1); saveState(); refresh(); };
@@ -246,7 +250,7 @@ function resizeImage(file, maxH, cb, square = false) {
   };
   rd.readAsDataURL(file);
 }
-function canEditDemon(d) { return S.compendium.includes(d) ? isMaster() : true; }
+function canEditDemon(d) { return compHas(d) ? isMaster() : true; }
 // ── foto e token (personagens e demônios): arquivo ou link ──
 // alvo: "char:ID" ou "demon:ID"; campo: portrait / img (foto) ou token
 const IMG_SIZE = { portrait: 340, img: 340, token: 160, atmaPortrait: 340, atmaToken: 160 };
@@ -369,10 +373,10 @@ ACT['dm-to-comp'] = el => {
   saveState(); toast(`${d.name} ${ex ? 'atualizado' : 'registrado'} no Compêndio.`, 'ok');
 };
 ACT['dm-del'] = el => {
-  const id = el.dataset.arg; const d = findDemon(id); const inComp = S.compendium.includes(d);
+  const id = el.dataset.arg; const d = findDemon(id); const inComp = compHas(d);
   if (inComp && !isMaster()) { toast('Só o mestre apaga do compêndio.', 'bad'); return; }
   askConfirm(`Remover ${d.name}${inComp ? ' do compêndio' : ''}? Isso não pode ser desfeito.`, 'REMOVER', () => {
-    if (inComp) S.compendium = S.compendium.filter(x => x.id !== id); else S.chars.forEach(c => { c.demons = c.demons.filter(x => x.id !== id); });
+    if (inComp) { const L = compListOf(d); L.splice(L.indexOf(d), 1); } else S.chars.forEach(c => { c.demons = c.demons.filter(x => x.id !== id); });
     saveState(); refresh();
   });
 };
@@ -381,9 +385,9 @@ ACT['dm-del'] = el => {
 // o compêndio é só o registro: sobe de nível o demônio que está com um jogador
 ACT['dm-level'] = el => {
   const d = findDemon(el.dataset.arg); if (!d) return;
-  if (S.compendium.includes(d)) { toast('O compêndio é só o registro: contrate o demônio para subir de nível.', 'info'); return; }
+  if (compHas(d)) { toast('O compêndio é só o registro: contrate o demônio para subir de nível.', 'info'); return; }
   if (num(d.level) >= LEVEL_CAP) { toast(`Nível limite (${LEVEL_CAP}).`, 'info'); return; }
-  UI.dlv = { id: el.dataset.arg, random: [], pick: null, muts: [], hp: 0, mp: 0 }; renderDemonLevel();
+  UI.dlv = { id: el.dataset.arg, random: [], pick: null, muts: [], hp: 0, mp: 0, hpR: null, mpR: null }; renderDemonLevel();
 };
 const dlvMutN = z => { const counts = {}; z.random.forEach(k => { counts[k] = (counts[k] || 0) + 1; }); const r = Math.max(0, ...Object.values(counts)); return r === 3 ? 2 : r === 2 ? 1 : 0; };
 function renderDemonLevel() {
@@ -392,7 +396,7 @@ function renderDemonLevel() {
   const x = deep(d); [...z.random, z.pick].filter(Boolean).forEach(k => { x.attrs[k] = Math.min(ATTR_MAX, num(x.attrs[k]) + 1); }); x.level = d.level + 1; x.hp.max += num(z.hp); x.mp.max += num(z.mp);
   z.muts.filter(m => mutReady(m, x)).forEach(m => mutApply(x, deep(m)));
   const c0 = demonCoef(d), c1 = demonCoef(x);
-  const ready = z.random.length && z.pick && z.muts.length >= mutN && z.muts.every(m => mutReady(m, d));
+  const ready = z.random.length && z.pick && z.hpR && z.muts.length >= mutN && z.muts.every(m => mutReady(m, d));
   openModal(`<h2>${esc(d.name)} · NÍVEL ${d.level} → <span class="ye">${d.level + 1}</span></h2>
     <h3>3 ATRIBUTOS ALEATÓRIOS (3d8)</h3>
     <div class="row">${z.random.length ? z.random.map(k => `<span class="tag lg big">${k}</span>`).join('') : `<button class="btn" data-act="dlv-roll">ROLAR 3d8</button>`}
@@ -400,24 +404,29 @@ function renderDemonLevel() {
     ${mutN ? `${z.muts.map((m, i) => mutHTML(d, m, 'dlv', i, { hp: z.hp, mp: z.mp })).join('')}${z.muts.length < mutN ? `<div class="row" style="margin-top:6px"><button class="btn ylw" data-act="dlv-mut">ROLAR MUTAÇÃO (1d6)${mutN === 2 ? ` · ${z.muts.length + 1} de 2` : ''}</button></div>` : ''}` : ''}
     <h3 style="margin-top:10px">1 ATRIBUTO À ESCOLHA</h3><div class="row">${ATTR_KEYS.map(k => `<button class="btn ${z.pick === k ? 'ylw' : ''}" data-act="dlv-pick" data-arg="${k}">${k} ${num(d.attrs[k])}</button>`).join('')}</div>
     <h3 style="margin-top:10px">HP E MP</h3><p class="tiny dim">${ri?.hp ? `Raça ${esc(d.sub)}: ${esc(ri.hp)} de HP e ${esc(ri.mp || '?')} de MP por nível.` : 'O livro não define o crescimento desta raça: combine com o mestre.'}</p>
-    <div class="row"><label>HP + <input type="number" id="dlv-hp" value="${z.hp}" data-act-change="dlv-hpin"></label><label>MP + <input type="number" id="dlv-mp" value="${z.mp}" data-act-change="dlv-hpin"></label>
-      <button class="btn ghost" data-act="dlv-hpmp">ROLAR ${ri?.hp ? esc(ri.hp) + ' / ' + esc(ri.mp || '1d10 + MAG') : '1d10 + VIT / 1d10 + MAG'}</button></div>
+    ${dlvHpHTML(z, ri)}
     ${lvDiffHTML(d, x, [['HP máx.', num(d.hp.max), num(x.hp.max)], ['MP máx.', num(d.mp.max), num(x.mp.max)], ['DEF', c0.def, c1.def], ['ESQ', c0.esq, c1.esq], ['PP', c0.pp, c1.pp]])}
     <hr class="sep"><div class="row"><button class="btn big grn" data-act="dlv-ok" ${ready ? '' : 'disabled'}>CONFIRMAR</button><button class="btn ghost" data-act="modal-close">CANCELAR</button>
-      ${ready ? '' : `<span class="tiny dim">Falta: ${[!z.random.length && '3d8', !z.pick && 'atributo à escolha', z.muts.length < mutN && 'rolar a mutação', z.muts.some(m => !mutReady(m, d)) && 'escolhas da mutação'].filter(Boolean).join(', ')}</span>`}</div>`);
+      ${ready ? '' : `<span class="tiny dim">Falta: ${[!z.random.length && '3d8', !z.pick && 'atributo à escolha', !z.hpR && 'rolar HP e MP', z.muts.length < mutN && 'rolar a mutação', z.muts.some(m => !mutReady(m, d)) && 'escolhas da mutação'].filter(Boolean).join(', ')}</span>`}</div>`);
 }
 ACT['dlv-roll'] = () => { const g = diceGroup('Subida de nível · 3 atributos (1d8)'); UI.dlv.random = rollDice(3, 8).map(i => ATTR_KEYS[i - 1]); g.note = UI.dlv.random.join(', '); renderDemonLevel(); };
 ACT['dlv-mut'] = () => { const d = findDemon(UI.dlv.id); UI.dlv.muts.push(mutRoll(d)); renderDemonLevel(); };
-ACT['dlv-hpin'] = () => { UI.dlv.hp = num(document.getElementById('dlv-hp').value); UI.dlv.mp = num(document.getElementById('dlv-mp').value); renderDemonLevel(); };
-ACT['dlv-pick'] = el => { UI.dlv.pick = el.dataset.arg; UI.dlv.hp = num(document.getElementById('dlv-hp').value); UI.dlv.mp = num(document.getElementById('dlv-mp').value); renderDemonLevel(); };
+ACT['dlv-pick'] = el => { UI.dlv.pick = el.dataset.arg; renderDemonLevel(); };
+// HP e MP: só pela rolagem na tela (uma vez), com a re-rolagem dos 1
+function dlvHpHTML(z, ri) {
+  const f = `${esc(ri?.hp || '1d10 + VIT')} / ${esc(ri?.mp || '1d10 + MAG')}`;
+  if (!z.hpR) return `<div class="row"><button class="btn" data-act="dlv-hpmp">ROLAR ${f}</button></div>`;
+  return `<div class="row"><span>HP <b class="ye">+${z.hp}</b> <span class="tiny dim">${esc(z.hpR.text)}</span>
+    · MP <b class="cy">+${z.mp}</b> <span class="tiny dim">${esc(z.mpR.text)}</span></span>${growOnesBtn('dlv-ones', z.hpR, z.mpR)}</div>`;
+}
 ACT['dlv-hpmp'] = () => {
-  const d = findDemon(UI.dlv.id); const ri = raceInfo(d.sub);
-  const hpF = ri?.hp || '1d10 + VIT', mpF = ri?.mp || '1d10 + MAG';
-  UI.dlv.hp = Math.max(1, rollDamage(d, hpF, 'Crescimento de HP', { heal: true, quiet: true }).total);
-  UI.dlv.mp = Math.max(1, rollDamage(d, mpF, 'Crescimento de MP', { heal: true, quiet: true }).total); renderDemonLevel();
+  const z = UI.dlv; if (z.hpR) return; const d = findDemon(z.id); const ri = raceInfo(d.sub);
+  z.hpR = growRoll(d, ri?.hp || '1d10 + VIT', 'Crescimento de HP'); z.mpR = growRoll(d, ri?.mp || '1d10 + MAG', 'Crescimento de MP');
+  z.hp = z.hpR.total; z.mp = z.mpR.total; renderDemonLevel();
 };
+ACT['dlv-ones'] = () => { const z = UI.dlv; growRerollOnes(z.hpR); growRerollOnes(z.mpR); z.hp = z.hpR.total; z.mp = z.mpR.total; renderDemonLevel(); };
 ACT['dlv-ok'] = () => {
-  const z = UI.dlv, d = findDemon(z.id); const hp = num(document.getElementById('dlv-hp').value), mp = num(document.getElementById('dlv-mp').value);
+  if (diceBusy()) return; const z = UI.dlv, d = findDemon(z.id); if (!z.hpR) return; const hp = num(z.hp), mp = num(z.mp);
   const { mutTxt, learned, evolving } = dlvApply(d, z, hp, mp);
   closeModal(); lineageDemonLevel(d); saveState();
   logLine(`<span class="crit">LEVEL UP!</span> ${L_nm(d.name)} → Nv ${L_n(d.level)}: +1 ${[...z.random, z.pick].join(', +1 ')}.${mutTxt.length ? ' Mutação ' + esc(mutTxt.join(' / ')) + '.' : ''}${learned.length ? ' Aprende: ' + L_c(learned.join(', ')) + '.' : ''}${d.level === num(d.lvMax) ? ' Aprendeu a última habilidade (continua subindo até o Nv ' + LEVEL_CAP + ').' : ''}${evolving ? ' ' + L_ok('EVOLUÇÃO!') + ' O mestre define em qual demônio ele evolui.' : ''}`);
@@ -438,12 +447,12 @@ function dlvApply(d, z, hp, mp) {
 // mutações com as escolhas do AUTOMÁTICO (sem a 6, que é evolução e fica para o mestre). Devolve quantos níveis subiu.
 function demonAutoLevel(d, target) {
   const to = clamp(num(target), 1, LEVEL_CAP); let n = 0; const ri = raceInfo(d.sub);
-  const grow = f => Math.max(1, rollDamage(d, f, 'Crescimento', { heal: true, quiet: true }).total);
+  const grow = f => growAuto(d, f, 'Crescimento');
   diceQuiet(() => { while (num(d.level, 1) < to) {
     const z = { random: rollDice(3, 8).map(i => ATTR_KEYS[i - 1]), muts: [] };
     z.pick = ATTR_KEYS.filter(k => num(d.attrs[k]) < ATTR_MAX).sort((a, b) => num(d.attrs[b]) - num(d.attrs[a]))[0] || 'VIT';
     for (let i = 0; i < dlvMutN(z); i++) { const m = mutRoll(d, { noSix: true }); mutAutoChoose(d, m); z.muts.push(m); }
-    dlvApply(d, z, grow(ri?.hp || '1d10 + VIT'), grow(ri?.mp || '1d10 + MAG')); n++;
+    dlvApply(d, z, grow(ri?.hp || '1d10 + VIT'), grow(ri?.mp || '1d10 + MAG')); d.history[d.history.length - 1].auto = true; n++;
   } });
   return n;
 }
@@ -451,13 +460,13 @@ function demonAutoLevel(d, target) {
 // ═══ Validar demônio: parte do registro do compêndio, refaz as subidas guardadas no histórico e compara ═══
 const skBase = s => fold(String(s.baseName || s.name || s).replace(/\s*\+\d+$/, ''));
 function demonExpected(d) {
-  const reg = S.compendium.find(x => x.id === d.fromComp); if (!reg) return null;
+  const reg = compFind(d.fromComp); if (!reg) return null;
   const e = normalizeDemon(deep(reg)); let blind = false;
   const hist = (d.history || []).slice((reg.history || []).length);
   e.skillSet = new Set(e.skills.map(skBase));
   // herança de afinidade da fusão; contrato num nível acima do inicial (achado mais forte por aí)
   (d.fusion?.affInh || []).forEach(x => { if (e.aff[x.el]) e.aff[x.el].v = Math.min(AFF_MAX, num(e.aff[x.el].v) + 1); });
-  if (num(d.lvAtContract) > num(e.level)) e.level = num(d.lvAtContract);
+  if (num(d.lvAtContract) > num(e.level) && !hist.some(h => h.auto)) e.level = num(d.lvAtContract);
   hist.forEach(h => {
     // h.fusion: mutação do acidente de fusão (não é subida de nível)
     if (!h.fusion) { (h.attrs || []).forEach(k => { e.attrs[k] = Math.min(ATTR_MAX, num(e.attrs[k]) + 1); }); e.level = Math.min(LEVEL_CAP, num(e.level) + 1); }
@@ -513,7 +522,7 @@ ACT['dm-validate'] = el => {
 const COMP_SORTS = [['sub', 'Raça e nível'], ['lv', 'Nível ↑'], ['lvd', 'Nível ↓'], ['name', 'Nome A–Z'], ['price', 'Preço na Catedral']];
 function compFiltered() {
   const q = fold(UI.compQ || ''); const race = UI.compRace || ''; const so = UI.compSort || 'sub';
-  const list = compVisible().filter(d => (!q || fold(`${d.name} ${d.race} ${d.sub} ${d.arcana}`).includes(q)) && (!race || d.race === race || d.sub === race));
+  const list = compXFilter(compVisible()).filter(d => (!q || fold(`${d.name} ${d.race} ${d.sub} ${d.arcana}`).includes(q)) && (!race || d.race === race || d.sub === race));
   const by = {
     sub: (a, b) => a.sub.localeCompare(b.sub) || a.level - b.level || a.name.localeCompare(b.name),
     lv: (a, b) => a.level - b.level || a.name.localeCompare(b.name),
@@ -525,7 +534,7 @@ function compFiltered() {
 }
 function compItemsHTML(list, sel) {
   if (!list.length) return '<p class="mut small" style="padding:6px">Nenhum demônio com esse filtro.</p>';
-  const item = d => `<li class="sel-item ${sel && sel.id === d.id ? 'on' : ''}" data-act="comp-sel" data-arg="${esc(d.id)}" role="button" tabindex="0">${demonImg(d) ? `<img class="thumb" src="${demonImg(d)}" alt="" loading="lazy">` : '<span class="thumb none">?</span>'}<span class="cname">${d.hidden ? '<span title="Escondido dos jogadores">🚫</span> ' : ''}${esc(d.name)}${(UI.compSort || 'sub') === 'sub' ? '' : ` <span class="tiny dim">${esc(d.sub)}</span>`}</span><span class="grow"></span>${(UI.compSort === 'price' && d.fusePrice != null) ? `<span class="tiny lg">ћ${fmt(d.fusePrice)}</span> ` : ''}<span class="tiny ye">Nv ${d.level}</span></li>`;
+  const item = d => `<li class="sel-item ${sel && sel.id === d.id ? 'on' : ''}" data-act="comp-sel" data-arg="${esc(d.id)}" role="button" tabindex="0">${demonImg(d) ? `<img class="thumb" src="${demonImg(d)}" alt="" loading="lazy">` : '<span class="thumb none">?</span>'}<span class="cname">${d.hidden ? '<span title="Escondido dos jogadores">🚫</span> ' : ''}${esc(d.name)}${(UI.compSort || 'sub') === 'sub' ? '' : ` <span class="tiny dim">${esc(d.sub)}</span>`}${compXTag(d)}</span><span class="grow"></span>${(UI.compSort === 'price' && d.fusePrice != null) ? `<span class="tiny lg">ћ${fmt(d.fusePrice)}</span> ` : ''}<span class="tiny ye">Nv ${d.level}</span></li>`;
   if ((UI.compSort || 'sub') !== 'sub') return `<ul class="menu-list">${list.map(item).join('')}</ul>`;
   const bySub = {}; list.forEach(d => { (bySub[d.sub] ||= []).push(d); });
   return Object.entries(bySub).map(([sub, ds]) => `<div class="csub">${esc(sub)} <span class="tiny dim">${ds.length}</span></div><ul class="menu-list">${ds.map(item).join('')}</ul>`).join('');
@@ -537,6 +546,7 @@ function compendiumView() {
   const races = [...new Set(compVisible().map(d => d.sub).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   return `<div class="grid side md ${UI.compOpen && sel ? 'md-open' : ''}"><div class="win rivet comp-list md-list"><h2>COMPÊNDIO DE DEMÔNIOS <span class="tiny dim">${list.length}/${compVisible().length}</span></h2>
       <p class="tiny dim">${M ? '<span class="ye">Modo mestre: você pode editar, criar e apagar registros.</span>' : 'Consulta para todos. Só o mestre edita (🔒 no topo).'}</p>
+      ${compXBarHTML()}
       <input type="search" placeholder="Buscar nome, raça, arcana" value="${esc(UI.compQ || '')}" data-act-input="comp-q" aria-label="Buscar no compêndio" class="full" autocomplete="off">
       <div class="row comp-filters"><label class="f"><span>RAÇA</span><select data-act-change="comp-race" aria-label="Filtrar por raça"><option value="">Todas</option>${races.map(r => opt(r, UI.compRace || '')).join('')}</select></label>
         <label class="f"><span>ORDEM</span><select data-act-change="comp-sort" aria-label="Ordenar">${COMP_SORTS.map(([k, n]) => opt(k, UI.compSort || 'sub', n)).join('')}</select></label></div>
@@ -557,7 +567,7 @@ ACT['comp-sel'] = el => { UI.compSel = el.dataset.arg; UI.compOpen = true; refre
 // celular: lista e ficha não cabem juntas; a ficha abre por cima da lista e "← LISTA" volta
 ACT['md-back'] = el => { if (el.dataset.arg === 'comp') UI.compOpen = false; else UI.dmOpen = false; refresh(); mdTop(); };
 function mdTop() { if (matchMedia('(max-width: 900px)').matches) document.getElementById('screen')?.scrollIntoView({ block: 'start' }); }
-ACT['comp-new'] = () => { if (!isMaster()) return; const d = newDemon(); S.compendium.push(d); UI.compSel = d.id; UI.compOpen = true; saveState(); refresh(); };
+ACT['comp-new'] = () => { if (!isMaster()) return; const d = newDemon(); (compXCur()?.demons || S.compendium).push(d); UI.compSel = d.id; UI.compOpen = true; saveState(); refresh(); };
 // modelo de demônio: ficha preenchida de exemplo + roteiro do que preencher, na ordem
 const DEMON_GUIDE = `MODELO DE DEMÔNIO — preencha nesta ordem e apague este texto no fim:
 1. Nome, raça e sub-raça, arcana e alinhamento (Law/Chaos e Light/Dark).
@@ -577,7 +587,7 @@ function demonTemplate() {
   d.aff.Fogo = { v: 2, rel: 'Res' }; d.aff.Gelo = { v: -1, rel: 'Fraq' }; d.aff.Cura = { v: 1, rel: '' };
   return d;
 }
-ACT['comp-template'] = () => { if (!isMaster()) return; const d = demonTemplate(); S.compendium.push(d); UI.compSel = d.id; saveState(); toast('Modelo criado: siga o roteiro em NOTAS, no fim da ficha.', 'ok'); refresh(); };
+ACT['comp-template'] = () => { if (!isMaster()) return; const d = demonTemplate(); (compXCur()?.demons || S.compendium).push(d); UI.compSel = d.id; saveState(); toast('Modelo criado: siga o roteiro em NOTAS, no fim da ficha.', 'ok'); refresh(); };
 ACT['comp-reseed'] = () => {
   if (!isMaster()) return;
   askConfirm('Recolocar no compêndio os demônios do documento que estiverem faltando? Os que já existem não mudam.', 'RESTAURAR', () => {

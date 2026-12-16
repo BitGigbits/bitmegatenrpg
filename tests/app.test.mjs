@@ -156,7 +156,7 @@ await click('[data-act=lv-random]'); await click('[data-act=lv-hp]');
 await ev(`(() => { const s = document.querySelector('[data-act-change=lv-aff]'); s.value = 'Fogo'; s.dispatchEvent(new Event('change', { bubbles: true })); return true; })()`);
 await shot('09-levelup');
 const agi = await ev(`activeChar().attrs.AGI`);
-await click('[data-act=lv-ok]');
+await sleep(1300); await click('[data-act=lv-ok]');
 check('nível 2, EXP zerou para 50', await ev(`activeChar().level === 2 && activeChar().exp === 50`));
 check('AGI subiu pelo menos 2', (await ev(`activeChar().attrs.AGI`)) >= agi + 2);
 check('MAGn máximo do Devil Summoner no nível 2 = 1500', await ev(`activeChar().magn.max === 1500`));
@@ -215,12 +215,12 @@ await click('[data-act=dm-summon]');
 check('invocar paga MAGn', await ev(`activeChar().demons[0].summoned && activeChar().magn.cur === 1400`));
 check('grupo mostra o demônio invocado', await ev(`document.querySelectorAll('#party .slot:not(.empty)').length === 2`));
 await click('[data-act=dm-level]');
-await click('[data-act=dlv-roll]'); await click('[data-act=dlv-pick][data-arg=FOR]');
+await click('[data-act=dlv-roll]'); await click('[data-act=dlv-pick][data-arg=FOR]'); await click('[data-act=dlv-hpmp]');
 const needMut = await ev(`(() => { const c = {}; UI.dlv.random.forEach(k => c[k] = (c[k] || 0) + 1); return Math.max(...Object.values(c)) >= 2; })()`);
 if (needMut) { await click('[data-act=dlv-mut]'); if (await ev(`!!document.querySelector('[data-act=dlv-mut]')`)) await click('[data-act=dlv-mut]'); }
 // mutação sorteada que pede escolhas (atributos, habilidade…) deixa o OK travado: aqui troca por uma sem escolhas (6, evolução); as escolhas têm teste próprio
 await ev(`(() => { const ok = document.querySelector('[data-act=dlv-ok]'); if (ok?.disabled && UI.dlv.muts?.length) { UI.dlv.muts = UI.dlv.muts.map(() => mutRoll(activeChar().demons[0], { fixed: 6 })); renderDemonLevel(); } return true; })()`);
-await click('[data-act=dlv-ok]');
+await sleep(1300); await click('[data-act=dlv-ok]');
 check('demônio subiu de nível', await ev(`activeChar().demons[0].level === 5`), await ev(`[activeChar().demons[0].name, activeChar().demons[0].level, document.getElementById('modal-root').innerText.slice(0, 600)]`));
 await click('[data-act=dm-tab][data-arg=comp]');
 check('compêndio abre', !(await screenErr()));

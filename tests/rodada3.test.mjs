@@ -88,7 +88,7 @@ check('mestre cria e edita mantra; voltar à lista do livro', await ev(`(() => {
 check('gerador: cada função gera uma ficha nível 1 válida (sem erro no validador)', await ev(`(() => { const bad = [];
   window.__genBad = bad; GEN_ROLES.forEach(r => LINEAGES.filter(L => !L.wip).forEach(L => { const c = diceQuiet(() => genChar({ role: r.k, lin: L.n, level: 1, demons: 'auto', items: 'sim' }));
     const v = validateChar(c).filter(x => x.s === 'bad'); if (v.length) bad.push(r.k + '/' + L.n + ': ' + v.map(x => x.t).join(' | '));
-    if (c.skills.filter(s => !s.vant).length !== startSkillsOf(L) || c.proficiencias.length !== 5 || Object.values(c.pericias).reduce((a, b) => a + b, 0) < 12) bad.push(r.k + '/' + L.n + ' estrutura'); }));
+    if (c.skills.filter(s => !s.vant && !/^Mantra /.test(s.from || '')).length !== startSkillsOf(L) || (L.startMantra && c.mantras.length !== 1) || c.proficiencias.length !== 5 || Object.values(c.pericias).reduce((a, b) => a + b, 0) < 12) bad.push(r.k + '/' + L.n + ' estrutura'); }));
   return bad.length ? bad.slice(0, 3).join(' // ') : true; })()`) === true, await ev(`window.__genBad`));
 check('gerador: função combina (Arcano tem skill Mágica; Bastião tem armadura)', await ev(`(() => { const a = diceQuiet(() => genChar({ role: 'magico', lin: 'Thenian', level: 1 }));
   const t = diceQuiet(() => genChar({ role: 'tanque', lin: 'Thenian', level: 1, items: 'sim' }));

@@ -42,7 +42,7 @@ check('compêndio: sem botão de nível e dm-level recusa', await ev(`(() => { g
 
 // ═══ subida do demônio: mutações com escolhas e resultado final ═══
 check('demônio: subida mostra RESULTADO FINAL e a mutação 2 pede 3 atributos antes de confirmar', await ev(`(() => { const c = activeChar(); const d = c.demons.at(-1);
-  ACT['dm-level']({ dataset: { arg: d.id } }); UI.dlv.random = ['FOR', 'FOR', 'VIT']; UI.dlv.pick = 'AGI'; UI.dlv.hp = 5; UI.dlv.mp = 3; UI.dlv.muts = [{ r: 2, attrs: ['', '', ''], skill: '', swap: true }]; renderDemonLevel();
+  ACT['dm-level']({ dataset: { arg: d.id } }); UI.dlv.random = ['FOR', 'FOR', 'VIT']; UI.dlv.pick = 'AGI'; UI.dlv.hp = 5; UI.dlv.mp = 3; UI.dlv.hpR = { total: 5, text: '' }; UI.dlv.mpR = { total: 3, text: '' }; UI.dlv.muts = [{ r: 2, attrs: ['', '', ''], skill: '', swap: true }]; renderDemonLevel();
   const m = document.getElementById('modal-root'); const res = /RESULTADO FINAL/.test(m.textContent) && m.querySelectorAll('[data-act-change=mut-attr]').length === 3; const blocked = m.querySelector('[data-act=dlv-ok]').disabled;
   UI.dlv.muts[0].attrs = ['TEC', 'TEC', 'INT']; renderDemonLevel(); const open = !document.querySelector('[data-act=dlv-ok]').disabled;
   const a0 = { ...d.attrs }, h0 = d.hp.max; ACT['dlv-ok']();

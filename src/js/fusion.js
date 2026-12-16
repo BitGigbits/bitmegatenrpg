@@ -33,7 +33,7 @@ function elemShift(k, s) { const v = fuseDb().shift?.[k + '|' + s]; return v ? n
 // fusão tripla: tendência somada (Light/Dark × Law/Chaos) → sub-raça; '' = não funde
 function fuseTripleOf(ld, lc) { const v = fuseDb().triple?.[ld + '|' + lc]; return v !== undefined ? v : FUSE_TRIPLE_DEFAULT[ld + '|' + lc]; }
 // cópias de nível do mestre (copyOf) não entram em fusão
-const fuseComp = () => S.compendium.filter(d => !d.copyOf);
+const fuseComp = () => [...S.compendium.filter(d => !d.copyOf), ...compXFuse()];
 const compBySub = s => fuseBySub(fuseComp(), s);
 const fuseCompOk = d => num(d.fusePrice) > 0;
 
@@ -55,7 +55,7 @@ const regOf = (c, id) => c?.comp?.reg.find(r => r.id === id) || null;
 function fuseIngs(c) {
   return fuseState().ings.map(x => {
     if (x.src === 'party') return { src: 'party', d: c.demons.find(d => d.id === x.id) };
-    const b = S.compendium.find(d => d.id === x.id); if (!b) return {};
+    const b = compFind(x.id); if (!b) return {};
     if (x.src === 'reg') { const r = regOf(c, x.id); return r && hasCompendiumApp(c) ? { src: 'reg', d: fuseAt(b, r.lv), base: b } : {}; }
     return { src: x.src, d: fuseAt(b, x.lv ?? b.level), base: b };
   }).filter(x => x.d);
@@ -149,7 +149,7 @@ function fuseView() {
   const party = c.demons.map(d => { const on = z.ings.some(x => x.src === 'party' && x.id === d.id);
     return `<li class="sel-item ${on ? 'on' : ''}" data-act="${on ? 'fu-del-id' : 'fu-add'}" data-arg="party|${esc(d.id)}" role="button" tabindex="0">${fuseThumb(d)}<span class="px dnm">${esc(d.name)}</span><span class="dim tiny">${esc(d.sub)} Nv ${d.level}</span><span class="grow"></span>${d.summoned ? '<span class="tag gr">INVOCADO</span>' : ''}</li>`; }).join('');
   // registro do Compêndio de Demônios (do aparelho COMP)
-  const regRows = app ? c.comp.reg.map(r => { const b = S.compendium.find(d => d.id === r.id); if (!b) return '';
+  const regRows = app ? c.comp.reg.map(r => { const b = compFind(r.id); if (!b) return '';
     const on = z.ings.some(x => x.src === 'reg' && x.id === r.id); const priced = fuseCompOk(b);
     return `<tr class="fu-reg ${on ? 'on' : ''}"><td>${fuseThumb(b)} <b class="px dnm">${esc(b.name)}</b> <span class="tiny dim">${esc(b.sub)}</span></td>
       <td class="nowrap"><label class="tiny">Nv <input type="number" class="w40" min="1" max="99" value="${r.lv}" data-act-change="fu-reg-lv" data-arg="${esc(r.id)}" aria-label="Nível de ${esc(b.name)} no registro"></label></td>
@@ -208,7 +208,7 @@ function fuseView() {
     <div class="cat-hero">${fuseStage(list, P)}
       <div class="cat-mido"><div class="cat-say"><span class="who">MIDO</span>${say}</div>${mido ? `<img src="${mido}" alt="Mido, o mestre da Catedral das Sombras">` : ''}</div></div>
     <div class="grid g2"><div>
-      <div class="win rivet"><h2>CATEDRAL DAS SOMBRAS</h2><p class="small dim">Escolha dois ou três demônios (quatro ou cinco só em receita especial). Os seus somem na fusão; os registrados no COMP são re-invocados pagando o preço que o mestre definiu.</p>
+      <div class="win rivet"><h2>CATEDRAL DAS SOMBRAS</h2><p class="small dim">Escolha dois ou três demônios (quatro ou cinco só em receita especial). Os seus somem na fusão; os registrados no COMP são re-invocados pagando o preço que o mestre definiu.</p>${compXFuseHTML()}
         <h3>SEUS DEMÔNIOS</h3>${party ? `<ul class="menu-list">${party}</ul>` : '<p class="mut small">Nenhum demônio no COMP.</p>'}
         <h3 style="margin-top:10px">REGISTRADOS NO COMP</h3>${regBox}
         <h3 style="margin-top:10px">BUSCAR NO COMPÊNDIO</h3>${search}</div></div>
@@ -233,7 +233,7 @@ function fuseCompList(q) {
 // todas as duplas possíveis (seus demônios + registrados no COMP se marcado + compêndio inteiro no modo mestre) + receitas; "quero" filtra pelo resultado
 function fuseRecs(c, z) {
   const M = isMaster(); const app = hasCompendiumApp(c);
-  const reg = z.withReg && app ? c.comp.reg.map(r => { const b = S.compendium.find(d => d.id === r.id); return b && (M || fuseCompOk(b)) ? { src: 'reg', d: fuseAt(b, r.lv), base: b } : null; }).filter(Boolean) : [];
+  const reg = z.withReg && app ? c.comp.reg.map(r => { const b = compFind(r.id); return b && (M || fuseCompOk(b)) ? { src: 'reg', d: fuseAt(b, r.lv), base: b } : null; }).filter(Boolean) : [];
   const all = M && z.withComp ? fuseComp().filter(d => !reg.some(x => x.d.id === d.id)).map(d => ({ src: 'comp', d })) : [];
   const src = c.demons.map(d => ({ src: 'party', d })).concat(reg, all);
   const out = [];
@@ -260,7 +260,7 @@ function fuseKindLabel(P, list) {
 ACT['fu-add'] = el => {
   const z = fuseState(); const c = activeChar(); const [src, id] = el.dataset.arg.split('|');
   if (src === 'comp' && !isMaster()) return;
-  if (src === 'reg') { const b = S.compendium.find(d => d.id === id); if (!hasCompendiumApp(c) || !regOf(c, id)) return; if (b && !fuseCompOk(b) && !isMaster()) { toast(`${b.name} ainda não tem preço na Catedral: o mestre define.`, 'info'); return; } }
+  if (src === 'reg') { const b = compFind(id); if (!hasCompendiumApp(c) || !regOf(c, id)) return; if (b && !fuseCompOk(b) && !isMaster()) { toast(`${b.name} ainda não tem preço na Catedral: o mestre define.`, 'info'); return; } }
   if (z.ings.some(x => x.src === src && x.id === id)) return;
   if (z.ings.length >= 5) { toast('No máximo 5 ingredientes (4 ou 5 só em receita).', 'info'); return; }
   const it = { src, id }; if (src === 'other' || src === 'comp') { const lv = num(z.olv); if (lv > 0) it.lv = clamp(lv, 1, 99); }
@@ -281,18 +281,18 @@ ACT['fu-inh'] = el => { const z = fuseState(); const k = el.dataset.arg; z.inh =
 ACT['fu-pick'] = el => { const z = fuseState(); z.ings = el.dataset.arg.split(',').map(s => { const [src, id] = s.split('|'); return { src, id }; }); z.inh = []; window.scrollTo?.(0, 0); refresh(); };
 // registro do aplicativo Compêndio de Demônios (vai com o aparelho COMP)
 ACT['fu-reg-add'] = el => {
-  const c = activeChar(); if (!hasCompendiumApp(c)) return; const id = el.dataset.arg.split('|')[1]; const b = S.compendium.find(d => d.id === id); if (!b || regOf(c, id)) return;
+  const c = activeChar(); if (!hasCompendiumApp(c)) return; const id = el.dataset.arg.split('|')[1]; const b = compFind(id); if (!b || regOf(c, id)) return;
   c.comp.reg.push({ id, lv: num(b.level, 1) }); saveState(); toast(`${b.name} registrado no ${compName(c)} (Nv ${b.level}).`, 'ok'); refresh();
 };
 ACT['fu-reg-del'] = el => {
-  const c = activeChar(); if (!c?.comp) return; const id = el.dataset.arg; const b = S.compendium.find(d => d.id === id);
+  const c = activeChar(); if (!c?.comp) return; const id = el.dataset.arg; const b = compFind(id);
   askConfirm(`Tirar ${b?.name || 'este demônio'} do registro do COMP?`, 'TIRAR', () => { c.comp.reg = c.comp.reg.filter(r => r.id !== id); fuseState().ings = fuseState().ings.filter(x => !(x.src === 'reg' && x.id === id)); saveState(); refresh(); });
 };
 ACT['fu-reg-lv'] = el => { const c = activeChar(); const r = regOf(c, el.dataset.arg); if (!r) return; r.lv = clamp(num(el.value, 1), 1, 99); saveState(); refresh(); };
 // registra os demônios que o personagem tem agora (pelo registro de origem no compêndio; sobe o nível se já estiver registrado mais baixo)
 ACT['fu-reg-mine'] = () => {
   const c = activeChar(); if (!hasCompendiumApp(c)) return; let n = 0;
-  c.demons.forEach(d => { const b = S.compendium.find(x => x.id === d.fromComp) || S.compendium.find(x => fold(x.name) === fold(d.name)); if (!b) return;
+  c.demons.forEach(d => { const b = compFind(d.fromComp) || S.compendium.find(x => fold(x.name) === fold(d.name)); if (!b) return;
     const r = regOf(c, b.id); if (r) { if (num(d.level) > r.lv) { r.lv = num(d.level); n++; } } else { c.comp.reg.push({ id: b.id, lv: num(d.level, 1) }); n++; } });
   saveState(); toast(n ? `${n} registro(s) novo(s) ou atualizado(s).` : 'Nada novo para registrar (demônios feitos à mão não estão no compêndio).', n ? 'ok' : 'info'); refresh();
 };

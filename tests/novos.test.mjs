@@ -58,7 +58,7 @@ check('validador: Atma confere a forma; Thenian confere características', await
 check('validador: ficha sem criação avisa e aceita referência', await ev(`(() => { const c = newChar(); c.name = 'Branca'; S.chars.push(c); S.activeId = c.id; const r1 = validateChar(c).some(x => x.s === 'warn' && /criação/.test(x.t));
   c.creation = { t: Date.now(), manual: true, level: c.level, attrs: { ...c.attrs }, hp: c.hp.max, mp: c.mp.max }; const r2 = validateChar(c).some(x => x.g === 'Atributos' && x.s === 'ok'); S.chars.pop(); S.activeId = S.chars[0].id; return r1 && r2; })()`));
 await ev(`(() => { go('status'); return true; })()`);
-await realClick('[data-act=validate]');
+await realClick('#screen .actmenu summary'); await realClick('[data-act=validate]');
 check('botão VALIDAR FICHA abre o relatório', await ev(`!!document.querySelector('.valbox') && document.querySelectorAll('.vrow').length > 5`));
 await ev(`(() => { closeModal(); return true; })()`);
 

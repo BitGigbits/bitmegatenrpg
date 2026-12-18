@@ -4,7 +4,7 @@ const SK_CATS = ['Física', 'Mágica', 'Efeito', 'Suporte', 'Passiva', 'Automát
 SCREENS.skills = {
   render() {
     const tab = UI.sub.skills || 'db';
-    const tabs = `<div class="tabs">${[['db', 'BANCO DE HABILIDADES'], ['items', 'ITENS'], ['fx', 'EFEITOS DE STATUS'], ['ref', 'TdC E DADOS'], ['limits', 'LIMITE POR NÍVEL']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="sk-tab" data-arg="${k}">${n}</button>`).join('')}</div>`;
+    const tabs = `<div class="tabs">${[['db', 'Banco de habilidades'], ['items', 'Itens'], ['fx', 'Efeitos de status'], ['ref', 'TdC e dados'], ['limits', 'Limite por nível']].map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="sk-tab" data-arg="${k}">${n}</button>`).join('')}</div>`;
     return tabs + ({ db: skillDb, items: itemsRef, fx: effectsRef, ref: tdcRef, limits: limitsRef }[tab] || skillDb)();
   }
 };

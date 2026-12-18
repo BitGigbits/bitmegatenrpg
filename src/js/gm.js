@@ -4,7 +4,7 @@
 const TIER_BY_LEVEL = [[1, 1], [3, 2], [8, 3], [14, 4], [21, 5]];
 function maxTierFor(L) { let t = 1; TIER_BY_LEVEL.forEach(([lv, tr]) => { if (L >= lv) t = tr; }); return t; }
 
-const GM_TABS = [['tools', 'FERRAMENTAS'], ['npc', 'NPCs'], ['items', 'ITENS'], ['effects', 'EFEITOS DE STATUS'], ['tdc', 'TdC'], ['limits', 'LIMITES POR NÍVEL'], ['icons', 'ÍCONES DOS ELEMENTOS'], ['races', 'RAÇAS'], ['fuse', 'FUSÃO'], ['radio', 'RÁDIO'], ['bg', 'FUNDOS DE LUTA'], ['pass', 'SENHA E DADOS']];
+const GM_TABS = [['tools', 'Ferramentas'], ['npc', 'NPCs'], ['items', 'Itens'], ['effects', 'Efeitos de status'], ['tdc', 'TdC'], ['limits', 'Limites por nível'], ['icons', 'Ícones dos elementos'], ['races', 'Raças'], ['fuse', 'Fusão'], ['radio', 'Rádio'], ['bg', 'Fundos de luta'], ['pass', 'Senha e dados']];
 SCREENS.gm = {
   render() {
     if (!isMaster()) return masterGate('A área do mestre (gerador, EXP, edição do banco de dados)');
@@ -215,7 +215,7 @@ function genDemon(name, L, race, sub, nSkills) {
 }
 function demonPreview(d) {
   const rels = AFFS.filter(a => d.aff[a].rel).map(a => `${a} ${relBadge(d.aff[a].rel)}`).join(' · ') || 'sem relações';
-  return `<p class="px" style="font-size:10px">${esc(d.name)} <span class="dim">${esc(d.sub)} · Nv ${d.level} (máx. ${d.lvMax}) · ${d.alignLC}/${d.alignLD}</span></p>
+  return `<p class="px" style="font-size:11px">${esc(d.name)} <span class="dim">${esc(d.sub)} · Nv ${d.level} (máx. ${d.lvMax}) · ${d.alignLC}/${d.alignLD}</span></p>
     <p class="small">HP ${d.hp.max} · MP ${d.mp.max} · ESQ ${demonCoef(d).esq} · DEF ${demonCoef(d).def} · EXP ${demonExpValue(d)}</p>
     <p class="small">${ATTR_KEYS.map(k => `${k} <b class="ye">${d.attrs[k]}</b>`).join(' · ')}</p>
     <p class="small">${rels}</p><p class="small cy">${d.skills.map(s => esc(s.name)).join(', ') || 'sem skills'}</p>`;

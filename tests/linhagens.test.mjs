@@ -39,7 +39,7 @@ check('CORRIGIR TUDO: atributo, MAGn e perícia voltam às regras e nada corrig�
 check('correção vai para o registro', await ev(`/Ficha corrigida/.test(S.log.at(-1).h) || S.log.slice(-3).some(l => /Ficha corrigida/.test(l.h))`));
 check('pelo mouse: VALIDAR → ESCOLHER → CORRIGIR SELECIONADOS', await (async () => {
   await ev(`(() => { closeModal(); const c = activeChar(); c.mp.cur = 9999; go('status', 'resumo'); return true; })()`);
-  await realClick('[data-act=validate]'); await sleep(300); await realClick('[data-act=vfix-pick]'); await sleep(300); await realClick('[data-act=vfix-go]'); await sleep(200);
+  await realClick('#screen .actmenu summary'); await realClick('[data-act=validate]'); await sleep(300); await realClick('[data-act=vfix-pick]'); await sleep(300); await realClick('[data-act=vfix-go]'); await sleep(200);
   return ev(`activeChar().mp.cur === activeChar().mp.max`);
 })());
 check('demônios em excesso: corrigir retorna os invocados a mais', await ev(`(() => { const c = activeChar(); c.demons = [1, 2, 3, 4].map(i => newDemon({ name: 'D' + i, level: 1, summoned: true })); ACT['vfix-all'](); const n = c.demons.filter(d => d.summoned).length; c.demons = []; closeModal(); return n === demonLimits(c).summoned; })()`));

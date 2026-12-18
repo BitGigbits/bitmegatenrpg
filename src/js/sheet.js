@@ -1,26 +1,28 @@
 // ═══ COMP (lista de personagens) e STATUS (ficha) ═══
 
+// MENU = painel da campanha: o grupo com HP/MP de cada um (a barra de programas lá em cima já leva às outras telas)
+function homeRowHTML(c) {
+  const pic = charPic(c), dl = c.demons.length ? demonLimits(c) : null;
+  const dm = dl ? `<span class="mut">${c.demons.filter(x => x.summoned).length}/${dl.summoned} invocados · ${c.demons.length} no estoque</span>` : '';
+  return `<li class="sel-item home-row ${c.id === S.activeId ? 'on' : ''}" data-act="open-char" data-arg="${esc(c.id)}" role="button" tabindex="0">
+    ${pic ? `<img class="hr-pic" src="${esc(pic)}" alt="">` : '<span class="hr-pic none">?</span>'}
+    <div class="hr-id"><span class="px">${esc(c.name)}</span>${c.npc ? ' <span class="tag pk">NPC</span>' : ''}
+      <div class="dim">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}</div>${dm}</div>
+    <div class="hr-bars">${gaugeBar('hp', num(c.hp.cur), num(c.hp.max))}${gaugeBar('mp', num(c.mp.cur), num(c.mp.max))}</div></li>`;
+}
 SCREENS.home = {
   render() {
-    const list = playerChars().map(c => {
-      const L = lineageOf(c);
-      return `<li class="sel-item ${c.id === S.activeId ? 'on' : ''}" data-act="open-char" data-arg="${esc(c.id)}" role="button" tabindex="0">
-        <span class="px" style="font-size:10px">${esc(c.name)}</span>
-        <span class="dim">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}</span>${c.npc ? ' <span class="tag pk">NPC</span>' : ''}
-        <span class="grow"></span><span class="mut tiny">${c.demons.length ? c.demons.length + ' demônio(s)' : ''}</span></li>`;
-    }).join('');
-    return `<div class="grid side">
-      <div class="win rivet"><h2>PROGRAMAS</h2>
-        <ul class="menu-list">
-          ${[['inicio', 'Primeira sessão (guia)'], ['status', 'Ficha do usuário'], ['create', 'Criar personagem'], ['gerador', 'Gerador de personagem (rápido / NPC)'], ['demons', 'Grimório (demônios e compêndio)'], ['skills', 'Banco de habilidades'], ['sim', 'Simulador (dados e combate)'], ['book', 'Sistema (livro de regras)'], ['gm', 'Área do mestre']]
-            .map(([k, n]) => `<li class="sel-item" data-act="go" data-arg="${k}" role="button" tabindex="0">${n}</li>`).join('')}
-        </ul></div>
-      <div class="win rivet"><div class="row sb"><h2 style="margin:0">USUÁRIOS REGISTRADOS</h2>
-          <div class="row"><button class="btn grn" data-act="go" data-arg="create">+ CRIAR</button><button class="btn" data-act="go" data-arg="gerador">🎲 GERAR</button><button class="btn ghost" data-act="char-in">IMPORTAR FICHA</button><button class="btn ghost" data-act="char-blank">+ FICHA EM BRANCO</button></div></div>
-        <hr class="sep">${list ? '<p class="tiny dim">Clique para selecionar · clique duplo para abrir a ficha.</p>' : ''}
-        ${list ? `<ul class="menu-list">${list}</ul>` : `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p><button class="btn ylw" data-act="go" data-arg="inicio">PRIMEIRA VEZ? VEJA O ROTEIRO</button>`}
-        ${activeChar() ? `<hr class="sep"><div class="row"><button class="btn" data-act="go" data-arg="status">ABRIR FICHA</button><button class="btn ghost" data-act="char-dup">DUPLICAR</button><button class="btn ghost" data-act="char-out">EXPORTAR FICHA</button><button class="btn red" data-act="char-del">APAGAR</button></div>` : ''}
-      </div></div>
+    const chars = playerChars(), list = chars.map(homeRowHTML).join('');
+    const b = (cls, act, arg, txt) => `<button class="btn ${cls}" data-act="${act}"${arg ? ` data-arg="${arg}"` : ''}>${txt}</button>`;
+    const add = b('grn', 'go', 'create', '+ Criar') + b('', 'go', 'gerador', '🎲 Gerar') + b('ghost', 'char-in', '', 'Importar ficha') + b('ghost', 'char-blank', '', '+ Ficha em branco');
+    const sel = activeChar() ? `<div class="row home-sel"><span class="dim">Selecionado: <b class="ye">${esc(activeChar().name)}</b></span><span class="grow"></span>
+      ${b('', 'go', 'status', 'Abrir ficha')}${b('ghost', 'char-dup', '', 'Duplicar')}${b('ghost', 'char-out', '', 'Exportar ficha')}${b('red', 'char-del', '', 'Apagar')}</div>` : '';
+    const empty = `<p class="dim">Nenhum usuário registrado neste COMP. Crie um personagem para começar.</p>
+      <button class="btn ylw" data-act="go" data-arg="inicio">PRIMEIRA VEZ? VEJA O ROTEIRO</button>`;
+    return `<div class="win rivet home-party"><h2>GRUPO <span class="mut">${chars.length ? chars.length + ' registrado(s)' : ''}</span></h2>
+        <div class="row home-add">${add}<span class="grow"></span>${chars.length ? b('ghost', 'go', 'inicio', '? Guia da primeira sessão') : ''}</div>
+        ${list ? `<p class="tiny dim">Clique para selecionar · clique duplo para abrir a ficha.</p><ul class="menu-list">${list}</ul>${sel}` : empty}
+      </div>
       <div class="grid g2">${backupHTML()}<div>${autoBackupHTML()}${storageHTML()}${prefsHTML()}${aboutHTML()}</div></div>`;
   }
 };
@@ -48,8 +50,18 @@ ACT['char-del'] = () => {
 };
 
 // ── STATUS ──
-// ordem: Resumo, Equip./COMP, Demônios, Afinidades, Skills, Perícias, Perfil, Linhagem (depois VALIDAR e IMPRIMIR)
-const SHEET_TABS = [['resumo', 'RESUMO'], ['equip', 'EQUIP./COMP'], ['dm', 'DEMÔNIOS'], ['aff', 'AFINIDADES'], ['skills', 'SKILLS'], ['per', 'PERÍCIAS'], ['notes', 'PERFIL'], ['lin', 'LINHAGEM']];
+// ordem: Resumo, Equip./COMP, Demônios, Afinidades, Skills, Perícias, Perfil, Linhagem; as ações ficam no menu ⋯ AÇÕES
+const SHEET_TABS = [['resumo', 'Resumo'], ['equip', 'Equip./COMP'], ['dm', 'Demônios'], ['aff', 'Afinidades'], ['skills', 'Skills'], ['per', 'Perícias'], ['notes', 'Perfil'], ['lin', 'Linhagem']];
+// ações da ficha (não são lugares, então não viram aba): ficam num menu que abre por cima
+const SHEET_ACTIONS = [['validate', 'Validar', 'Confere a ficha com as regras da linhagem e do arquétipo'],
+  ['report', 'Relatório', 'Compara a ficha com os pré-montados do nível: combate, táticas e roteiro'],
+  ['print', 'Imprimir', 'Ficha em folha A4'], ['char-out', 'Exportar', 'Arquivo ou código para mandar a ficha']];
+const sheetActionsMenu = () => `<details class="actmenu"><summary class="tab" title="Validar, relatório, imprimir e exportar">⋯ Ações</summary>
+  <div class="actpop">${SHEET_ACTIONS.map(([a, n, t]) => `<button class="btn ghost" data-act="${a}" title="${t}">${n}</button>`).join('')}</div></details>`;
+// o menu fecha ao escolher uma ação ou ao clicar fora dele
+document.addEventListener('click', ev => {
+  document.querySelectorAll('details.actmenu[open]').forEach(d => { if (!d.contains(ev.target) || ev.target.closest('.actpop [data-act]')) d.open = false; });
+});
 // a aba DEMÔNIOS só aparece nas linhagens que invocam
 const sheetTabsOf = c => lineageOf(c).demons ? SHEET_TABS : SHEET_TABS.filter(t => t[0] !== 'dm');
 SCREENS.status = {
@@ -58,8 +70,7 @@ SCREENS.status = {
     const tabsList = sheetTabsOf(c); const tab = tabsList.some(x => x[0] === UI.sub.status) ? UI.sub.status : 'resumo';
     const body = { resumo: sheetResumo, aff: sheetAff, per: sheetPer, skills: sheetSkills, equip: sheetEquip, lin: sheetLineage, dm: sheetDemons, notes: sheetNotes }[tab] || sheetResumo;
     return `<div class="tabs">${tabsList.map(([k, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-act="sheet-tab" data-arg="${k}">${n}</button>`).join('')}
-      <span class="grow"></span><button class="tab" data-act="validate" title="Confere a ficha com as regras da linhagem e do arquétipo">VALIDAR</button><button class="tab" data-act="report" title="Compara a ficha com os pré-montados do nível: combate, táticas e roteiro">RELATÓRIO</button><button class="tab" data-act="print">IMPRIMIR</button>
-      <button class="tab" data-act="char-out" title="Arquivo ou código para mandar a ficha">EXPORTAR</button></div>${body(c)}`;
+      <span class="grow"></span>${sheetActionsMenu()}</div>${body(c)}`;
   }
 };
 ACT['sheet-tab'] = el => { UI.sub.status = el.dataset.arg; refresh(); };
@@ -175,6 +186,40 @@ function printSheet(mode = 'full', opts = {}) {
   Promise.all([...box.querySelectorAll('img')].map(i => (i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; })))).then(() => window.print());
 }
 
+// ── HP e MP grandes: o valor atual é só leitura; o campo rápido tira ("12" ou "-12" + Enter, ou o botão −) ou soma ("+20", ou o botão +).
+// O ✎ volta aos campos de antes (atual e máximo), para correções do mestre ou da ficha.
+function vitBigHTML(c, k) {
+  const o = c[k], K = k.toUpperCase(), edit = UI.vitEdit === k;
+  const bar = k === 'hp' ? hpBar(o.cur, o.max) : `<div class="bar mp"><b style="width:${barPct(o.cur, o.max)}%"></b></div>`;
+  const curIn = `<input type="number" ${k === 'mp' ? 'min="0" ' : ''}data-bind="${k}.cur"${k === 'hp' ? ' data-after="hp-changed"' : ''} value="${o.cur}"`;
+  const val = edit
+    ? `<span class="vv">${curIn} aria-label="${K} atual"> / <input type="number" min="0" data-bind="${k}.max" value="${o.max}" aria-label="${K} máximo"></span>`
+    : `<div class="vnum ${o.cur <= 0 ? 'zero' : ''}"><span class="cur">${fmt(o.cur)}</span><span class="max">/ ${fmt(o.max)}</span></div>`;
+  const [minus, plus] = k === 'hp' ? ['Dano', 'Cura'] : ['Gasto', 'Recupera'];
+  const pen = edit ? ['✔', 'Pronto', 'Pronto'] : ['✎', `Editar ${K} atual e máximo`, `Editar ${K}`];
+  const penBtn = `<button type="button" class="btn ghost ico vedit ${edit ? 'on' : ''}" data-act="vit-edit" data-arg="${k}" title="${pen[1]}"
+    aria-label="${pen[2]}">${pen[0]}</button>`;
+  const qBtn = (dir, txt, tip) => `<button type="button" class="btn ghost" data-act="vit-q" data-arg="${k}|${dir}" title="${tip}">${txt}</button>`;
+  return `<div class="vt ${k} vbig"><b>${K}</b>${penBtn}${val}${bar}
+    <form class="vq" data-act-submit="vit-q" data-arg="${k}|0" autocomplete="off">
+      <input type="text" inputmode="numeric" maxlength="7" placeholder="valor" aria-label="${minus} ou ${plus.toLowerCase()} de ${K}">
+      ${qBtn(-1, `− ${minus}`, `${minus}: tira o valor`)}${qBtn(1, `+ ${plus}`, `${plus}: soma o valor (até o máximo)`)}</form></div>`;
+}
+ACT['vit-edit'] = el => { UI.vitEdit = UI.vitEdit === el.dataset.arg ? null : el.dataset.arg; refresh(); };
+ACT['vit-q'] = el => {
+  const [k, dir] = el.dataset.arg.split('|'); const inp = el.closest('.vt').querySelector('.vq input');
+  const raw = String(inp.value).trim().replace('−', '-'); const n = Math.abs(num(raw));
+  if (!n) { inp.focus(); return; }
+  const c = activeChar(); if (!c) return; const o = c[k]; const before = num(o.cur), max = num(o.max);
+  const s = dir === '0' ? (raw.startsWith('+') ? 1 : -1) : num(dir);
+  o.cur = s > 0 ? Math.max(before, Math.min(max, before + n)) : before - n;
+  if (k === 'mp') o.cur = Math.max(0, o.cur);
+  if (k === 'hp') applyHpState(c);
+  const diff = o.cur - before;
+  logLine(`${L_nm(c.name)}: ${k.toUpperCase()} ${fmt(before)} → ${fmt(o.cur)} (${diff >= 0 ? '+' : '−'}${fmt(Math.abs(diff))}).`);
+  saveState(); refresh();
+};
+
 function sheetResumo(c) {
   const d = derived(c), L = lineageOf(c), A = archetypeOf(c);
   const next = expToNext(c.level);
@@ -197,8 +242,8 @@ function sheetResumo(c) {
         <div class="hero-info"><div class="row sb"><input type="text" class="px" style="font-size:12px;flex:1;min-width:0" data-bind="name" value="${esc(c.name)}" aria-label="Nome">${lvTag}</div>
           <p class="dim" style="margin:6px 0 0"><b class="ye">Nv ${c.level}</b> · ${esc(c.lineage)}${L.wip ? ' <span class="tag or">EM ATUALIZAÇÃO</span>' : ''} · ${esc(c.archetype)} · ${esc(c.alignLC)}/${esc(c.alignLD)}${c.arcana ? ' · Arcana ' + esc(c.arcana) : ''}</p></div></div>
       <div class="vitals">
-        ${vt('hp', 'HP', `<input type="number" data-bind="hp.cur" data-after="hp-changed" value="${c.hp.cur}" aria-label="HP atual"> / <input type="number" min="0" data-bind="hp.max" value="${c.hp.max}" aria-label="HP máximo">`, hpBar(c.hp.cur, c.hp.max))}
-        ${vt('mp', 'MP', `<input type="number" min="0" data-bind="mp.cur" value="${c.mp.cur}" aria-label="MP atual"> / <input type="number" min="0" data-bind="mp.max" value="${c.mp.max}" aria-label="MP máximo">`, `<div class="bar mp"><b style="width:${barPct(c.mp.cur, c.mp.max)}%"></b></div>`)}
+        ${vitBigHTML(c, 'hp')}
+        ${vitBigHTML(c, 'mp')}
         ${vt('ex', 'EXP', `<input type="number" class="wide" min="0" data-bind="exp" value="${c.exp}" aria-label="Experiência"> <span class="tiny dim" title="EXP para o próximo nível">/ ${fmt(next)}</span>`, `<div class="bar" title="Faltam ${fmt(Math.max(0, next - c.exp))}"><b style="width:${barPct(c.exp, next)}%;background:linear-gradient(90deg,#b9ff9f,#2fbf5c)"></b></div>`)}
         ${vt('mc', '<span class="macca" style="font-size:15px">ћ</span> MACCA', `<input type="number" class="wide" min="0" data-bind="macca" value="${c.macca}" aria-label="Macca">`)}
         ${magnOn ? vt('mg', 'MAGn', `<input type="number" class="wide" data-bind="magn.cur" value="${c.magn.cur}" aria-label="Magnetita"> <span class="tiny dim">/ ${fmt(d.magnMax ?? c.magn.max)}</span>`, `<div class="bar mg"><b style="width:${barPct(c.magn.cur, d.magnMax ?? c.magn.max)}%"></b></div>`) : ''}
@@ -553,7 +598,7 @@ function sheetSkills(c) {
   return `<div class="row" style="margin-bottom:10px"><button class="btn grn" data-act="skill-browse">+ DO BANCO DE HABILIDADES</button><button class="btn" data-act="skill-custom">+ HABILIDADE PRÓPRIA</button>
     <span class="dim small">Slots pela linhagem ${esc(c.lineage)} no nível ${c.level}. Habilidades acima do limite ficam marcadas em vermelho.</span></div>
     <div class="grid g3">${groups}</div>
-    <div class="win"><h3>PODER ÚNICO · ${esc(c.poder.cat || '')}</h3><p class="px" style="font-size:10px">${esc(c.poder.name || '—')}</p><p class="pre small">${esc(c.poder.text || 'Descreva na aba PERFIL.')}</p>
+    <div class="win"><h3>PODER ÚNICO · ${esc(c.poder.cat || '')}</h3><p class="px" style="font-size:11px">${esc(c.poder.name || '—')}</p><p class="pre small">${esc(c.poder.text || 'Descreva na aba PERFIL.')}</p>
     ${puSheetHTML(c)}</div>`;
 }
 // ═══ Painéis rápidos do resumo (debaixo dos buffs): testes de atributo e os demônios para rolar sem trocar de tela ═══

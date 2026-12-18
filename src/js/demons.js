@@ -60,7 +60,7 @@ function demonExpValue(d) { const base = EXP_BASE[clamp(num(d.lvInit, 1), 1, EXP
 SCREENS.demons = {
   render() {
     const c = activeChar(); const tab = UI.sub.demons || 'stock';
-    const tabs = `<div class="tabs"><button class="tab ${tab === 'stock' ? 'on' : ''}" data-act="dm-tab" data-arg="stock">DEMÔNIOS DO USUÁRIO</button><button class="tab ${tab === 'comp' ? 'on' : ''}" data-act="dm-tab" data-arg="comp">COMPÊNDIO (${compVisible().length})</button><button class="tab ${tab === 'mantra' ? 'on' : ''}" data-act="dm-tab" data-arg="mantra">MANTRAS (${dbMantras().length})</button><button class="tab ${tab === 'fuse' ? 'on' : ''}" data-act="dm-tab" data-arg="fuse">CATEDRAL DAS SOMBRAS</button></div>`;
+    const tabs = `<div class="tabs"><button class="tab ${tab === 'stock' ? 'on' : ''}" data-act="dm-tab" data-arg="stock">Demônios do usuário</button><button class="tab ${tab === 'comp' ? 'on' : ''}" data-act="dm-tab" data-arg="comp">Compêndio (${compVisible().length})</button><button class="tab ${tab === 'mantra' ? 'on' : ''}" data-act="dm-tab" data-arg="mantra">Mantras (${dbMantras().length})</button><button class="tab ${tab === 'fuse' ? 'on' : ''}" data-act="dm-tab" data-arg="fuse">Catedral das Sombras</button></div>`;
     if (tab === 'comp') return tabs + compendiumView();
     if (tab === 'fuse') return tabs + fuseView();
     if (tab === 'mantra') return tabs + mantraView();

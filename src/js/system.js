@@ -137,7 +137,7 @@ const SCREEN_ALIAS = { system: ['home'], dice: ['sim', 'dados'], combat: ['sim',
 SCREENS.sim = {
   render() {
     const tab = UI.sub.sim || 'lutar'; const sc = tab === 'lutar' ? SCREENS.combat : SCREENS.dice;
-    return `<div class="tabs"><button class="tab ${tab === 'lutar' ? 'on' : ''}" data-act="sim-tab" data-arg="lutar">LUTAR</button><button class="tab ${tab === 'dados' ? 'on' : ''}" data-act="sim-tab" data-arg="dados">DADOS</button></div>${sc.render()}`;
+    return `<div class="tabs"><button class="tab ${tab === 'lutar' ? 'on' : ''}" data-act="sim-tab" data-arg="lutar">Lutar</button><button class="tab ${tab === 'dados' ? 'on' : ''}" data-act="sim-tab" data-arg="dados">Dados</button></div>${sc.render()}`;
   },
   after() { const sc = (UI.sub.sim || 'lutar') === 'lutar' ? SCREENS.combat : SCREENS.dice; sc.after?.(); }
 };

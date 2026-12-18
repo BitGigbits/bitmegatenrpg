@@ -4,7 +4,7 @@ const playerChars = () => S.chars.filter(c => !isNpc(c));
 const npcChars = () => S.chars.filter(isNpc);
 function gmNpcs() {
   const L = npcChars(); const pcs = playerChars();
-  const row = c => `<li class="sel-item ${c.id === S.activeId ? 'on' : ''}"><span class="px" style="font-size:10px">${esc(c.name)}</span>
+  const row = c => `<li class="sel-item ${c.id === S.activeId ? 'on' : ''}"><span class="px" style="font-size:11px">${esc(c.name)}</span>
     <span class="dim tiny">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}${genRoleOf(c) ? ' · ' + esc(genRoleOf(c).n) : ''}</span>
       <span class="grow"></span>
     <button class="btn" data-act="npc-open" data-arg="${esc(c.id)}">FICHA</button>

@@ -86,7 +86,7 @@ check('acidente 4–5: mutação com escolhas; aplicar registra e o validador fe
 
 // ═══ tela ═══
 check('Grimório tem a aba CATEDRAL DAS SOMBRAS com seus demônios, busca no compêndio e fusões possíveis', await ev(`(() => { const c = activeChar(); c.demons = []; own('Puck'); own('Nekomata'); own('Troll'); UI.fu = null; go('demons', 'fuse');
-  const s = document.getElementById('screen'); const tab = [...s.querySelectorAll('[data-act=dm-tab]')].some(e => /CATEDRAL/.test(e.textContent));
+  const s = document.getElementById('screen'); const tab = [...s.querySelectorAll('[data-act=dm-tab]')].some(e => /CATEDRAL/i.test(e.textContent));
   const party = s.querySelectorAll('[data-act=fu-add][data-arg^="party|"]').length === 3; const q = document.getElementById('fu-q'); q.value = 'ladon'; q.dispatchEvent(new Event('input', { bubbles: true }));
   const found = document.querySelectorAll('#fu-comp [data-act=fu-reg-add]').length + document.querySelectorAll('#fu-comp .sel-item.on').length === 1; const recs = s.querySelectorAll('[data-act=fu-pick]').length >= 1;
   return tab && party && found && recs; })()`));

@@ -149,5 +149,14 @@ check('rolagem na luta: faixa baixa; cenário, dados, mensagem e grupo cabem num
   const t = document.querySelector('#bt-dicedock .dicetray.docked'); const bt = document.querySelector('.bt').getBoundingClientRect().height;
   const ok = !!t && t.getBoundingClientRect().height <= 96 && bt <= innerHeight; hideDice(); S.combat = null; return ok; })()`));
 
+check('aba Demônios: zerar o HP de um invocado põe a caveira em cima do cartão DELE', await ev(`(async () => { const c = activeChar(); c.lineage = 'Devil Summoner';
+  c.demons = ['Estruben', 'Turdak', 'Pixie'].map(n => { const d = newDemon({ name: n, level: 3 }); d.hp = { cur: 30, max: 30 }; d.summoned = true; return d; });
+  ACT.mode({ dataset: { arg: 'preparo' } }); go('status', 'dm'); renderAll(); if (!btTagImg('death')) return true;
+  const d = c.demons[0]; document.getElementById('letreiro')?.remove(); UI.fxDeathAt = 0;
+  const inp = document.querySelector(\`#screen [data-scope="demon:\${d.id}"] [data-bind="hp.cur"]\`); inp.value = '0'; inp.dispatchEvent(new Event('change', { bubbles: true }));
+  await new Promise(r => setTimeout(r, 50));
+  const lt = document.getElementById('letreiro'); const card = document.querySelector(\`#screen [data-scope="demon:\${d.id}"]\`).getBoundingClientRect();
+  const r = lt?.getBoundingClientRect(); return !!lt && lt.classList.contains('on-el') && Math.abs(r.top - card.top) < 2 && Math.abs(r.left - card.left) < 2; })()`));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

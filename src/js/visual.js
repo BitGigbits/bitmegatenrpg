@@ -40,16 +40,29 @@ function vitFx() {
 function fxDeath(id, where) {
   if (where === 'f' || Date.now() - (UI.fxDeathAt || 0) < 1500) return;   // a ficha e a barra do grupo veem a mesma queda: um letreiro só
   const c = S.chars.find(x => x.id === id); const d = c ? null : findDemon(id);
-  if ((c && c.death?.dead) || (d && num(d.hp.cur) <= 0)) { UI.fxDeathAt = Date.now(); showLetreiro('death'); }
+  if ((c && c.death?.dead) || (d && num(d.hp.cur) <= 0)) { UI.fxDeathAt = Date.now(); showLetreiro('death', fxAnchor(id)); }
+}
+// onde a criatura aparece na tela: o cartão dela na página (ficha do demônio, aba Demônios), senão o espaço dela no grupo
+function fxAnchor(id) {
+  const q = s => [...document.querySelectorAll(s)].find(e => e.getClientRects().length);
+  const hit = q(`#screen [data-scope="demon:${CSS.escape(id)}"]`) || q(`#screen [data-fx^="${CSS.escape(id)}|"]`)
+    || q(`#party [data-fx^="${CSS.escape(id)}|"]`) || q(`#mfoot [data-fx^="${CSS.escape(id)}|"]`);
+  return hit ? hit.closest('.dmcard, .vt, .slot, .win') || hit : null;
 }
 
 // ── H: letreiros da luta fora do Simulador (a cena da luta já mostra os dela) ──
 function inBattleScene() { return UI.screen === 'sim' && (UI.sub.sim || 'lutar') === 'lutar' && !!S.combat?.list?.length; }
-function showLetreiro(k) {
+// anchor: elemento da criatura; o letreiro fica em cima dela (sem anchor, no meio da tela, como o crítico dos dados)
+function showLetreiro(k, anchor = null) {
   const src = typeof btTagImg === 'function' ? btTagImg(k) : ''; if (!src || inBattleScene()) return;
   document.getElementById('letreiro')?.remove();
   const burst = k === 'crit' && btTagImg('critflash') ? `<img class="lt-burst" src="${btTagImg('critflash')}" alt="">` : '';
   const box = document.createElement('div'); box.id = 'letreiro'; box.className = `letreiro lt-${k}`; box.setAttribute('aria-hidden', 'true');
-  box.innerHTML = `${burst}<img class="lt-img" src="${src}" alt="">`; document.body.appendChild(box);
+  box.innerHTML = `${burst}<img class="lt-img" src="${src}" alt="">`;
+  const r = anchor?.getBoundingClientRect();
+  if (r && r.bottom > 0 && r.top < innerHeight && r.width) {
+    box.classList.add('on-el'); Object.assign(box.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' });
+  }
+  document.body.appendChild(box);
   setTimeout(() => box.remove(), 1500);
 }

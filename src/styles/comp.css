@@ -1524,3 +1524,6 @@ td.num.rd { color: var(--rd); }
 .bt-pan { grid-template-columns: 68px minmax(0, 1fr); }
 @media (max-width: 760px) { .bt-pan { grid-template-columns: 52px minmax(0, 1fr); } .bt-pan .bt-pic, .bt-pan .bt-pic img { width: 52px; height: 52px; } }
 @media (max-width: 760px) { .bt-party .bt-pan.empty { display: none; } }
+/* letreiro preso à criatura (morte na aba Demônios, no grupo…): fica em cima do cartão dela, não no meio da tela */
+.letreiro.on-el { inset: auto; }
+.letreiro.on-el > img { max-width: 90%; max-height: min(90%, 160px); }

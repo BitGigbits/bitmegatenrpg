@@ -35,14 +35,19 @@ function btFxTags(evs) {
     <img class="bt-lbl" src="${btTagImg(k)}" alt=""></span>`).join('');
 }
 // classes e camadas de animação para um painel/sprite (ids: as criaturas que ele representa)
-function btFxFor(ids) {
-  const live = BTFX.key === btTurnKey(); const evs = BTFX.ev.filter(e => ids.includes(e.id) && e.seq > BTFX.seen);
+// solo: só o letreiro de morte fica de fora (num grupo de inimigos iguais ele vai na pessoinha de quem caiu: btDeathFor)
+function btFxFor(ids, solo = true) {
+  const live = BTFX.key === btTurnKey();
+  const evs = BTFX.ev.filter(e => ids.includes(e.id) && e.seq > BTFX.seen && (solo || !(e.kind === 'tag' && e.el === 'death')));
   const acting = live && ids.includes(BTFX.from), targeted = live && !acting && ids.some(i => BTFX.to.includes(i));
   const cls = `${acting ? ' acting' : ''}${targeted ? ' targeted' : ''}${evs.length ? ' flash' : ''}`;
   const role = acting ? '<span class="bt-role atk">ATACA</span>' : targeted ? '<span class="bt-role tgt">ALVO</span>' : '';
   const anims = evs.filter(e => e.kind !== 'tag').slice(-3).map(btAnimHTML).join('') + btFxTags(evs);
   return { cls, html: role + anims };
 }
+// caveira em cima da pessoinha de quem caiu (grupo de inimigos do mesmo tipo dividem um sprite só)
+const btDeathFor = id => (BTFX.ev.some(e => e.id === id && e.seq > BTFX.seen && e.kind === 'tag' && e.el === 'death')
+  ? `<span class="bt-anim a-tag t-death bt-pdeath" style="--d:.15s" aria-hidden="true"><img class="bt-lbl" src="${btTagImg('death')}" alt=""></span>` : '');
 // faixa no alto do cenário: "Pixie → Viajante · Zio"
 const btFxBanner = () => (BTFX.label && BTFX.key === btTurnKey() ? `<div class="bt-banner" aria-live="polite">⚔ ${esc(BTFX.label)}</div>` : '');
 // depois de desenhar: os eventos já tocaram (a próxima tela não repete)

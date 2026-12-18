@@ -1486,3 +1486,41 @@ td.num.rd { color: var(--rd); }
 .smt-aff { grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; }
 .smt-c b { font-family: var(--vt); font-size: var(--fs-s); }
 @media (max-width: 640px) { .smt-aff { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+
+/* ── luta, ajustes: caveira na pessoinha, só o contorno pisca, bandeja de dados numa faixa baixa ── */
+.bt-pw { position: relative; display: inline-block; }
+.bt-anim.bt-pdeath { inset: auto; left: 50%; bottom: 60%; width: 72px; height: 72px; transform: translateX(-50%); z-index: 5; }
+.bt-anim.bt-pdeath .bt-lbl { top: 50%; max-width: 100%; }
+/* quem ataca / é alvo / foi atingido: nada de quadrado em volta do painel; o contorno da própria criatura brilha e pisca */
+.bt-pan.acting, .bt-pan.targeted { box-shadow: none; }
+.bt-pan.acting .bt-pic img { filter: drop-shadow(0 0 2px #ffd84a) drop-shadow(0 0 6px #ffd84a); }
+.bt-pan.targeted .bt-pic img { filter: drop-shadow(0 0 2px #ff4a4a) drop-shadow(0 0 6px #ff4a4a); }
+.bt-pan.flash::after, .bt-foe.flash .bt-spr::after { content: none; animation: none; }
+.bt-pan.flash .bt-pic img, .bt-foe.flash .bt-spr img, .bt-foe.flash .bt-sil { animation: btOutline .45s ease-out .1s 3; }
+@keyframes btOutline { 0%, 100% { filter: none; } 40% { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 5px #fff); } }
+@media (prefers-reduced-motion: reduce) { .bt-pan.flash .bt-pic img, .bt-foe.flash .bt-spr img, .bt-foe.flash .bt-sil { animation: none; } }
+/* tudo da luta cabe numa tela: cenário mais baixo em telas baixas, mensagem e painéis mais enxutos */
+.bt-scene { max-height: min(440px, 44vh); }
+.bt-msg { min-height: 72px; max-height: 112px; }
+.bt-pan { min-height: 92px; padding-top: 6px; padding-bottom: 6px; }
+.bt-pan .bt-pic, .bt-pan .bt-pic img { width: 68px; height: 68px; }
+.bt-party { gap: 8px; }
+/* bandeja encaixada: uma faixa só, os grupos lado a lado (rola de lado se não couber) */
+.dicetray.docked.show { display: flex; align-items: stretch; max-height: 84px; overflow: hidden; }
+.dicetray.docked .dhead { flex-direction: column; justify-content: center; gap: 4px; border-bottom: 0; border-right: 2px solid var(--edge2); padding: 4px 8px; }
+.dicetray.docked .dhead .btn { padding: 0 8px; min-height: 0; }
+.dicetray.docked .dbody, .dicetray.docked.slow .dbody { display: flex; gap: 0; padding: 2px 6px; overflow: auto hidden; flex: 1; min-width: 0; }
+.dicetray.docked .drow { flex: none; display: flex; flex-direction: column; justify-content: center; padding: 0 12px; border-bottom: 0;
+  border-right: 1px dotted var(--edge3); max-width: 420px; }
+.dicetray.docked .drow:last-child { border-right: 0; }
+.dicetray.docked .dlab { margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dicetray.docked .dset { flex-wrap: nowrap; }
+.dicetray.docked .dnote { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dicetray.docked .die3, .dicetray.docked.slow .die3 { width: 38px; }
+.dicetray.docked .die3 svg, .dicetray.docked.slow .die3 svg { width: 34px; height: 34px; }
+.dicetray.docked .die3 > i { display: none; }
+.dicetray.docked .dlab, .dicetray.docked.slow .dlab { font-size: var(--fs-t); }
+@media (max-width: 760px) { .dicetray.docked.show { max-height: 96px; } .bt-pan { min-height: 76px; } }
+.bt-pan { grid-template-columns: 68px minmax(0, 1fr); }
+@media (max-width: 760px) { .bt-pan { grid-template-columns: 52px minmax(0, 1fr); } .bt-pan .bt-pic, .bt-pan .bt-pic img { width: 52px; height: 52px; } }
+@media (max-width: 760px) { .bt-party .bt-pan.empty { display: none; } }

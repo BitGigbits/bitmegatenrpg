@@ -26,14 +26,16 @@ const btTok = x => { const o = cmbStats(x).o; return x.kind === 'char' ? charTok
 
 function btCount(g, tgt) {
   const p = btPerson();
-  return `<div class="bt-count">${g.list.map(y => `<button class="bt-p ${btAlive(y) ? '' : 'dead'} ${y === tgt ? 'on' : ''}" data-act="bt-target"
+  // vários do mesmo tipo dividem um sprite: a caveira de quem caiu vai na pessoinha dele, não no sprite
+  return `<div class="bt-count">${g.list.map(y => `<span class="bt-pw">${g.list.length > 1 ? btDeathFor(y.id) : ''}<button
+    class="bt-p ${btAlive(y) ? '' : 'dead'} ${y === tgt ? 'on' : ''}" data-act="bt-target"
     data-arg="${esc(y.id)}" title="${esc(cmbName(y))}" aria-label="Alvo: ${esc(cmbName(y))}">${p ? `<img src="${p}" alt="">` : '☗'}
-      </button>`).join('')}</div>`;
+      </button></span>`).join('')}</div>`;
 }
 function btFoe(g, i, n, tgt) {
   const x = g.list.includes(tgt) ? tgt : g.list.find(btAlive) || g.list[0]; const s = cmbStats(x); const img = btImg(x);
   const alive = g.list.filter(btAlive).length; const hp = num(s.hp.cur), mx = num(s.hp.max); const dl = btDelta(x, hp);
-  const fx = btFxFor(g.list.map(y => y.id));
+  const fx = btFxFor(g.list.map(y => y.id), g.list.length === 1);
   const bar = isMaster() ? `<div class="bt-mhp" title="${fmt(hp)}/${fmt(mx)} HP (só o mestre vê)"><b style="width:${barPct(Math.max(0, hp), mx)}%">
     </b></div>` : '';
   return `<div class="bt-foe ${g.list.includes(tgt) ? 'on' : ''} ${alive ? '' : 'dead'} ${dl.cls}${fx.cls}"

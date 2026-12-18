@@ -129,5 +129,25 @@ check('H · crítico nos dados fora da luta mostra o letreiro (se houver a image
   showDice([{ label: 'Teste', dice: [{ s: 50, v: 50 }], total: 50, crit: true }]); const has = !!btTagImg('crit');
   return has ? !!document.querySelector('#letreiro.lt-crit img.lt-img') : !document.getElementById('letreiro'); })()`));
 
+// ═══ luta: caveira em quem caiu, só o contorno pisca, tudo cabe numa tela ═══
+await ev(`(() => { const c = activeChar(); S.combat = null; UI.sub.sim = 'lutar'; go('sim'); cmbAdd({ kind: 'char', ref: c.id, side: 'ally' });
+  ['Pixie', 'Pixie', 'Pixie', 'Jack Frost'].forEach(n => cmbAdd({ kind: 'npc', side: 'foe', name: n, level: 3, hp: { cur: 20, max: 20 }, mp: { cur: 0, max: 0 },
+    attrs: blankAttrs(10), aff: blankAff(), skills: [] })); refresh(); return true; })()`);
+check('3 inimigos iguais: a caveira vai na pessoinha de quem caiu, não no sprite do grupo', await ev(`(() => { const st = cmbState();
+  const px = st.list.filter(x => /Pixie/.test(cmbName(x))); applyDamage(null, px[1], 999, 'Fogo'); refresh(); if (!btTagImg('death')) return true;
+  const pd = [...document.querySelectorAll('.bt-pdeath')];
+  return pd.length === 1 && pd[0].closest('.bt-pw').querySelector('.bt-p').dataset.arg === px[1].id && !document.querySelector('.bt-spr .t-death'); })()`));
+check('inimigo sozinho do tipo: a caveira fica no sprite dele', await ev(`(() => { const st = cmbState(); const j = st.list.find(x => /Jack/.test(cmbName(x)));
+  applyDamage(null, j, 999, 'Fogo'); refresh(); if (!btTagImg('death')) return true;
+  return [...document.querySelectorAll('.bt-spr .t-death')].length === 1 && !document.querySelector('.bt-pdeath'); })()`));
+check('quem ataca / é atingido: sem quadrado em volta, o contorno da imagem é que pisca', await ev(`(() => { const st = cmbState(); const me = st.list.find(x => x.side === 'ally');
+  const foe = st.list.find(x => x.side === 'foe' && cmbStats(x).hp.cur > 0); btFxStart(foe, me); applyDamage(null, me, 1, 'Fogo'); refresh();
+  const pan = document.querySelector('.bt-pan.flash'); const img = pan.querySelector('.bt-pic img');
+  return getComputedStyle(pan).boxShadow === 'none' && getComputedStyle(pan, '::after').content === 'none' && getComputedStyle(img).animationName === 'btOutline'; })()`));
+check('rolagem na luta: faixa baixa; cenário, dados, mensagem e grupo cabem numa tela', await ev(`(() => {
+  showDice([{ label: 'Ataque', dice: [{ s: 50, v: 33 }], total: 33 }, { label: 'Dano', dice: [{ s: 8, v: 5 }, { s: 8, v: 7 }], total: 12 }]);
+  const t = document.querySelector('#bt-dicedock .dicetray.docked'); const bt = document.querySelector('.bt').getBoundingClientRect().height;
+  const ok = !!t && t.getBoundingClientRect().height <= 96 && bt <= innerHeight; hideDice(); S.combat = null; return ok; })()`));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

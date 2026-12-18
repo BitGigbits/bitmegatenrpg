@@ -14,7 +14,7 @@ function renderFoot() {
   if (hide) { el.innerHTML = `<button class="mfoot-show" data-act="foot-toggle" aria-label="Mostrar atalhos">▲${c ? ` ${fmt(num(c.hp.cur))} HP` : ''}
     </button>`; return; }
   const bars = c ? `<div class="mfoot-c"><span class="px nm">${esc(c.name)}
-    </span>${gaugeBar('hp', num(c.hp.cur), num(c.hp.max))}${gaugeBar('mp', num(c.mp.cur), num(c.mp.max))}</div>`
+    </span>${gaugeBar('hp', num(c.hp.cur), num(c.hp.max), c.id)}${gaugeBar('mp', num(c.mp.cur), num(c.mp.max), c.id)}</div>`
     : '<div class="mfoot-c mut small">Nenhum personagem</div>';
   const btns = FOOT_GO.map(([k, n]) => `<button class="btn ${UI.screen === k.split('|')[0] ? 'on' : 'ghost'}" data-act="foot-go" data-arg="${k}">${n}
     </button>`).join('');

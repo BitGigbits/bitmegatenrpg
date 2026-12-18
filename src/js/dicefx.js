@@ -46,6 +46,7 @@ function showDice(groups, opts = {}) {
   const t = diceTray(); if (!t) return;
   clearInterval(_diceSpin);
   const list = groups.filter(g => g.dice.length);
+  if (list.some(g => g.crit)) showLetreiro('crit');   // crítico fora da luta ganha o letreiro da luta (visual.js)
   const total = list.reduce((s, g) => s + g.dice.length, 0);
   const many = total > 30 && !slow;
   const stagger = slow ? 110 : many ? 0 : 50, spin = reduce ? 0 : slow ? 1000 : 520;

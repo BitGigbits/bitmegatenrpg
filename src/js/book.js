@@ -252,7 +252,7 @@ SCREENS.book = {
           <select class="full mobile-only" data-act-change="book-ch-sel" aria-label="Capítulo">${chs.map(c => opt(c.i, ci, (c.parent ? '— ' : '') + c.name)).join('')}</select>
           <div class="toc desktop-only">${toc}</div>
           ${isMaster() ? '<button class="btn grn" data-act="book-new" style="margin-top:8px">+ NOVO CAPÍTULO</button>' : ''}</div>${results}</div>
-      <div><div class="win rivet book"><div class="row sb"><h2 class="chap">${ch.parent ? `<span class="dim">${esc(chapTitle(ch.parent))} ›</span> ` : ''}${esc(ch.name)}</h2>${isMaster() ? `<div class="row"><button class="btn ghost" data-act="bimg-add" data-arg="${ci}">+ IMAGEM</button><button class="btn ylw" data-act="book-edit" data-arg="${ci}">EDITAR CAPÍTULO</button></div>` : ''}</div>
+      <div><div class="win rivet book"><div class="row sb"><h2 class="chap">${ch.parent ? `<span class="dim">${esc(chapTitle(ch.parent))} ›</span> ` : ''}${esc(ch.name)}</h2>${isMaster() ? `<div class="row"><button class="btn ghost" data-act="bimg-add" data-arg="${ci}">+ IMAGEM</button><button class="btn mst" data-act="book-edit" data-arg="${ci}">EDITAR CAPÍTULO</button></div>` : ''}</div>
         ${nav}<div class="bookbody">${body || '<p class="mut">Capítulo vazio.</p>'}${(BOOK_ADDENDA[ch.title] || []).map(a => `<div class="addendum"><b class="ye">ADENDO DO APP</b> ${fmtT(a)}</div>`).join('')}</div>${nav}</div></div></div>`;
   }
 };

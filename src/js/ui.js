@@ -150,9 +150,11 @@ function hpBar(cur, max) {
   return `<div class="bar hp"><b style="width:${barPct(cur, max)}%"></b></div>`;
 }
 // barra grossa do grupo: rótulo à esquerda e o valor atual grande à direita (o máximo fica no título)
-function gaugeBar(k, cur, max) {
+// fx = id da ficha/demônio: liga o número que salta e a barra animada quando o valor muda (visual.js)
+function gaugeBar(k, cur, max, fx = '') {
   const neg = cur < 0; const pct = neg ? barPct(-cur, max) : barPct(cur, max);
-  return `<div class="gb ${k}${neg ? ' neg' : ''}" title="${k.toUpperCase()} ${fmt(cur)}/${fmt(max)}"><b style="width:${pct}%"></b><span class="lb">${k.toUpperCase()}</span><span class="v">${fmt(cur)}<i>/${fmt(max)}</i></span></div>`;
+  const fxa = fx ? ` data-fx="${esc(fx)}|${k}" data-v="${cur}" data-max="${max}"` : '';
+  return `<div class="gb ${k}${neg ? ' neg' : ''}"${fxa} title="${k.toUpperCase()} ${fmt(cur)}/${fmt(max)}"><b style="width:${pct}%"></b><span class="lb">${k.toUpperCase()}</span><span class="v">${fmt(cur)}<i>/${fmt(max)}</i></span></div>`;
 }
 function renderParty() {
   const el = document.getElementById('party'); const m = partyMembers(); let h = '';
@@ -165,11 +167,11 @@ function renderParty() {
     h += `<div class="slot ${isC ? 'on' : ''} ${x.stock ? 'stock' : ''}" data-act="${isC ? 'go' : 'open-demon'}" data-arg="${isC ? 'status' : esc(o.id)}" role="button" tabindex="0" title="${esc(o.name)}${x.stock ? ' · no estoque do COMP (não invocado)' : ''}">
       <div class="nm">${esc(o.name)}${x.stock ? ' <span class="mut">·COMP</span>' : ''}</div>
       <div class="sbody">${img ? `<img class="pt" src="${img}" alt="">` : `<span class="pt none">${esc(String(o.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>`}
-        <div class="gbars">${gaugeBar('hp', hp, hpM)}${gaugeBar('mp', mp, mpM)}</div></div>
+        <div class="gbars">${gaugeBar('hp', hp, hpM, o.id)}${gaugeBar('mp', mp, mpM, o.id)}</div></div>
       ${statusTagsHTML(o)}
       ${down ? `<span class="down">${down}</span>` : ''}</div>`;
   }
-  el.innerHTML = h + partyAddSlot(m); renderFoot();
+  el.innerHTML = h + partyAddSlot(m); renderFoot(); vitFx();
 }
 // no lugar dos 6 espaços VAZIO: um atalho só, quando ainda cabe alguém (sem personagem: criar; linhagem que invoca: Grimório)
 function partyAddSlot(m) {

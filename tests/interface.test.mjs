@@ -101,5 +101,33 @@ check('grupo: sem espaços VAZIO; um atalho "Adicionar ao grupo" no lugar', awai
 check('grupo sem personagem: atalho para criar', await ev(`(() => { const keep = S.chars, id = S.activeId; S.chars = []; S.activeId = null; renderParty();
   const ok = !!document.querySelector('#party .slot.add[data-arg=create]'); S.chars = keep; S.activeId = id; renderParty(); return ok; })()`));
 
+// ═══ 3º lote: 6 (cores), 7 (destrutivo longe), 8 (contas escondidas), F (afinidades SMT), H (resposta visual) ═══
+check('CONSULTA a partir dos demônios do usuário abre o compêndio', await ev(`(() => { go('demons', 'stock'); ACT.mode({ dataset: { arg: 'consulta' } });
+  return UI.screen === 'demons' && UI.sub.demons === 'comp'; })()`));
+check('6 · mestre em violeta, números da ficha em branco', await ev(`(() => { setMaster(true); ACT.mode({ dataset: { arg: 'preparo' } }); go('status', 'resumo');
+  const lock = getComputedStyle(document.querySelector('.lockchip.on')).color, num = getComputedStyle(document.querySelector('#screen .coef td.num')).color;
+  go('skills', 'db'); const ed = document.querySelector('#screen [data-act=skdb-edit]'); setMaster(false); refresh();
+  return lock === 'rgb(210, 168, 255)' && num === 'rgb(255, 255, 255)' && ed.classList.contains('mst') && !ed.classList.contains('ylw'); })()`));
+check('7 · Desfazer contrato fica no fim do menu ⋯ Ações, longe do INVOCAR', await ev(`(() => { const c = activeChar(); const d = c.demons[0];
+  ACT.mode({ dataset: { arg: 'preparo' } }); go('demons', 'stock'); ACT['dm-sel']({ dataset: { arg: d.id } });
+  const m = document.querySelector('#screen .dacts details.actmenu'); const del = m && m.querySelector('.actpop [data-act=dm-del]');
+  return !!del && !m.open && !del.checkVisibility() && del.previousElementSibling.matches('hr.actsep') && del === m.querySelector('.actpop').lastElementChild; })()`));
+check('8 · contas dos coeficientes escondidas; VER CONTAS mostra', await ev(`(() => { go('status', 'resumo'); const f = () => document.querySelector('#screen .coef .fml');
+  const hid = getComputedStyle(f()).display === 'none'; document.querySelector('#screen [data-act=fml-toggle]').click(); const shown = getComputedStyle(f()).display !== 'none';
+  document.querySelector('#screen [data-act=fml-toggle]').click(); return hid && shown && !!document.querySelector('#screen .coef [data-bind="bonus.def"]'); })()`));
+check('F · linha de afinidades: 14 elementos, Fraqueza vira Fr; clicar abre a aba', await ev(`(() => { const c = activeChar(); c.aff.Fogo.rel = 'Fraq'; c.aff.Fogo.v = -2; refresh();
+  const row = document.querySelector('#screen .smt-aff'); const fogo = [...row.querySelectorAll('.smt-c')].find(x => /^Fogo/.test(x.title));
+  const ok = row.querySelectorAll('.smt-c').length === 14 && fogo.classList.contains('r-Fraq') && fogo.querySelector('b').textContent === 'Fr' && /−2|-2/.test(fogo.textContent);
+  row.click(); const tab = UI.sub.status === 'aff'; go('status', 'resumo'); return ok && tab; })()`));
+check('H · dano rápido faz o número saltar e a barra animar', await ev(`(() => { const c = activeChar(); c.hp.cur = 60; c.hp.max = 60; refresh();
+  const v = () => document.querySelector('#screen .vt.hp.vbig'); v().querySelector('.vq input').value = '9'; v().querySelector('[data-arg="hp|-1"]').click();
+  const pop = v().querySelector('.dmgpop.dn'); const bar = v().querySelector('.bar > b');
+  return !!pop && pop.textContent === '−9' && /width/.test(bar.style.transition) && !!document.querySelector('#party .dmgpop.dn'); })()`));
+check('H · HP chegando a 0 pisca a caixa', await ev(`(() => { const v = () => document.querySelector('#screen .vt.hp.vbig'); v().querySelector('.vq input').value = '51';
+  v().querySelector('[data-arg="hp|-1"]').click(); return activeChar().hp.cur === 0 && v().classList.contains('ko'); })()`));
+check('H · crítico nos dados fora da luta mostra o letreiro (se houver a imagem)', await ev(`(() => { document.getElementById('letreiro')?.remove();
+  showDice([{ label: 'Teste', dice: [{ s: 50, v: 50 }], total: 50, crit: true }]); const has = !!btTagImg('crit');
+  return has ? !!document.querySelector('#letreiro.lt-crit img.lt-img') : !document.getElementById('letreiro'); })()`));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

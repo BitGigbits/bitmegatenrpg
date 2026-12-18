@@ -214,6 +214,7 @@ await ev(`(() => { MT.S.settings.masterHash = MASTER_HASH_DEFAULT; MT.S.settings
 check('APAGAR TUDO e VOLTAR AO PADRÃO ficam na Área do Mestre', await ev(`(() => { go('gm', 'pass'); return !!document.querySelector('#screen [data-act=sys-wipe]') && !!document.querySelector('#screen [data-act=qb-reset]'); })()`));
 check('mestre vê EDITAR na lista de itens das Skills', await ev(`(() => { go('skills'); UI.sub.skills = 'items'; refresh(); const ok = !!document.querySelector('[data-act=item-ref-edit]'); UI.sub.skills = 'db'; return ok; })()`));
 
+await ev(`(() => { UI.sub.demons = 'stock'; return true; })()`); // a CONSULTA lembra a aba do compêndio
 await click('[data-act=go][data-arg=demons]');
 check('demônio no estoque do personagem', await ev(`activeChar().demons.length === 1`));
 await ev(`(() => { const d = activeChar().demons[0]; d.magnCost = 100; d.maccaCost = 0; saveState(); refresh(); return true; })()`);

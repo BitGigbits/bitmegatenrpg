@@ -10,7 +10,7 @@ function rollTest(o, { label = 'Teste', mod = 0, extra = 0, diff = null, quiet =
   const crit = best >= critFromOf(o), fumble = best === 1;
   let ok = diff === null ? null : (crit ? true : fumble ? false : tot >= diff);
   const res = { roll: best, all, mod, total: tot, crit, fumble, ok, diff };
-  g.total = tot; if (all.length > 1) g.keep = [all.indexOf(best)];
+  g.total = tot; g.crit = crit; if (all.length > 1) g.keep = [all.indexOf(best)];
   g.note = `${mod ? 'mod ' + sign(mod) : ''}${diff !== null ? ` · precisa ${diff}` : ''}${crit ? ' · CRÍTICO! Mais Um!' : fumble ? ' · FALHA AUTOMÁTICA' : ok === true ? ' · SUCESSO' : ok === false ? ' · FALHA' : ''}`.replace(/^ · /, '');
   UI.lastRoll = `/r ${extra ? `${extra + 1}d50kh1` : '1d50'}${mod ? (mod > 0 ? '+' : '') + mod : ''}`;
   if (!quiet) {

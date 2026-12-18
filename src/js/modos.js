@@ -41,7 +41,9 @@ function modeNavHTML() {
 ACT.mode = el => {
   const id = el.dataset.arg; if (!MODE_NAV[id]) return;
   S.settings.mode = id; saveState();
-  if (modeHas(id, UI.screen)) { renderAll(); return; }
+  // na CONSULTA o Grimório é só o compêndio: entrar nela estando nos demônios do usuário leva para a aba do compêndio
+  const here = MODE_NAV[id].find(([k]) => navScreen(k) === UI.screen);
+  if (here) { const sub = here[0].split('|')[1]; if (sub) go(UI.screen, sub); else renderAll(); return; }
   const [scr, sub] = MODE_NAV[id][0][0].split('|'); go(scr, sub);
 };
 

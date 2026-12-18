@@ -174,7 +174,7 @@ function demonSheet(d, scope, opts = {}) {
       ${d.traits.map((t, i) => tEd ?`<div class="row trait"><input type="text" class="w160" data-bind="traits.${i}.n" value="${esc(t.n)}" aria-label="Nome"><input type="text" class="grow1" data-bind="traits.${i}.d" value="${esc(t.d)}" aria-label="Descrição"><button class="btn ghost ico" data-act="dm-trait-del" data-arg="${esc(scope)}|${i}" aria-label="Remover">×</button></div>`
         : `<p class="small"><b class="lg">${esc(t.n)}</b>${t.d ? ': ' + hl(t.d) : ''}</p>`).join('') || '<p class="mut small">Nenhuma.</p>'}
       ${tEd ? `<button class="btn ghost" data-act="dm-trait-add" data-arg="${esc(scope)}">+ CARACTERÍSTICA</button>` : ''}</div>
-    <div class="win rivet"><h2>AFINIDADES</h2>${affGridHTML(d, '', { readonly: !ed })}</div>
+    <div class="win rivet"><h2>AFINIDADES</h2>${affRowHTML(d)}${affGridHTML(d, '', { readonly: !ed })}</div>
     </fieldset>
     <div class="win rivet"><div class="row sb"><h2 style="margin:0">SKILLS <span class="tiny dim">nível em que aprende · tier · custo</span></h2>${ed ? `<div class="row"><button class="btn grn" data-act="dm-skill-browse" data-arg="${esc(scope)}">+ DO BANCO</button><button class="btn ghost" data-act="dm-skill-custom" data-arg="${esc(scope)}">+ PRÓPRIA</button></div>` : ''}</div><hr class="sep">${skills}</div>
     <fieldset class="plain" ${ro}>
@@ -206,9 +206,11 @@ function demonActsHTML(d, opts) {
   const own = `${isMaster() ? `<button class="btn ghost" data-act="dm-to-comp" data-arg="${id}">REGISTRAR NO COMPÊNDIO</button>` : ''}
     <button class="btn ghost" data-act="dm-validate" data-arg="${id}" title="Compara com o registro do compêndio">VALIDAR</button>
     <button class="btn ghost" data-act="dm-export" data-arg="${id}" title="Arquivo .json só deste demônio (importe em DEMÔNIOS DO USUÁRIO)">EXPORTAR (.json)</button>
-    <button class="btn red" data-act="dm-del" data-arg="${id}">DESFAZER CONTRATO</button>`;
+    <hr class="actsep"><button class="btn red" data-act="dm-del" data-arg="${id}">DESFAZER CONTRATO</button>`;
   const btns = opts.owned ? own : isMaster() ? compMasterBtns(d) : '';
-  return btns ? `<div class="row dacts">${btns}</div>` : '';
+  // tudo num menu ⋯ Ações: o botão destrutivo fica no fim dele, longe do INVOCAR (e ainda pede confirmação)
+  const menu = `<details class="actmenu"><summary class="btn ghost" title="Validar, exportar, desfazer contrato">⋯ Ações</summary>`;
+  return btns ? `<div class="row dacts">${menu}<div class="actpop">${btns}</div></details></div>` : '';
 }
 // Arcana: escreve o nome (com sugestões) e a miniatura da carta aparece ao lado
 const demonArcIn = d => `<label class="f"><span>ARCANA</span><span class="row nowrap arcin">${arcanaMini(d.arcana)}`
@@ -217,9 +219,9 @@ const demonRdIn = d => `<label class="f" title="Quanto o demônio reduz de cada 
   + `<span>REDUÇÃO DE DANO</span><input type="text" class="w100" data-bind="rd" value="${esc(d.rd || '')}" placeholder="0"></label>`;
 // mestre, no compêndio: duplicar para modificar, esconder dos jogadores e apagar
 const compMasterBtns = d => `<button class="btn ghost" data-act="comp-dup" data-arg="${esc(d.id)}" title="Cria uma cópia para modificar">DUPLICAR</button>`
-  + `<button class="btn ${d.hidden ? 'ylw' : 'ghost'}" data-act="comp-hide" data-arg="${esc(d.id)}">`
+  + `<button class="btn ${d.hidden ? 'mst' : 'ghost'}" data-act="comp-hide" data-arg="${esc(d.id)}">`
   + `${d.hidden ? '👁 MOSTRAR AOS JOGADORES' : '🚫 ESCONDER DOS JOGADORES'}</button>`
-  + `<button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">APAGAR DO COMPÊNDIO</button>`;
+  + `<hr class="actsep"><button class="btn red" data-act="dm-del" data-arg="${esc(d.id)}">APAGAR DO COMPÊNDIO</button>`;
 ACT['comp-dup'] = el => {
   if (!isMaster()) return; const o = compFind(el.dataset.arg); if (!o) return; const L = compListOf(o); const i = L.indexOf(o);
   const d = normalizeDemon(deep(o)); d.id = uid(); d.name = `${d.name} (cópia)`; delete d.seedName;

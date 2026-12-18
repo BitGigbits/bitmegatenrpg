@@ -8,7 +8,7 @@ function homeRowHTML(c) {
     ${pic ? `<img class="hr-pic" src="${esc(pic)}" alt="">` : '<span class="hr-pic none">?</span>'}
     <div class="hr-id"><span class="px">${esc(c.name)}</span>${c.npc ? ' <span class="tag pk">NPC</span>' : ''}
       <div class="dim">Nv ${c.level} · ${esc(c.lineage)} · ${esc(c.archetype)}</div>${dm}</div>
-    <div class="hr-bars">${gaugeBar('hp', num(c.hp.cur), num(c.hp.max))}${gaugeBar('mp', num(c.mp.cur), num(c.mp.max))}</div></li>`;
+    <div class="hr-bars">${gaugeBar('hp', num(c.hp.cur), num(c.hp.max), c.id)}${gaugeBar('mp', num(c.mp.cur), num(c.mp.max), c.id)}</div></li>`;
 }
 SCREENS.home = {
   render() {
@@ -200,7 +200,7 @@ function vitBigHTML(c, k) {
   const penBtn = `<button type="button" class="btn ghost ico vedit ${edit ? 'on' : ''}" data-act="vit-edit" data-arg="${k}" title="${pen[1]}"
     aria-label="${pen[2]}">${pen[0]}</button>`;
   const qBtn = (dir, txt, tip) => `<button type="button" class="btn ghost" data-act="vit-q" data-arg="${k}|${dir}" title="${tip}">${txt}</button>`;
-  return `<div class="vt ${k} vbig"><b>${K}</b>${penBtn}${val}${bar}
+  return `<div class="vt ${k} vbig" data-fx="${esc(c.id)}|${k}" data-v="${o.cur}" data-max="${o.max}"><b>${K}</b>${penBtn}${val}${bar}
     <form class="vq" data-act-submit="vit-q" data-arg="${k}|0" autocomplete="off">
       <input type="text" inputmode="numeric" maxlength="7" placeholder="valor" aria-label="${minus} ou ${plus.toLowerCase()} de ${K}">
       ${qBtn(-1, `− ${minus}`, `${minus}: tira o valor`)}${qBtn(1, `+ ${plus}`, `${plus}: soma o valor (até o máximo)`)}</form></div>`;
@@ -240,7 +240,7 @@ function sheetResumo(c) {
       <div class="hero">
         <div class="hero-img">${pic ? `<img src="${esc(pic)}" alt="Retrato de ${esc(c.name)}">` : `<a href="#" data-act="sheet-tab" data-arg="notes" class="mut tiny">+ FOTO<br>(aba PERFIL)</a>`}</div>
         <div class="hero-info"><div class="row sb"><input type="text" class="px" style="font-size:12px;flex:1;min-width:0" data-bind="name" value="${esc(c.name)}" aria-label="Nome">${lvTag}</div>
-          <p class="dim" style="margin:6px 0 0"><b class="ye">Nv ${c.level}</b> · ${esc(c.lineage)}${L.wip ? ' <span class="tag or">EM ATUALIZAÇÃO</span>' : ''} · ${esc(c.archetype)} · ${esc(c.alignLC)}/${esc(c.alignLD)}${c.arcana ? ' · Arcana ' + esc(c.arcana) : ''}</p></div></div>
+          <p class="dim" style="margin:6px 0 0"><b class="lvl">Nv ${c.level}</b> · ${esc(c.lineage)}${L.wip ? ' <span class="tag or">EM ATUALIZAÇÃO</span>' : ''} · ${esc(c.archetype)} · ${esc(c.alignLC)}/${esc(c.alignLD)}${c.arcana ? ' · Arcana ' + esc(c.arcana) : ''}</p></div></div>
       <div class="vitals">
         ${vitBigHTML(c, 'hp')}
         ${vitBigHTML(c, 'mp')}
@@ -257,16 +257,17 @@ function sheetResumo(c) {
       ${deathBox(c)}
     </div>
     <div class="win rivet">
-      <h2>COEFICIENTES</h2>
-      <table class="t"><tbody>
-        <tr><td>Defesa (DEF)</td><td class="num ye">${fmt(d.def)}</td><td class="tiny dim">${A.def} base ${sign(d.mod.VIT)} VIT + equip. ${bonusIn('def', c)}</td></tr>
-        <tr><td>Esquiva (ESQ)</td><td class="num ye">${fmt(d.esq)}</td><td class="tiny dim">${A.esq} base ${sign(d.mod.AGI)} AGI + equip. ${bonusIn('esq', c)}</td></tr>
-        <tr><td>Percepção Passiva</td><td class="num ye">${fmt(d.pp)}</td><td class="tiny dim">${L.pp} base ${sign(d.mod.MAG)} MAG ${bonusIn('pp', c)}</td></tr>
-        <tr><td>Deslocamento</td><td class="num ye">${fmt(d.move)} m</td><td class="tiny dim">4 + AGI/12 + FOR/8 ${bonusIn('move', c)}</td></tr>
-        <tr><td>Iniciativa</td><td class="num ye">1d20${d.init ? sign(d.init) : ''}</td><td class="tiny dim"><button class="btn ghost" data-act="roll-init">ROLAR</button> ${bonusIn('init', c)}</td></tr>
-        <tr><td>Crítico</td><td class="num ye">${d.critFrom >= 50 ? '50' : d.critFrom + '–50'}</td><td class="tiny dim">no d50 natural ${bonusIn('crit', c)}</td></tr>
-        <tr><td>Redução de Dano (RD)</td><td class="num ye">${esc(d.rd)}</td><td class="tiny dim">${d.armor ? 'armadura ' + esc(d.armor.n) : 'sem armadura'} ${bonusIn('rd', c)}</td></tr>
-        ${d.armor ? `<tr><td>Durabilidade</td><td class="num ${num(d.armor.curDur, d.armor.dur) <= 0 ? 'rd' : 'ye'}">${fmt(num(d.armor.curDur, d.armor.dur))}/${fmt(num(d.armor.dur))}</td><td class="tiny dim"><input type="number" class="w40" min="0" value="${num(d.armor.curDur, d.armor.dur)}" data-act-change="eq-dur" data-arg="${c.equip.indexOf(d.armor)}" aria-label="Durabilidade da armadura"> o dano reduzido sai daqui</td></tr>` : ''}
+      <h2>AFINIDADES</h2>${affRowHTML(c, true)}
+      <h2>COEFICIENTES <button class="btn ghost fmlbtn ${UI.showFml ? 'on' : ''}" data-act="fml-toggle" title="Mostra como cada valor é calculado">${UI.showFml ? 'Esconder contas' : 'Ver contas'}</button></h2>
+      <table class="t coef ${UI.showFml ? 'showf' : ''}"><tbody>
+        ${coefRow('Defesa (DEF)', fmt(d.def), `${A.def} base ${sign(d.mod.VIT)} VIT + equip.`, 'def', c)}
+        ${coefRow('Esquiva (ESQ)', fmt(d.esq), `${A.esq} base ${sign(d.mod.AGI)} AGI + equip.`, 'esq', c)}
+        ${coefRow('Percepção Passiva', fmt(d.pp), `${L.pp} base ${sign(d.mod.MAG)} MAG`, 'pp', c)}
+        ${coefRow('Deslocamento', fmt(d.move) + ' m', '4 + AGI/12 + FOR/8', 'move', c)}
+        ${coefRow('Iniciativa', '1d20' + (d.init ? sign(d.init) : ''), '', 'init', c, '<button class="btn ghost" data-act="roll-init">ROLAR</button> ')}
+        ${coefRow('Crítico', d.critFrom >= 50 ? '50' : d.critFrom + '–50', 'no d50 natural', 'crit', c)}
+        ${coefRow('Redução de Dano (RD)', esc(d.rd), d.armor ? 'armadura ' + esc(d.armor.n) : 'sem armadura', 'rd', c)}
+        ${d.armor ? `<tr><td>Durabilidade</td><td class="num ${num(d.armor.curDur, d.armor.dur) <= 0 ? 'rd' : ''}">${fmt(num(d.armor.curDur, d.armor.dur))}/${fmt(num(d.armor.dur))}</td><td class="tiny dim"><input type="number" class="w40" min="0" value="${num(d.armor.curDur, d.armor.dur)}" data-act-change="eq-dur" data-arg="${c.equip.indexOf(d.armor)}" aria-label="Durabilidade da armadura"> o dano reduzido sai daqui</td></tr>` : ''}
       </tbody></table>
       <hr class="sep">
       <h2>ATRIBUTOS</h2>
@@ -351,6 +352,9 @@ function quickGearHTML(c, d) {
     <p class="small"><b>Acessórios:</b> ${acc.length ? acc.map(({ e }) => `${esc(e.n)}${[e.def ? 'DEF ' + sign(e.def) : '', e.esq ? 'ESQ ' + sign(e.esq) : '', e.move ? 'desloc. ' + sign(e.move) : '', e.d || ''].filter(Boolean).length ? ` <span class="dim">(${esc([e.def ? 'DEF ' + sign(e.def) : '', e.esq ? 'ESQ ' + sign(e.esq) : '', e.move ? 'desloc. ' + sign(e.move) : '', e.d || ''].filter(Boolean).join(' · '))})</span>` : ''}`).join(' · ') : '<span class="mut">nenhum</span>'}</p>
     <p class="tiny dim">DEF, ESQ, deslocamento e RD dos itens equipados já estão nos coeficientes.</p></div>`;
 }
+// linha de coeficiente: só o valor à vista; a conta (span.fml) aparece ao passar o mouse na linha ou com VER CONTAS (item 8)
+const coefRow = (n, v, fml, k, c, pre = '') => `<tr><td>${n}</td><td class="num">${v}</td><td class="tiny dim">${pre}<span class="fml">${fml}</span> ${bonusIn(k, c)}</td></tr>`;
+ACT['fml-toggle'] = () => { UI.showFml = !UI.showFml; refresh(); };
 const bonusIn = (k, c) => `<span title="Bônus manual (equipamento, habilidade, mestre)">±<input type="number" class="w40" data-bind="bonus.${k}" value="${c.bonus[k]}" aria-label="bônus ${k}"></span>`;
 function marcosHTML(c) {
   const ms = marcosOf(c);

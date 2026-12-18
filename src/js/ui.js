@@ -3,10 +3,6 @@
 const ACT = {};              // ações dos botões: data-act="nome" data-arg="..."
 const SCREENS = {};          // telas: SCREENS.nome = { title, render() }
 const UI = { screen: 'home', sub: {}, logOpen: true };
-const NAV = [
-  ['home', 'MENU'], ['status', 'FICHA'], ['create', 'CRIAR PERS.'], ['demons', 'GRIMÓRIO'], ['skills', 'SKILLS'],
-  ['sim', 'SIMULADOR'], ['book', 'SISTEMA'], ['gm', 'ÁREA DO MESTRE']
-];
 
 function go(screen, sub) {
   // nomes antigos (dados, lutar, sistema) levam para onde a tela mora agora
@@ -37,7 +33,7 @@ const lazyImgs = h => String(h).replace(/<img (?![^>]*\bloading=)/g, '<img loadi
 function renderScreen() {
   const el = document.getElementById('screen'); const sc = SCREENS[UI.screen] || SCREENS.home;
   const same = UI.lastScreen === UI.screen; UI.lastScreen = UI.screen; const kept = same ? saveInnerScroll(el) : [];
-  try { el.innerHTML = lazyImgs(sc.render()); sc.after?.(); diceDock(); restoreInnerScroll(el, kept); }
+  try { el.innerHTML = lazyImgs(sc.render()); sc.after?.(); sessionLock(); diceDock(); restoreInnerScroll(el, kept); }
   catch (e) { console.error(e); el.innerHTML = `<div class="win"><h2 class="rd">ERRO NO PROGRAMA</h2><p>${esc(e.message)}</p><p class="dim">Seus dados continuam salvos. Tente outra tela ou recarregue a página.</p></div>`; }
 }
 // redesenha só a tela atual mantendo a rolagem
@@ -137,9 +133,8 @@ function brandJP() {
   }
   return uiAsset('kanji') ? `<img class="brand-jp" src="${uiAsset('kanji')}" alt="女神転生" title="女神転生 · Megami Tensei" lang="ja">` : '';
 }
-function renderNav() {
-  document.getElementById('cmdbar').innerHTML = NAV.map(([k, n]) => `<button class="cmd ${UI.screen === k ? 'on' : ''}" data-act="go" data-arg="${k}">${n}${k === 'gm' && !isMaster() ? ' 🔒' : ''}</button>`).join('');
-}
+// barra de programas: os 3 modos, os programas do modo atual e a busca (modos.js)
+function renderNav() { document.getElementById('cmdbar').innerHTML = modeNavHTML(); }
 
 // ── grupo: personagem + demônios invocados (6 espaços) ──
 function partyMembers() {
@@ -161,9 +156,8 @@ function gaugeBar(k, cur, max) {
 }
 function renderParty() {
   const el = document.getElementById('party'); const m = partyMembers(); let h = '';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < m.length; i++) {
     const x = m[i];
-    if (!x) { h += `<div class="slot empty">VAZIO</div>`; continue; }
     const o = x.o, isC = x.kind === 'char';
     const down = isC ? (o.death.dead ? '☠' : o.death.down ? '✚' : '') : (o.hp.cur <= 0 ? '☠' : '');
     const img = isC ? charTok(o) : o.token || demonImg(o);
@@ -175,7 +169,15 @@ function renderParty() {
       ${statusTagsHTML(o)}
       ${down ? `<span class="down">${down}</span>` : ''}</div>`;
   }
-  el.innerHTML = h; renderFoot();
+  el.innerHTML = h + partyAddSlot(m); renderFoot();
+}
+// no lugar dos 6 espaços VAZIO: um atalho só, quando ainda cabe alguém (sem personagem: criar; linhagem que invoca: Grimório)
+function partyAddSlot(m) {
+  const c = activeChar();
+  if (!c) return '<div class="slot empty add" data-act="go" data-arg="create" role="button" tabindex="0"><b>+</b>Criar personagem</div>';
+  if (m.length >= 6 || !lineageOf(c).demons) return '';
+  return `<div class="slot empty add" data-act="go" data-arg="demons" role="button" tabindex="0" title="Contratar ou invocar no Grimório">
+    <b>+</b>Adicionar ao grupo</div>`;
 }
 
 // ── registro ──
@@ -263,19 +265,24 @@ function vantCard(v, checked, act, opts = {}) {
 
 // ── realce de palavras-chave em textos de regra (amarelo: números e dados; verde claro: atributos e elementos; vermelho: perigo) ──
 let _hlRe = null;
+const glSpan = m => `<span class="${m === 'TdC' ? 'k-num' : 'k-bad'} gl" data-gl="${m}" role="button" tabindex="0" title="O que é ${m}?">${m}</span>`;
 function hl(text) {
   if (!_hlRe) {
     const elems = [...AFFS.map(affName), ...AFFS, ...Object.keys(AFF_ALIAS), 'Elétrico', 'Todo Poderoso', 'Almighty'].filter((v, i, a) => a.indexOf(v) === i).sort((a, b) => b.length - a.length).map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const attrs = [...ATTR_KEYS, ...ATTRS.map(a => a.n), 'Sorte', 'Carisma'].filter((v, i, a) => a.indexOf(v) === i);
+    // termos do glossário (efeitos de status e TdC): clicáveis, abrem a explicação (busca.js)
+    const gl = glossaryTerms().filter((v, i, a) => v && a.indexOf(v) === i).sort((a, b) => b.length - a.length)
+      .map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     _hlRe = new RegExp([
       '(Mais Um!?|[Cc]r[ií]tic[oa]s?)',
+      `((?<![A-Za-zÀ-ÿ])(?:${gl.join('|')})(?![A-Za-zÀ-ÿ]))`,
       '(\\b\\d*d\\d+\\b|[+−-]\\s?\\d+(?:[.,]\\d+)?%?|\\b\\d+(?:[.,]\\d+)?\\s?(?:%|MP|HP|MAGn|metros|m\\b|rodadas?|turnos?))',
       `(\\b(?:${attrs.join('|')})\\b)`,
       `(\\b(?:${elems.join('|')})\\b)`,
       '(\\b(?:[Ff]raqueza|[Ff]raquejar|Fraq|morre|morte|caído|falha|Falha|insta-kill|Veneno|Queimadura|Congelamento|Choque|Medo|Charme|Confus[ãa]o|Sono|Mudo|Maldi[çc][ãa]o)\\b)'
     ].join('|'), 'g');
   }
-  return esc(text).replace(_hlRe, (m, a, b, c, d, e) => a ? `<b class="k-crit">${m}</b>` : b ? `<span class="k-num">${m}</span>` : c ? `<span class="k-attr">${m}</span>` : d ? `<span class="k-el">${m}</span>` : `<span class="k-bad">${m}</span>`);
+  return esc(text).replace(_hlRe, (m, a, g, b, c, d, e) => a ? `<b class="k-crit">${m}</b>` : g ? glSpan(m) : b ? `<span class="k-num">${m}</span>` : c ? `<span class="k-attr">${m}</span>` : d ? `<span class="k-el">${m}</span>` : `<span class="k-bad">${m}</span>`);
 }
 
 // ── avisos e janelas ──
@@ -322,7 +329,7 @@ document.addEventListener('click', e => {
   const im = e.target.closest?.('img'); if (zoomable(im)) { e.stopPropagation(); zoomOpen(im.currentSrc || im.src, im.alt); }
 }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('zoom')) { e.stopPropagation(); zoomClose(); } }, true);
-ACT.go = el => go(el.dataset.arg);
+ACT.go = el => { const [scr, sub] = el.dataset.arg.split('|'); go(scr, sub); };
 ACT['log-clear'] = () => { S.log = []; saveState(); renderLog(); };
 ACT['log-toggle'] = () => { UI.logOpen = !UI.logOpen; renderLog(); };
 ACT['pick-char'] = el => { S.activeId = el.value; saveState(); renderAll(); };

@@ -1370,3 +1370,66 @@ body:has(.modal-back) .dicetray .dhead button { pointer-events: auto; }
 .toc a { padding: 4px 6px; line-height: 1.15; }
 .toc a.sub { font-size: var(--fs-s); color: var(--mut); }
 .toc a.sub.on { color: var(--ye); }
+
+/* ═══ modos do COMP (SESSÃO / PREPARO / CONSULTA), programas do modo e a busca ═══ */
+.cmdbar { align-items: center; gap: 8px; }
+.cmdbar .modes { display: inline-flex; flex: none; border: 2px solid var(--edge); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 2px #000; }
+.mode {
+  font-family: var(--px); font-size: 11px; padding: 10px 12px 9px; cursor: pointer; color: var(--dim); background: #03120a;
+  border: 0; border-right: 2px solid var(--edge2); text-shadow: 1px 1px 0 #000; min-height: 40px;
+}
+.mode:last-child { border-right: 0; } .mode:hover { color: var(--txt); }
+.mode.on { color: #fff; }
+.mode.on[data-arg=sessao] { background: linear-gradient(#a8323e, #64131c); }
+.mode.on[data-arg=preparo] { background: linear-gradient(#2a9a52, #125f2d); }
+.mode.on[data-arg=consulta] { background: linear-gradient(#2f6fb8, #173d6e); }
+.cmdbar .progs { display: flex; flex-wrap: wrap; gap: 6px; padding-left: 10px; border-left: 2px solid var(--edge2); }
+.cmd.srch { margin-left: auto; background: rgba(0,0,0,.3); border-color: var(--edge2); box-shadow: 0 0 0 2px #000; }
+.cmd.srch kbd { font-family: var(--vt); font-size: var(--fs-t); color: var(--mut); margin-left: 6px; padding: 0 4px; border: 1px solid var(--edge2); border-radius: 3px; text-shadow: none; }
+/* faixa de aviso na SESSÃO e campos de montagem travados (parecem texto) */
+.sesbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0 0 10px; padding: 6px 10px;
+  border: 1px solid rgba(255,95,95,.55); border-left: 4px solid #e0485a; border-radius: 4px; background: rgba(168,50,62,.14); font-size: var(--fs-s);
+}
+.sesbar b { color: #ff9aa5; font-weight: normal; }
+#screen .lockd { background: transparent !important; border-color: transparent !important; box-shadow: none !important; color: var(--txt); opacity: 1;
+  -webkit-text-fill-color: var(--txt); -webkit-appearance: none; appearance: none; cursor: default; }
+#screen select.lockd { padding-right: 2px; }
+#screen input[type=checkbox].lockd { -webkit-appearance: auto; appearance: auto; opacity: .7; }
+#screen .lockhide { display: none !important; }
+.stepper.locked .st { display: none; }
+@media (max-width: 760px) {
+  .cmdbar { flex-wrap: wrap; overflow: visible; }
+  .cmdbar .progs { flex-wrap: nowrap; overflow-x: auto; }
+  .cmd.srch { margin-left: 0; }
+}
+@media (max-width: 640px) {
+  .cmdbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .cmdbar .modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mode { padding: 8px 2px 7px; font-size: 11px; }
+  .cmdbar .progs { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 5px; padding-left: 0; border-left: 0; overflow: visible; }
+  .cmd.srch kbd { display: none; }
+}
+
+/* ═══ busca global (Ctrl+K) ═══ */
+.modal.bx-modal { width: min(720px, 96vw); }
+.bx h2 .mut { font-family: var(--vt); font-size: var(--fs-t); letter-spacing: 0; }
+.bx #bx-q { font-size: var(--fs); padding: 8px 10px; margin-bottom: 8px; }
+.bx-res { max-height: min(60vh, 560px); overflow-y: auto; }
+.bx-g h3 { margin: 10px 0 4px !important; }
+.bx-it { display: flex; align-items: baseline; gap: 10px; padding: 5px 10px; text-decoration: none; color: var(--txt); border-left: 3px solid transparent; border-radius: 3px; }
+.bx-it:hover { background: rgba(141,255,158,.06); }
+.bx-it.on { background: rgba(255,216,74,.1); border-left-color: var(--ye); }
+.bx-it .bx-n { flex: none; } .bx-it .bx-s { color: var(--mut); font-size: var(--fs-t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* glossário: termos clicáveis e a caixinha de explicação */
+.gl { cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.gl:hover, .gl:focus-visible { outline: 1px dashed currentColor; outline-offset: 1px; }
+.glpop { position: absolute; z-index: 900; width: min(380px, 92vw); margin: 0; padding: 10px 12px; font-size: var(--fs-s); box-shadow: 0 0 0 2px #000, 0 12px 30px rgba(0,0,0,.7); }
+.glpop .gl-t { display: block; color: var(--ye); font-family: var(--px); font-weight: normal; font-size: 11px; margin-bottom: 4px; }
+.glpop p { margin: 4px 0; } .glpop .row { margin-top: 6px; flex-wrap: wrap; gap: 6px; }
+
+/* ═══ barra do grupo sem espaços vazios: só quem existe + um atalho para chamar mais ═══ */
+.slot.add { display: flex; font-family: var(--vt); text-shadow: none; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; border-style: dashed;
+  background: rgba(0,0,0,.25); color: var(--dim); font-size: var(--fs-s); text-align: center; min-height: 0; }
+.slot.add b { font-family: var(--px); font-weight: normal; font-size: 22px; color: var(--lg); }
+.slot.add:hover { color: var(--txt); border-color: var(--edge); }

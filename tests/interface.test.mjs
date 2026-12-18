@@ -54,5 +54,52 @@ check('MENU sem personagens mostra o convite para o roteiro', await ev(`(() => {
 check('Livro: texto corrido em serifada e linha de até ~70 caracteres', await ev(`(() => { go('book'); const b = document.querySelector('#screen .bookbody'); const cs = getComputedStyle(b);
   return /Georgia/.test(cs.fontFamily) && cs.maxWidth.endsWith('px') && parseFloat(cs.maxWidth) <= 72 * parseFloat(cs.fontSize); })()`));
 
+// ═══ 2º lote: A (modos), C (busca e glossário), 9 (grupo sem VAZIO) ═══
+const q = s => `document.querySelector(${JSON.stringify(s)})`;
+check('SESSÃO: ficha trava a montagem e deixa livre o que muda jogando', await ev(`(() => { go('status', 'resumo'); ACT.mode({ dataset: { arg: 'sessao' } });
+  const attr = ${q('#screen [data-bind="attrs.FOR"]')}, exp = ${q('#screen [data-bind="exp"]')}, macca = ${q('#screen [data-bind="macca"]')};
+  const buff = ${q('#screen [data-bind^="buffs."]')}, name = ${q('#screen [data-bind="name"]')};
+  const steppers = [...document.querySelectorAll('#screen .stepper .st')].filter(b => b.offsetParent).length;
+  return S.settings.mode === 'sessao' && attr.disabled && name.disabled && !exp.disabled && !macca.disabled && (!buff || !buff.disabled) && steppers === 0
+    && !!${q('#screen .sesbar')} && !${q('#screen [data-act=vit-edit]')}.offsetParent && !!${q('#screen .vt.hp .vq')}.offsetParent; })()`));
+check('SESSÃO: dano rápido e rolagem continuam funcionando', await ev(`(() => { const c = activeChar(); c.hp.cur = 60; refresh();
+  const v = ${q('#screen .vt.hp.vbig')}; v.querySelector('.vq input').value = '5'; v.querySelector('[data-arg="hp|-1"]').click();
+  return activeChar().hp.cur === 55 && !!${q('#screen [data-act=roll-attr]')}.offsetParent; })()`));
+check('SESSÃO: aba Skills esconde adicionar/remover skill', await ev(`(() => { go('status', 'skills');
+  return [...document.querySelectorAll('#screen [data-act=skill-browse], #screen [data-act=skill-custom], #screen [data-act=skill-del]')].every(b => !b.offsetParent); })()`));
+check('"Editar no PREPARO" fica na ficha, agora editável', await ev(`(() => { go('status', 'resumo'); ${q('#screen .sesbar [data-act=mode]')}.click();
+  return S.settings.mode === 'preparo' && UI.screen === 'status' && !${q('#screen [data-bind="attrs.FOR"]')}.disabled && !${q('#screen .sesbar')}; })()`));
+check('trocar para um modo sem a tela atual abre o 1º programa dele', await ev(`(() => { ACT.mode({ dataset: { arg: 'consulta' } }); return UI.screen === 'skills'; })()`));
+check('ir a uma tela de outro modo troca o modo sozinho', await ev(`(() => { go('home'); const a = S.settings.mode; go('sim'); return a === 'preparo' && S.settings.mode === 'sessao'; })()`));
+check('COMPÊNDIO na CONSULTA abre o Grimório na aba do compêndio', await ev(`(() => { ACT.mode({ dataset: { arg: 'consulta' } });
+  ${q('#cmdbar [data-arg="demons|comp"]')}.click(); return UI.screen === 'demons' && UI.sub.demons === 'comp' && S.settings.mode === 'consulta'
+    && ${q('#cmdbar [data-arg="demons|comp"]')}.classList.contains('on'); })()`));
+check('SESSÃO no Grimório: Desfazer contrato some', await ev(`(() => { const c = activeChar(); const d = newDemon({ name: 'Pixie', level: 3 }); c.demons.push(d);
+  go('demons', 'stock'); ACT.mode({ dataset: { arg: 'sessao' } }); ACT['dm-sel']({ dataset: { arg: d.id } });
+  const del = [...document.querySelectorAll('#screen [data-act=dm-del]')]; return del.length > 0 && del.every(b => !b.offsetParent); })()`));
+
+check('Ctrl+K abre a busca; "quei" traz o efeito Queimadura antes das skills', await ev(`(() => { closeModal();
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); const inp = document.getElementById('bx-q');
+  inp.value = 'quei'; inp.dispatchEvent(new Event('input', { bubbles: true })); const h = [...document.querySelectorAll('#bx-res .bx-g h3')].map(x => x.textContent);
+  return !!inp && h[0] === 'Efeitos de status' && h.includes('Skills') && h.at(-1) === 'Livro de regras'; })()`));
+check('busca: ↓ e Enter abrem o resultado escolhido', await ev(`(() => { const inp = document.getElementById('bx-q'); inp.value = 'pixie';
+  inp.dispatchEvent(new Event('input', { bubbles: true })); const first = document.querySelector('#bx-res .bx-it').dataset.arg;
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return /^demon\\|/.test(first) && UI.screen === 'demons' && UI.sub.demons === 'comp'
+    && UI.compSel === first.split('|')[1] && !document.querySelector('.modal-back'); })()`));
+check('busca: "/" abre fora de campos; skill abre o cartão com o texto', await ev(`(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true }));
+  const inp = document.getElementById('bx-q'); inp.value = 'agilao'; inp.dispatchEvent(new Event('input', { bubbles: true }));
+  document.querySelector('#bx-res [data-arg^="skill|"]').click(); const t = document.getElementById('modal-root').textContent; closeModal(); return /Agilao/.test(t) && /Ver no banco/.test(t); })()`));
+check('glossário: Queimadura num texto de skill é clicável e explica o efeito', await ev(`(() => { UI.skf = { q: 'Agi', cat: '', ic: '', tier: '' }; go('skills', 'db');
+  const g = document.querySelector('#screen .gl[data-gl="Queimadura"]'); g.click(); const p = document.getElementById('glpop');
+  const ok = !!p && /Nervos/.test(p.textContent) && /Abrir no livro/.test(p.textContent); document.body.click(); return ok && !document.getElementById('glpop'); })()`));
+check('glossário: TdC abre um trecho do livro', await ev(`(() => { const box = document.createElement('div'); box.innerHTML = hl('Custa 6 MP e TdC 0.');
+  document.getElementById('screen').appendChild(box); box.querySelector('.gl[data-gl="TdC"]').click(); const p = document.getElementById('glpop');
+  const ok = !!p && p.textContent.length > 40; document.querySelector('#glpop [data-act=gl-book]').click(); return ok && UI.screen === 'book' && UI.bookQ === 'TdC'; })()`));
+
+check('grupo: sem espaços VAZIO; um atalho "Adicionar ao grupo" no lugar', await ev(`(() => { renderParty(); const p = document.getElementById('party');
+  return !/VAZIO/.test(p.textContent) && p.querySelectorAll('.slot.add').length === (lineageOf(activeChar()).demons ? 1 : 0); })()`));
+check('grupo sem personagem: atalho para criar', await ev(`(() => { const keep = S.chars, id = S.activeId; S.chars = []; S.activeId = null; renderParty();
+  const ok = !!document.querySelector('#party .slot.add[data-arg=create]'); S.chars = keep; S.activeId = id; renderParty(); return ok; })()`));
+
 check('nenhum erro de console', (await ev(`__errs`)).length === 0, await ev(`__errs`));
 await app.finish();

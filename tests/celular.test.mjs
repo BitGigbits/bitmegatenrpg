@@ -17,7 +17,8 @@ const tap = async sel => {
   await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(350); return true;
 };
 
-check('os 8 comandos ficam à vista (grade), sem faixa que rola para o lado', await ev(`(() => { const r = [...document.querySelectorAll('#cmdbar .cmd')].map(b => b.getBoundingClientRect()); return r.length === 8 && r.every(b => b.right <= innerWidth && b.left >= 0 && b.width > 60); })()`));
+check('modos, programas e busca ficam à vista (grade), sem faixa que rola para o lado', await ev(`(() => { const r = [...document.querySelectorAll('#cmdbar .mode, #cmdbar .cmd')]
+  .map(b => b.getBoundingClientRect()); return r.length >= 7 && r.every(b => b.right <= innerWidth && b.left >= 0 && b.width > 60); })()`));
 check('abas da ficha legíveis (nenhuma espremida)', await ev(`[...document.querySelectorAll('#screen .tabs .tab')].every(t => t.getBoundingClientRect().width >= 70 && t.scrollWidth <= t.clientWidth + 2)`));
 check('nada vaza para o lado no resumo', await noSide());
 

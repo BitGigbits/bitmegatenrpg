@@ -13,11 +13,13 @@ async function shot(name) {
   const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   fs.mkdirSync(shots, { recursive: true }); fs.writeFileSync(path.join(shots, name + '.png'), Buffer.from(r.result.data, 'base64'));
 }
-const click = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('não achei ${sel.replace(/'/g, '')}'); e.click(); return true; })()`);
+// programas da barra: se o botão não está no modo atual (SESSÃO/PREPARO/CONSULTA), troca para o modo que o tem, como o jogador faria
+const modeFor = sel => { const m = sel.match(/^\[data-act=go\]\[data-arg=([\w|]+)\]$/); return m ? `if (!document.querySelector(${JSON.stringify(sel)})) { const o = MODES.find(([id]) => modeHas(id, '${m[1]}')); if (o) document.querySelector('#cmdbar [data-act=mode][data-arg=' + o[0] + ']').click(); }` : ''; };
+const click = sel => ev(`(() => { ${modeFor(sel)} const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('não achei ${sel.replace(/'/g, '')}'); e.click(); return true; })()`);
 const screenErr = () => ev(`!!document.querySelector('#screen h2.rd') && document.querySelector('#screen').textContent.includes('ERRO NO PROGRAMA')`);
 // clique de verdade (mouse), como um jogador: rola até o elemento e aperta no meio dele
 async function realClick(sel, i = 0) {
-  const r = await ev(`(() => { const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}]; if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
+  const r = await ev(`(() => { ${modeFor(sel)} const e = document.querySelectorAll(${JSON.stringify(sel)})[${i}]; if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; })()`);
   if (!r) throw new Error('não achei ' + sel);
   await mouse.click(r[0], r[1]); await sleep(120);
 }
@@ -42,7 +44,11 @@ check('Cu Sith: raça Beast, traços e habilidades com tier', await ev(`(() => {
 check('retrato guardado como referência (não incha o armazenamento)', await ev(`MT.S.compendium.every(d => !d.img || !d.img.startsWith('data:') )`));
 
 // todas as telas abrem
-check('abas na ordem: Menu, Ficha, Criar Pers., Grimório, Skills, Simulador, Sistema, Área do Mestre', await ev(`[...document.querySelectorAll('#cmdbar [data-act=go]')].map(b => b.dataset.arg + ':' + b.textContent.replace('🔒', '').trim()).join(',')`) === 'home:MENU,status:FICHA,create:CRIAR PERS.,demons:GRIMÓRIO,skills:SKILLS,sim:SIMULADOR,book:SISTEMA,gm:ÁREA DO MESTRE',
+check('programas por modo: SESSÃO, PREPARO e CONSULTA', await ev(`(() => { const list = () => [...document.querySelectorAll('#cmdbar [data-act=go]')]
+    .map(b => b.dataset.arg + ':' + b.textContent.replace('🔒', '').trim()).join(','); const out = {};
+  for (const m of ['sessao', 'preparo', 'consulta']) { ACT.mode({ dataset: { arg: m } }); out[m] = list(); }
+  return out.sessao === 'status:FICHA,sim:SIMULADOR,demons:GRIMÓRIO' && out.preparo === 'home:GRUPO,create:CRIAR PERS.,status:FICHA,demons:GRIMÓRIO,gm:ÁREA DO MESTRE'
+    && out.consulta === 'skills:SKILLS,book:LIVRO,demons|comp:COMPÊNDIO'; })()`),
   await ev(`[...document.querySelectorAll('#cmdbar [data-act=go]')].map(b => b.dataset.arg + ':' + b.textContent.trim()).join(' | ')`));
 for (const s of ['home', 'status', 'create', 'demons', 'skills', 'sim', 'book', 'gm']) {
   await click(`[data-act=go][data-arg=${s}]`); await sleep(60);

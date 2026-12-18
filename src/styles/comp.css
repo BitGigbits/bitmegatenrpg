@@ -1527,3 +1527,7 @@ td.num.rd { color: var(--rd); }
 /* letreiro preso à criatura (morte na aba Demônios, no grupo…): fica em cima do cartão dela, não no meio da tela */
 .letreiro.on-el { inset: auto; }
 .letreiro.on-el > img { max-width: 90%; max-height: min(90%, 160px); }
+/* aviso de versão nova do site (versao.js) */
+#verbar { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 1300; display: flex; align-items: center; gap: 10px;
+  padding: 8px 12px; background: #04150b; border: 2px solid var(--lg); box-shadow: 0 0 0 2px #000, 0 8px 24px rgba(0, 0, 0, .7);
+  font-family: var(--vt); font-size: var(--fs); color: #fff; max-width: calc(100vw - 16px); flex-wrap: wrap; justify-content: center; }

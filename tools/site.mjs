@@ -3,6 +3,7 @@
 // Sem publicar/pacote.json, o site sai com os dados que vêm no programa.
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -17,6 +18,12 @@ export function injectPack(src, pack) {
   if (a < 0 || b < 0) throw new Error('O HTML não tem o lugar dos dados (script mt-pack).');
   const json = JSON.stringify(pack).replace(/<\/(script)/gi, '<\\/$1').replace(new RegExp('[\\u2028\\u2029]', 'g'), ' ');
   return src.slice(0, a) + OPEN + 'const MT_PACK = ' + json + ';' + src.slice(b);
+}
+
+// MT_SITE_VER antes dos dados e do programa; só o site tem (o HTML dos jogadores não confere versão)
+export function injectVersion(src, ver) {
+  if (!src.includes(OPEN)) throw new Error('O HTML não tem o lugar dos dados (script mt-pack).');
+  return src.replace(OPEN, `<script>const MT_SITE_VER = ${JSON.stringify(ver)};</script>` + OPEN);
 }
 
 // o arquivo baixado pelo botão BAIXAR DADOS DO SITE: { app, site: true, pack }; fichas nunca vão para o site
@@ -43,9 +50,13 @@ function main() {
     const pack = readPackFile(PACK); html = injectPack(html, pack);
     note = `com os dados do mestre de ${new Date(pack.t).toLocaleString('pt-BR')} (${(pack.compendium || []).length} no compêndio)`;
   }
+  // etiqueta da versão (src/js/versao.js): o app compara a dele com versao.json e recarrega se o navegador mostrou a página velha
+  const ver = crypto.createHash('sha256').update(html).digest('hex').slice(0, 12);
+  html = injectVersion(html, ver);
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, 'index.html'), html);
+  fs.writeFileSync(path.join(OUT, 'versao.json'), JSON.stringify({ v: ver, t: new Date().toISOString() }));
   fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
-  console.log(`OK: site/index.html ${note}.`);
+  console.log(`OK: site/index.html ${note} · versão ${ver}.`);
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
